@@ -111,6 +111,8 @@ header.topbar{margin-bottom:20px}
 .pref-btn{height:36px;min-width:36px;padding:0 10px;border:1px solid var(--card-border);border-radius:999px;background:var(--card);color:var(--text);font:inherit;font-size:13px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;transition:background-color .15s ease,color .15s ease,border-color .15s ease}
 .pref-btn:hover{background:var(--fill);color:var(--accent)}
 .pref-btn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+/* 只有图标的按钮 (首页 / 语言 / 主题 / 排版, 排序方向): 固定宽高, 正圆 */
+.topbar .pref-btn,#sortDir,#visSortDir{width:var(--icon-btn,36px);min-width:0;padding:0;flex:none}
 /* 首页排版按钮 (自适应 / 竖向 / 横向)。窄屏只能上下排列, 不显示 */
 @media (max-width:719px){.pref-layout{display:none}}
 .muted{color:var(--muted)}
@@ -333,7 +335,7 @@ kbd{background:var(--field);border:1px solid var(--field-border);border-bottom-w
 .file-head{position:sticky;top:0;z-index:1;display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:8px 14px;border-bottom:1px solid var(--card-border);background:var(--fill)}
 .file-head .check{gap:12px}
 .file-head .spacer{flex:1}
-.file-head .pref-btn{height:34px;min-width:34px}
+.file-head .pref-btn{height:34px;min-width:34px;--icon-btn:34px}
 /* 排序下拉框与方向按钮作为一组, 换行时一起换, 不会把箭头单独挤到下一行 */
 .sort-group{display:flex;align-items:center;gap:8px;margin-left:auto}
 @media(max-width:480px){
