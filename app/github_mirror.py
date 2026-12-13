@@ -28,6 +28,7 @@ import json
 import logging
 import os
 import tempfile
+import time
 import urllib.request
 import urllib.parse
 import urllib.error
@@ -219,14 +220,56 @@ def temp_download_url(github_path: str) -> str | None:
 
 
 def delete(github_path: str, sha: str) -> bool:
+    """删除镜像; 已经不存在 (404) 也算成功。失败会记日志, 留下的文件由 sweep 定期补删。"""
     rel = _parse_release(github_path)
     if rel:
         # 删除 Release 会一并删除附件; 草稿没有 tag, 无需另删。
-        status, _ = _request("DELETE", f"{API}/repos/{settings.github_repo}/releases/{rel[0]}")
-        return status in (204, 404)
-    if not sha:
+        status, payload = _request("DELETE", f"{API}/repos/{settings.github_repo}/releases/{rel[0]}")
+        ok = status in (204, 404)
+    elif not sha:
+        logger.warning("github delete skipped for %s: no sha recorded", github_path)
         return False
-    url = f"{API}/repos/{settings.github_repo}/contents/{_quote_path(github_path)}"
-    body = {"message": f"shareweb: remove {github_path}", "sha": sha, "branch": settings.github_branch}
-    status, _ = _request("DELETE", url, body)
-    return status == 200
+    else:
+        url = f"{API}/repos/{settings.github_repo}/contents/{_quote_path(github_path)}"
+        body = {"message": f"shareweb: remove {github_path}", "sha": sha, "branch": settings.github_branch}
+        for attempt in range(3):
+            status, payload = _request("DELETE", url, body)
+            # 409: 同一时刻有别的提交 (比如刚镜像了另一个文件) 让分支移动了, 稍等重试即可
+            if status != 409:
+                break
+            time.sleep(1 + attempt)
+        ok = status in (200, 404)
+    if not ok:
+        logger.warning("github delete failed for %s: %s %s", github_path, status, payload.get("message"))
+    return ok
+
+
+def list_mirrored() -> list[dict] | None:
+    """列出仓库里 ShareWeb 放的所有镜像: [{"key", "path", "sha"}]; key 是建镜像时用的
+    token (多文件分享里单独镜像的文件是 "<token>-<序号>")。取不到 (网络/权限问题) 返回 None。"""
+    repo = f"{API}/repos/{settings.github_repo}"
+    out = []
+    status, tree = _request("GET", f"{repo}/git/trees/{urllib.parse.quote(settings.github_branch)}?recursive=1")
+    if status == 404 or (status == 409 and "empty" in str(tree.get("message", "")).lower()):
+        tree = {"tree": []}   # 分支还没有内容
+    elif status != 200 or tree.get("truncated"):
+        logger.warning("github list failed %s: %s", status, tree.get("message") or "tree truncated")
+        return None
+    for t in tree.get("tree", []):
+        parts = t.get("path", "").split("/")
+        if t.get("type") == "blob" and len(parts) == 3 and parts[0] == "files":
+            out.append({"key": parts[1], "path": t["path"], "sha": t["sha"]})
+    page = 1
+    while True:
+        status, rels = _request("GET", f"{repo}/releases?per_page=100&page={page}")
+        if status != 200 or not isinstance(rels, list):
+            logger.warning("github release list failed %s", status)
+            return None
+        for r in rels:
+            name = r.get("name") or ""
+            # 只认 ShareWeb 自己建的草稿, 仓库主人手动发布的 Release 不碰
+            if r.get("draft") and name.startswith("shareweb "):
+                out.append({"key": name[len("shareweb "):], "path": f"{_RELEASE_PREFIX}{r['id']}:", "sha": ""})
+        if len(rels) < 100:
+            return out
+        page += 1

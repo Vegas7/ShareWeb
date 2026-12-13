@@ -394,6 +394,36 @@ def _github_cleanup(row):
                 logger.warning("github cleanup delete failed for %s", gp)
 
 
+def sweep_github_orphans() -> int:
+    """删除 GitHub 上已经没有对应分享的镜像 (删除时 GitHub 出错, 或记录被直接从数据库删掉)。返回删除数。
+
+    按 token 判断归属: 分享记录还在 (哪怕镜像正在上传、路径还没写回数据库) 就不动。
+    """
+    if not github_mirror.enabled():
+        return 0
+    entries = github_mirror.list_mirrored()
+    if entries is None:
+        return 0
+    with connect() as conn:
+        tokens = {r[0] for r in conn.execute("SELECT token FROM shares")}
+
+    def owned(key):
+        if key in tokens:
+            return True
+        base, sep, idx = key.rpartition("-")   # 多文件分享里单独镜像的文件: <token>-<序号>
+        return bool(sep) and idx.isdigit() and base in tokens
+
+    orphans = [e for e in entries if not owned(e["key"])]
+    # 防误删: 连错数据库 (比如本地测试时用了正式的 token) 会让几乎所有镜像看起来都没有主人
+    if len(orphans) > 3 and len(orphans) * 2 > len(entries):
+        logger.warning("github sweep skipped: %d of %d mirrored files have no share, check the database", len(orphans), len(entries))
+        return 0
+    removed = sum(1 for e in orphans if github_mirror.delete(e["path"], e["sha"]))
+    if removed:
+        log_event("system", "GITHUB_SWEEP", "SUCCESS", detail=f"REMOVED={removed}")
+    return removed
+
+
 def get_github_item_url(share_id, idx):
     """多文件分享里第 idx 个文件的 GitHub 短时效直链 {"url", "filename"}; 第一次请求时把这个文件单独传到 GitHub。
 

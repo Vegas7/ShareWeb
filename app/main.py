@@ -23,7 +23,7 @@ from .deps import client_ip, ensure_not_blacklisted
 from .logging_config import setup_logging
 from .security import (utcnow, iso, require_admin_session, admin_locked_until, record_admin_failure,
                        clear_admin_failures)
-from .services import (SPECIAL_CODE, RedeemBlocked, cleanup_expired, cleanup_old_files, create_share_file, create_share_text,
+from .services import (SPECIAL_CODE, RedeemBlocked, cleanup_expired, sweep_github_orphans, cleanup_old_files, create_share_file, create_share_text,
                        delete_files, evict_for_space, evictable_files, get_active_file_by_sha256, get_github_download_url,
                        get_github_item_url, get_share_by_token, list_files, log_event, mirror_to_github, redeem_code, set_bundle, set_files_locked,
                        share_status, touch_download, is_one_time)
@@ -61,6 +61,10 @@ async def cleanup_loop():
                 logger.info("removed %d stale partial uploads", stale)
         except Exception:
             logger.exception("stale upload cleanup failed")
+        try:
+            await run_in_threadpool(sweep_github_orphans)
+        except Exception:
+            logger.exception("github sweep failed")
         await asyncio.sleep(3600)
 
 
