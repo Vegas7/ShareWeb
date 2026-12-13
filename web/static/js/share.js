@@ -138,6 +138,23 @@ I18N.add({
     'bundle.ghReady': 'GitHub 下载会在新标签页打开；若没有打开，请点这个链接（几分钟后失效）：',
   },
 });
+// 一次性分享 (第一次下载后删除)
+I18N.add({
+  en: {
+    'once.file': 'One-time share: it will be deleted right after the first download. Previews are turned off.',
+    'once.bundle': 'One-time share: only "Download all" is available, and the share is deleted right after it.',
+    'once.text': 'One-time share: this text has now been deleted from the server. Copy it before you leave this page.',
+    'once.done': 'Downloaded · this share is now deleted',
+  },
+  zh: {
+    'once.file': '一次性分享：第一次下载后立即删除，不提供在线预览。',
+    'once.bundle': '一次性分享：只能「全部下载」，下载后立即删除。',
+    'once.text': '一次性分享：这段文字已从服务器删除，离开本页前请先复制。',
+    'once.done': '已下载 · 该分享已删除',
+  },
+});
+const ONCE_ICON = '<svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></svg>';
+const onceNote = key => `<p class="once-note">${ONCE_ICON}<span>${S(key)}</span></p>`;
 const t = I18N.t, S = I18N.span, H = I18N.htmlSpan, setKey = I18N.setKey;
 
 // GitHub 没有 emoji, 用官方 mark (octicon mark-github), 颜色跟随按钮文字。
@@ -216,7 +233,7 @@ fetch('/api/share/' + encodeURIComponent(token))
     // 有效期作为 {date} 变量, 切换语言时按新语言重新格式化; 没有则显示 "永久有效"。
     const exp = { date: d.expires_at || '' };
     if (d.type === 'text') { renderText(d, exp); return; }
-    if (isImage) { renderImage(d, filename, exp); return; }
+    if (isImage && !d.one_time) { renderImage(d, filename, exp); return; }
     renderFile(d, filename, exp);
   })
   .catch(() => renderExpired());
@@ -296,6 +313,7 @@ function renderText(d, exp) {
       <h2>${S('share.textTitle')}</h2>
       <p><span class="meta">${S('share.validUntil', { d: exp })}</span></p>
       ${codeBlock(d)}
+      ${d.one_time ? onceNote('once.text') : ''}
       <div id="textContent" class="text-content">${esc(d.text || '')}</div>
       ${shaBlock(d.sha256)}
       <button class="primary accent wide" id="copyTextBtn" data-i18n="share.copyText">${esc(t('share.copyText'))}</button>
@@ -364,15 +382,17 @@ function renderFile(d, filename, exp) {
   const VIDEO_EXT = ['mp4', 'mov', 'm4v', 'webm', 'ogv'];
   const AUDIO_EXT = ['mp3', 'wav', 'aac', 'flac', 'oga', 'm4a', 'ogg'];
   const bundle = Array.isArray(d.bundle) ? d.bundle : null;
+  const once = !!d.one_time;
   const isVideo = !bundle && (mime.startsWith('video/') || VIDEO_EXT.includes(ext));
   const isAudio = !bundle && !isVideo && (mime.startsWith('audio/') || AUDIO_EXT.includes(ext));
   // 不用 <source type=...> 过滤：直接给 src，让浏览器按实际内容尝试解码
   // (否则 .mov=video/quicktime 等会被 Chrome 依据 type 字符串直接判为不支持而根本不尝试)。
-  const playerHtml = isVideo
+  const playerHtml = once && !bundle ? ''
+    : isVideo
     ? `<video id="mediaEl" controls preload="metadata" playsinline style="width:100%;max-height:70vh;border-radius:12px;background:#000;margin:8px 0"></video><div id="mediaFallback" class="note hidden"></div>`
     : isAudio
     ? `<audio id="mediaEl" controls preload="metadata" style="width:100%;margin:8px 0"></audio><div id="mediaFallback" class="note hidden"></div>`
-    : bundle ? bundleHtml(bundle) : '';
+    : bundle ? bundleHtml(bundle, once) : '';
   const nImages = bundle ? bundle.filter(e => e.view).length : 0;
   const title = bundle
     ? (nImages === bundle.length ? S('bundle.galleryTitle', { n: nImages }) : S('bundle.filesTitle', { n: bundle.length }))
@@ -388,6 +408,7 @@ function renderFile(d, filename, exp) {
       ${codeBlock(d)}
       ${playerHtml}
       ${shaBlock(d.sha256)}
+      ${once ? onceNote(bundle ? 'once.bundle' : 'once.file') : ''}
       <a class="primary accent wide button" id="dlBtn" href="${downloadUrl}" download="${esc(filename)}" data-i18n="${dlKey}">${esc(t(dlKey))}</a>
 
       <div class="enc-box">
@@ -440,6 +461,18 @@ function renderFile(d, filename, exp) {
   }
 
   bindGithub(d, filename);
+  // 一次性分享: 下载 (或生成加密文本) 一次后, 两个入口都不能再用
+  const usedUp = () => {
+    const dl = document.querySelector('#dlBtn');
+    dl.removeAttribute('href'); dl.classList.add('disabled'); dl.setAttribute('aria-disabled', 'true');
+    setKey(dl, 'once.done');
+    const eb = document.querySelector('#encTextBtn');
+    if (!eb.textContent.includes('✓')) eb.disabled = true;
+  };
+  if (once) document.querySelector('#dlBtn').addEventListener('click', e => {
+    if (!e.currentTarget.getAttribute('href')) { e.preventDefault(); return; }
+    setTimeout(usedUp, 800);
+  });
   document.querySelector('#copyKeyBtn').onclick = e => { copy(d.enc_key || ''); flash(e.currentTarget, 'common.copied', 'enc.copyKey'); };
 
   document.querySelector('#encTextBtn').onclick = async () => {
@@ -460,6 +493,7 @@ function renderFile(d, filename, exp) {
       document.querySelector('#keyReveal').classList.remove('hidden');
       renderEncText(wrap, b64);
       setKey(btn, 'enc.generated');
+      if (once) usedUp();
     } catch (e) {
       setKey(msg, 'enc.failed', { msg: e.message });
       btn.disabled = false; setKey(btn, 'enc.textBtn');
@@ -499,19 +533,20 @@ const FILE_ICONS = [[/^video\//, '🎬'], [/^audio\//, '🎵'], [/^text\/|json|x
   [/zip|rar|7z|tar|gzip|compressed/, '🗜️'], [/sheet|excel|csv/, '📊'], [/presentation|powerpoint/, '📽️'], [/word|document/, '📄']];
 const fileIcon = mime => (FILE_ICONS.find(([re]) => re.test(mime || '')) || [0, '📄'])[1];
 
-function bundleHtml(bundle) {
+// once: 一次性分享只显示缩略图, 不能打开大图, 也没有单个文件的下载按钮
+function bundleHtml(bundle, once = false) {
   const images = [], files = [];
   bundle.forEach((e, i) => (e.view ? images : files).push([e, i]));
   let html = '';
   if (images.length) {
     const tiles = images.map(([e, i], k) => {
-      const src = thumbUrl(e, i);
+      const src = once ? (e.thumb ? itemUrl(i) + '/thumb' : '') : thumbUrl(e, i);
       return `<div class="g-tile" data-k="${k}">
-        <button type="button" class="g-open" data-k="${k}" aria-label="${esc(e.name)}">${src
+        <button type="button" class="g-open" data-k="${k}" aria-label="${esc(e.name)}"${once ? ' disabled' : ''}>${src
           ? `<img src="${esc(src)}" alt="${esc(e.name)}" loading="lazy" decoding="async" data-i="${i}">`
           : `<span class="g-ph">🖼️</span>`}</button>
         <span class="g-name">${esc(e.name)}</span>
-        <a class="g-dl" href="${dlUrl(i)}" download="${esc(e.name)}" data-i18n-title="bundle.downloadOne" title="${esc(t('bundle.downloadOne'))}">${DL_ICON}</a>
+        ${once ? '' : `<a class="g-dl" href="${dlUrl(i)}" download="${esc(e.name)}" data-i18n-title="bundle.downloadOne" title="${esc(t('bundle.downloadOne'))}">${DL_ICON}</a>`}
       </div>`;
     }).join('');
     html += `
@@ -525,7 +560,7 @@ function bundleHtml(bundle) {
         <span class="bl-icon" aria-hidden="true">${fileIcon(e.mime)}</span>
         <span class="bl-name">${esc(e.name)}</span>
         <span class="bl-size meta">${esc(fmtSize(e.size))}</span>
-        <a class="bl-dl" href="${dlUrl(i)}" download="${esc(e.name)}" data-i18n-title="bundle.downloadOne" title="${esc(t('bundle.downloadOne'))}">${DL_ICON}</a>
+        ${once ? '' : `<a class="bl-dl" href="${dlUrl(i)}" download="${esc(e.name)}" data-i18n-title="bundle.downloadOne" title="${esc(t('bundle.downloadOne'))}">${DL_ICON}</a>`}
       </li>`).join('');
     html += `
       ${images.length ? `<div class="bundle-head"><span class="copy-label">${S('bundle.files', { n: files.length })}</span></div>` : ''}
@@ -544,10 +579,11 @@ function bindBundle(bundle, d) {
     img.addEventListener('error', () => {
       const e = bundle[Number(img.dataset.i)];
       const orig = itemUrl(img.dataset.i);
-      if (e.view === 'orig' && !img.src.endsWith(orig)) { img.src = orig; return; }
+      if (e.view === 'orig' && !d.one_time && !img.src.endsWith(orig)) { img.src = orig; return; }
       img.replaceWith(Object.assign(document.createElement('span'), { className: 'g-ph', textContent: '🖼️' }));
     });
   });
+  if (d.one_time) return;
   gallery.querySelectorAll('.g-open').forEach(b => { b.onclick = () => openLightbox(images, Number(b.dataset.k)); });
 }
 

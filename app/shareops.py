@@ -6,7 +6,9 @@ from fastapi import HTTPException
 from starlette.concurrency import run_in_threadpool
 
 from .config import settings
-from .services import create_share_file, evict_for_space, mirror_to_github
+from starlette.background import BackgroundTask
+
+from .services import (create_share_file, evict_for_space, mirror_to_github, is_one_time, claim_one_time, purge_one_time)
 from . import app_settings, github_mirror
 
 
@@ -32,7 +34,7 @@ def disk_full_handler(ip: str):
 
 
 def create_file_share(request, background, filename, content_type, size, sha, stored_name, rel_path, ip,
-                      api_key_id=None) -> dict:
+                      api_key_id=None, one_time=False) -> dict:
     # 浏览器对 .mov 等常报空/通用 MIME，按扩展名补正，保证前端能识别为视频。
     mime = content_type or ""
     if not mime or mime == "application/octet-stream":
@@ -40,12 +42,34 @@ def create_file_share(request, background, filename, content_type, size, sha, st
         mime = guessed or "application/octet-stream"
     filename = filename or "download.bin"
     share_id, token, code, expires_at = create_share_file(
-        filename, mime, size, sha, stored_name, rel_path, ip, request.headers.get("user-agent", "-"), api_key_id)
-    if github_mirror.enabled() and github_mirror.fits(size):
+        filename, mime, size, sha, stored_name, rel_path, ip, request.headers.get("user-agent", "-"), api_key_id, one_time)
+    # 一次性分享不镜像到 GitHub (GitHub 直链可以反复下载, 做不到「下载一次就删」)
+    if github_mirror.enabled() and github_mirror.fits(size) and not one_time:
         # 后台镜像到 GitHub 私仓，不阻塞上传响应。
         background.add_task(mirror_to_github, share_id)
     return {"ok": True, "id": share_id, "token": token, "code": code, "filename": filename, "size": size, "sha256": sha,
-            "expires_at": expires_at, "url": share_url(token)}
+            "expires_at": expires_at, "url": share_url(token), "one_time": bool(one_time)}
+
+
+def claim_or_404(row):
+    """一次性分享: 认领这次下载; 已被别人取走时 404。返回下载发完后删除它的后台任务 (普通分享返回 None)。"""
+    if not is_one_time(row):
+        return None
+    if not claim_one_time(row):
+        raise HTTPException(404, "share not found or expired")
+    return BackgroundTask(purge_one_time, row["id"])
+
+
+def read_text_once(row) -> str:
+    """读出文字分享的正文; 一次性分享在读出后立即认领并删除 (已被别人取走时 404)。"""
+    try:
+        text = (settings.data_dir / row["storage_path"]).read_text(encoding="utf-8")
+    except (OSError, UnicodeDecodeError):
+        raise HTTPException(404, "text content missing")
+    task = claim_or_404(row)
+    if task:
+        purge_one_time(row["id"])
+    return text
 
 
 def resolve_share_path(row) -> Path:

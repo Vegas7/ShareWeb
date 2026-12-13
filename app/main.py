@@ -26,7 +26,7 @@ from .security import (utcnow, iso, require_admin_session, admin_locked_until, r
 from .services import (SPECIAL_CODE, RedeemBlocked, cleanup_expired, cleanup_old_files, create_share_file, create_share_text,
                        delete_files, evict_for_space, evictable_files, get_active_file_by_sha256, get_github_download_url,
                        get_github_item_url, get_share_by_token, list_files, log_event, mirror_to_github, redeem_code, set_bundle, set_files_locked,
-                       share_status, touch_download)
+                       share_status, touch_download, is_one_time)
 from .storage import save_upload_stream, save_text, cleanup_stale_uploads, UploadTooLarge, BadUpload, DiskFull, safe_delete
 from . import crypto
 from . import github_mirror
@@ -35,7 +35,8 @@ from . import app_settings
 from . import batches, bundles, resumable
 from . import api_v1, apikeys, llm_doc
 from .shareops import (share_payload as _share_payload, ensure_space as _ensure_space, disk_full_handler as _disk_full_handler,
-                       create_file_share as _create_file_share, resolve_share_path as _resolve_share_path)
+                       create_file_share as _create_file_share, resolve_share_path as _resolve_share_path,
+                       claim_or_404, read_text_once)
 
 setup_logging()
 logger = logging.getLogger(__name__)
@@ -126,6 +127,8 @@ class UploadInitRequest(BaseModel):
     filename: str = Field(default="", max_length=4096)
     content_type: Optional[str] = Field(default=None, max_length=200)
     upload_id: Optional[str] = Field(default=None, pattern=r"^[0-9a-f]{32}$")
+    # 一次性分享: 不复用服务器上已有的相同文件, 另建一个分享
+    one_time: bool = False
 
 class BatchFile(BaseModel):
     sha256: str = Field(pattern=r"^[0-9a-fA-F]{64}$")
@@ -140,6 +143,7 @@ class BatchInitRequest(BaseModel):
 
 class TextShareRequest(BaseModel):
     text: str = Field(min_length=1)
+    one_time: bool = False
 
 class AdminLoginRequest(BaseModel):
     password: str
@@ -209,7 +213,7 @@ async def upload_init(request: Request, payload: UploadInitRequest):
     """断点续传第一步: 服务器已有相同文件时直接返回它; 否则返回会话 id 和已收到的字节数 (见 resumable.py)。"""
     ip = ensure_not_blacklisted(request)
     sha = payload.sha256.lower()
-    row = await run_in_threadpool(get_active_file_by_sha256, sha)
+    row = None if payload.one_time else await run_in_threadpool(get_active_file_by_sha256, sha)
     if row:
         return {"exists": True, **_share_payload(row)}
     limit = settings.max_upload_bytes
@@ -223,8 +227,8 @@ async def upload_init(request: Request, payload: UploadInitRequest):
     return {"exists": False, "upload_id": upload_id, "offset": offset, "max_chunk": resumable.MAX_CHUNK_BYTES}
 
 @app.put("/api/upload/{upload_id}")
-async def upload_chunk(upload_id: str, offset: int, request: Request, background: BackgroundTasks):
-    """断点续传第二步: 请求体是文件从 offset 开始的一段; 收齐后自动校验 SHA-256 并生成分享。"""
+async def upload_chunk(upload_id: str, offset: int, request: Request, background: BackgroundTasks, one_time: int = 0):
+    """断点续传第二步: 请求体是文件从 offset 开始的一段; 收齐后自动校验 SHA-256 并生成分享 (one_time=1 时为一次性分享)。"""
     ip = ensure_not_blacklisted(request)
     if len(upload_id) != 32 or any(c not in "0123456789abcdef" for c in upload_id):
         raise HTTPException(404, "upload not found")
@@ -252,7 +256,7 @@ async def upload_chunk(upload_id: str, offset: int, request: Request, background
         return {"done": True, "staged": True}
     stored_name, rel_path = done
     return {"done": True, **_create_file_share(request, background, row["filename"], row["content_type"],
-                                               received, row["sha256"], stored_name, rel_path, ip)}
+                                               received, row["sha256"], stored_name, rel_path, ip, one_time=bool(one_time))}
 
 @app.post("/api/batch/init")
 async def batch_init(request: Request, payload: BatchInitRequest):
@@ -263,7 +267,7 @@ async def batch_init(request: Request, payload: BatchInitRequest):
     return await run_in_threadpool(batches.init_batch, files, ip, None, payload.batch_id)
 
 @app.post("/api/batch/{batch_id}/complete")
-async def batch_complete(batch_id: str, request: Request, background: BackgroundTasks, lang: str = "zh"):
+async def batch_complete(batch_id: str, request: Request, background: BackgroundTasks, lang: str = "zh", one_time: int = 0):
     """多文件上传最后一步: 把暂存的文件打包成一个 zip, 建成一个普通文件分享。
 
     lang=en / zh 决定 zip 文件名里的数量后缀 (文件名会存进数据库并用于下载, 所以按创建时的界面语言生成)。
@@ -279,7 +283,7 @@ async def batch_complete(batch_id: str, request: Request, background: Background
     try:
         payload = _create_file_share(request, background, staged["filename"], "application/zip",
                                      staged["size"], staged["sha256"], staged["stored_name"],
-                                     staged["rel_path"], ip)
+                                     staged["rel_path"], ip, one_time=bool(one_time))
         await run_in_threadpool(set_bundle, payload["id"], bundles.dumps(staged["entries"]))
     except BaseException:
         safe_delete(staged["rel_path"])
@@ -295,7 +299,7 @@ async def batch_complete(batch_id: str, request: Request, background: Background
     return payload
 
 @app.post("/api/upload")
-async def upload_file(request: Request, background: BackgroundTasks):
+async def upload_file(request: Request, background: BackgroundTasks, one_time: int = 0):
     """一次性上传 (multipart); 网页正常走上面的断点续传, 这里是算不出 SHA-256 时的后备。"""
     ip = ensure_not_blacklisted(request)
     try:
@@ -323,7 +327,7 @@ async def upload_file(request: Request, background: BackgroundTasks):
     except Exception:
         logger.exception("upload save failed")
         raise HTTPException(500, "upload failed")
-    return _create_file_share(request, background, filename, content_type, size, sha, stored_name, rel_path, ip)
+    return _create_file_share(request, background, filename, content_type, size, sha, stored_name, rel_path, ip, one_time=bool(one_time))
 
 @app.post("/api/text")
 async def upload_text(request: Request, payload: TextShareRequest):
@@ -333,8 +337,8 @@ async def upload_text(request: Request, payload: TextShareRequest):
         rel_path, size, sha = save_text(payload.text, stored_name)
     except ValueError:
         raise HTTPException(413, "text too large")
-    share_id, token, code, expires_at = create_share_text(stored_name, rel_path, size, sha, ip, request.headers.get("user-agent","-"))
-    return {"ok": True, "id": share_id, "token": token, "code": code, "filename": "text.txt", "size": size, "sha256": sha, "expires_at": expires_at, "url": f"{settings.public_base_url}/share/{token}"}
+    share_id, token, code, expires_at = create_share_text(stored_name, rel_path, size, sha, ip, request.headers.get("user-agent","-"), one_time=payload.one_time)
+    return {"ok": True, "id": share_id, "token": token, "code": code, "filename": "text.txt", "size": size, "sha256": sha, "expires_at": expires_at, "url": f"{settings.public_base_url}/share/{token}", "one_time": payload.one_time}
 
 @app.get("/api/share/{token}")
 async def share_meta(token: str, request: Request):
@@ -342,18 +346,16 @@ async def share_meta(token: str, request: Request):
     row = get_share_by_token(token)
     if not row:
         raise HTTPException(404, "share not found or expired")
-    text = None
-    if row["type"] == "text":
-        try:
-            text = (settings.data_dir / row["storage_path"]).read_text(encoding="utf-8")
-        except (OSError, UnicodeDecodeError):
-            raise HTTPException(404, "text content missing")
+    # 一次性文字分享: 这次读出正文后立即删除 (见 shareops.read_text_once)
+    once = is_one_time(row)
+    text = await run_in_threadpool(read_text_once, row) if row["type"] == "text" else None
     # 密钥对持有分享链接的人可见 (加密下载的授权对象即链接持有者)。
     enc_key = row["enc_key"] if row["type"] == "file" else None
-    github_available = github_mirror.enabled() and row["type"] == "file" and github_mirror.fits(row["size"] or 0)
+    # 一次性分享不提供 GitHub 下载 (直链可以反复用)
+    github_available = github_mirror.enabled() and row["type"] == "file" and github_mirror.fits(row["size"] or 0) and not once
     bundle = bundles.public_entries(row) if row["type"] == "file" else None
     # github_items: 多文件分享里的单个文件也能通过 GitHub 下载
-    return {"bundle": bundle, "github_items": bool(bundle) and github_mirror.enabled(), "token": row["token"], "code": row["code"], "url": f"{settings.public_base_url}/share/{row['token']}", "type": row["type"], "filename": row["original_name"], "size": row["size"], "sha256": row["sha256"], "mime_type": row["mime_type"], "text": text, "created_at": row["created_at"], "expires_at": None if row["locked"] else row["expires_at"], "download_count": row["download_count"], "enc_key": enc_key, "github": github_available}
+    return {"one_time": once, "bundle": bundle, "github_items": bool(bundle) and github_mirror.enabled() and not once, "token": row["token"], "code": row["code"], "url": f"{settings.public_base_url}/share/{row['token']}", "type": row["type"], "filename": row["original_name"], "size": row["size"], "sha256": row["sha256"], "mime_type": row["mime_type"], "text": text, "created_at": row["created_at"], "expires_at": None if row["locked"] else row["expires_at"], "download_count": row["download_count"], "enc_key": enc_key, "github": github_available}
 
 
 @app.get("/api/share/{token}/github")
@@ -365,6 +367,8 @@ async def share_github_url(token: str, request: Request):
     row = get_share_by_token(token)
     if not row or row["type"] != "file":
         raise HTTPException(404, "file not found or expired")
+    if is_one_time(row):
+        raise HTTPException(403, "not available for one-time shares")
     if not github_mirror.fits(row["size"] or 0):
         raise HTTPException(413, "file too large for github mirror")
     # 未镜像时这里会同步上传到 GitHub, 放进线程池以免卡住整个事件循环。
@@ -384,6 +388,8 @@ async def share_item_github_url(token: str, idx: int, request: Request):
     row = get_share_by_token(token)
     if not row or row["type"] != "file" or not bundles.entries(row):
         raise HTTPException(404, "file not found or expired")
+    if is_one_time(row):
+        raise HTTPException(403, "not available for one-time shares")
     try:
         link = await run_in_threadpool(get_github_item_url, row["id"], idx)
     except bundles.EntryNotFound:
@@ -452,6 +458,9 @@ async def download_item(token: str, idx: int, request: Request, dl: int = 0):
         raise HTTPException(404, "file not found")
     name = entry["name"]
     headers = {"Content-Length": str(info.file_size), "X-Content-Type-Options": "nosniff"}
+    if is_one_time(row):
+        # 一次性分享只能整包下载 (原图在线查看也等于下载; 单个下载会让其余文件随分享一起被删)
+        raise HTTPException(403, "one-time shares can only be downloaded as a whole")
     if dl:
         await run_in_threadpool(touch_download, row["id"], ip, request.headers.get("user-agent", "-"))
         headers["Content-Disposition"] = _content_disposition("attachment", name)
@@ -471,6 +480,9 @@ async def download_item_image(token: str, idx: int, kind: str, request: Request)
     if kind not in ("thumb", "preview"):
         raise HTTPException(404, "not found")
     _, row, zip_path = _bundle_row(token, request)
+    if kind == "preview" and is_one_time(row):
+        # 一次性分享的图库只给小缩略图浏览, 不给大图
+        raise HTTPException(403, "no preview for one-time shares")
     path = bundles.cached(row, idx, kind)
     if not path:
         async with _thumb_sem:
@@ -496,6 +508,9 @@ async def download(token: str, request: Request, enc: int = 0, inline: int = 0):
         raise HTTPException(404, "file not found or expired")
     abs_path = _resolve_share_path(row)
 
+    if inline and not enc and is_one_time(row):
+        # 一次性分享不提供在线预览 (预览不算下载, 会让内容被反复查看)
+        raise HTTPException(403, "no preview for one-time shares")
     if inline and not enc:
         # 在线播放/预览: inline 返回, 支持 Range; 播放会产生大量分段请求, 故不计入下载次数。
         # MOV/M4V 与 MP4 同为 ISO BMFF, 用 video/mp4 发送可让 Chrome 播放其中的 H.264。
@@ -512,6 +527,8 @@ async def download(token: str, request: Request, enc: int = 0, inline: int = 0):
             headers={"Cache-Control": "private, no-store", "Content-Security-Policy": _UPLOAD_CSP},
         )
 
+    # 一次性分享: 认领这次下载, 发完后删除 (同时来的第二个请求 404)
+    purge_task = claim_or_404(row)
     if enc:
         key_b64 = row["enc_key"]
         total = crypto.container_size(row["original_name"] or "download.bin", row["sha256"] or "", row["size"] or 0)
@@ -527,6 +544,7 @@ async def download(token: str, request: Request, enc: int = 0, inline: int = 0):
             crypto.encrypt_stream(str(abs_path), key_b64, row["original_name"] or "download.bin", row["sha256"] or ""),
             media_type="application/octet-stream",
             headers=headers,
+            background=purge_task,
         )
 
     touch_download(row["id"], ip, request.headers.get("user-agent", "-"))
@@ -537,6 +555,7 @@ async def download(token: str, request: Request, enc: int = 0, inline: int = 0):
         media_type=mime,
         filename=filename,
         headers={"Cache-Control": "private, no-store"},
+        background=purge_task,
     )
 
 async def _check_admin_password(ip: str, password: str, action: str, request: Request) -> JSONResponse | None:

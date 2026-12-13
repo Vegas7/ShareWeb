@@ -13,7 +13,7 @@ I18N.add({
     'admin.filesLoadFailed': 'Failed to load files: {msg}', 'admin.selectAll': 'Select all', 'admin.selected': '{n} selected',
     'admin.deleteSelected': 'Delete selected', 'admin.confirmSelected': 'Delete the {n} selected files? This cannot be undone.',
     'admin.fileUploaded': 'Uploaded {d}', 'admin.fileExpires': 'expires {d}', 'admin.fileDownloads': '{n} downloads', 'admin.fileCode': 'code {c}',
-    'admin.tagExpired': 'Expired', 'admin.tagGithub': 'GitHub',
+    'admin.tagExpired': 'Expired', 'admin.tagGithub': 'GitHub', 'admin.tagOnce': 'One-time',
     'admin.sortBy': 'Sort by', 'admin.sortDate': 'Date', 'admin.sortSize': 'Size', 'admin.sortType': 'Type', 'admin.sortName': 'Name',
     'admin.sortAsc': 'Ascending (click for descending)', 'admin.sortDesc': 'Descending (click for ascending)',
     'admin.lock': 'Lock', 'admin.unlock': 'Unlock', 'admin.tagLocked': '🔒 Locked',
@@ -95,7 +95,7 @@ I18N.add({
     'admin.filesLoadFailed': '文件列表加载失败：{msg}', 'admin.selectAll': '全选', 'admin.selected': '已选 {n} 个',
     'admin.deleteSelected': '删除所选', 'admin.confirmSelected': '删除所选的 {n} 个文件？此操作不可恢复。',
     'admin.fileUploaded': '上传于 {d}', 'admin.fileExpires': '到期 {d}', 'admin.fileDownloads': '下载 {n} 次', 'admin.fileCode': '提取码 {c}',
-    'admin.tagExpired': '已过期', 'admin.tagGithub': 'GitHub',
+    'admin.tagExpired': '已过期', 'admin.tagGithub': 'GitHub', 'admin.tagOnce': '一次性',
     'admin.sortBy': '排序', 'admin.sortDate': '日期', 'admin.sortSize': '大小', 'admin.sortType': '类型', 'admin.sortName': '名称',
     'admin.sortAsc': '正序（点击切换为倒序）', 'admin.sortDesc': '倒序（点击切换为正序）',
     'admin.lock': '锁定', 'admin.unlock': '解锁', 'admin.tagLocked': '🔒 已锁定',
@@ -409,7 +409,7 @@ function renderFiles(items) {
       <input type="checkbox" data-id="${x.id}" ${selected.has(String(x.id)) ? 'checked' : ''} aria-label="${esc(x.filename)}">
       <div class="file-main">
         <div class="file-top">
-          <span><a class="file-name" href="/share/${encodeURIComponent(x.token)}" target="_blank" rel="noopener">${esc(x.filename)}</a>${x.locked ? `<span class="tag lock">${S('admin.tagLocked')}</span>` : ''}${x.expired ? `<span class="tag warn">${S('admin.tagExpired')}</span>` : ''}${x.github ? `<span class="tag">${S('admin.tagGithub')}</span>` : ''}</span>
+          <span><a class="file-name" href="/share/${encodeURIComponent(x.token)}" target="_blank" rel="noopener">${esc(x.filename)}</a>${x.locked ? `<span class="tag lock">${S('admin.tagLocked')}</span>` : ''}${x.expired ? `<span class="tag warn">${S('admin.tagExpired')}</span>` : ''}${x.github ? `<span class="tag">${S('admin.tagGithub')}</span>` : ''}${x.one_time && !x.locked ? `<span class="tag warn">${S('admin.tagOnce')}</span>` : ''}</span>
           <span class="file-size">${fmtSize(x.size)}</span>
         </div>
         <div class="meta">${S('admin.fileUploaded', { d: { date: x.created_at } })} · ${x.locked ? S('admin.fileLockedExpiry', { d: { date: x.expires_at || '' } }) : S('admin.fileExpires', { d: { date: x.expires_at || '' } })} · ${S('admin.fileDownloads', { n: x.download_count })} · ${S('admin.fileCode', { c: x.code || '-' })}</div>

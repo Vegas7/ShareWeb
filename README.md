@@ -5,6 +5,7 @@
 ## 功能
 
 - **文件 / 文字分享**：上传前在浏览器里算 SHA-256，服务器已有相同文件时直接复用。
+- **一次性分享**：上传框里打开「一次性」，文件第一次下载后立即删除，文字第一次被打开后立即删除；一次性分享不复用已有文件、不镜像到 GitHub、不提供在线预览（多文件只能整包下载，图库只显示缩略图）。
 - **多文件上传**：拖入或选择多个文件，服务器会把它们自动打包成一个 zip 再生成分享（一个提取码 / 链接）。
   每个文件仍按下面的断点续传逐个上传，一次最多 50 个文件；中断后重新选择同一批文件可以从断点继续；单个 zip 不能超过单文件上限。
   分享页会列出 zip 里的每个文件，可以单独下载；图片以图库显示（服务器生成缩略图），点开可左右切换大图、复制或下载单张图片（开启 GitHub 镜像时也可单独通过 GitHub 下载），
@@ -113,3 +114,4 @@ SHAREWEB_BASE_DIR=$PWD SHAREWEB_ADMIN_PASSWORD=dev venv/bin/uvicorn app.main:app
 - 提取码数字字体：[Tilt Neon](https://fonts.google.com/specimen/Tilt+Neon)（SIL Open Font License 1.1），仅含 0–9 子集
 - 界面字体：Apple 设备使用系统的 San Francisco，其它平台使用 [Inter](https://github.com/rsms/inter)（SIL Open Font License 1.1，许可见 web/static/fonts/Inter-OFL.txt）
 - GitHub 图标：[Octicons](https://github.com/primer/octicons)（MIT）
+- 一次性分享的火焰图标：[Lucide](https://lucide.dev)（ISC）

@@ -30,8 +30,23 @@ I18N.add({
   en:{'index.composePh':'Type or paste text, or drop files here','index.composePhTouch':'Type or paste text to share it'},
   zh:{'index.composePh':'输入或粘贴文字，或把文件拖到这里','index.composePhTouch':'输入或粘贴要分享的文字'}
 });
+// 一次性分享 (下载一次后删除)
+I18N.add({
+  en:{'once.chip':'One-time','once.tip':'One-time share: deleted right after the first download','once.note':'Deleted right after the first download',
+    'once.resultFile':'One-time share: it is deleted right after the first download. Don\'t open the link yourself.',
+    'once.resultText':'One-time share: the text is deleted as soon as someone opens it. Don\'t open the link yourself.',
+    'history.once':'One-time'},
+  zh:{'once.chip':'一次性','once.tip':'一次性分享：第一次下载后立即删除','once.note':'第一次下载后立即删除',
+    'once.resultFile':'一次性分享：第一次下载后立即删除，请不要自己打开链接。',
+    'once.resultText':'一次性分享：文字被打开一次后立即删除，请不要自己打开链接。',
+    'history.once':'一次性'}
+});
+const ONCE_ICON='<svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></svg>';
 const t=I18N.t,S=I18N.span,D=I18N.dateSpan,setKey=I18N.setKey;
-const $=s=>document.querySelector(s);const input=$('#fileInput'),pick=$('#pickBtn'),drop=$('#dropzone'),paste=$('#pasteArea'),textBtn=$('#textShareBtn');
+const $=s=>document.querySelector(s);const input=$('#fileInput'),pick=$('#pickBtn'),drop=$('#dropzone'),paste=$('#pasteArea'),textBtn=$('#textShareBtn'),onceBtn=$('#onceBtn');
+// 一次性开关: 开始上传时记下当时的状态 (上传途中再切换不影响这一次)
+const onceOn=()=>!!onceBtn&&onceBtn.getAttribute('aria-pressed')==='true';let curOnce=false;
+if(onceBtn)onceBtn.onclick=()=>{const on=!onceOn();onceBtn.setAttribute('aria-pressed',on);$('#onceNote').hidden=!on};
 async function getHistory(){const db=await openDB();return new Promise((resolve,reject)=>{const r=db.transaction('items').objectStore('items').getAll();r.onsuccess=()=>resolve(r.result.sort((a,b)=>b.added_at.localeCompare(a.added_at)));r.onerror=()=>reject(r.error)})}
 let historyGone=new Map(),historyCount=0;
 function updateHistoryButtons(){const g=$('#clearGone');g.disabled=historyGone.size===0;if(g.dataset.armed)return;g.dataset.i18nTitle=historyGone.size?'':'history.noneGone';g.title=historyGone.size?'':t('history.noneGone');$('#clearHistory').disabled=historyCount===0}
@@ -81,7 +96,7 @@ async function renderHistory(){const box=$('#history');const items=await getHist
   // 旧版本提取的记录没存提取码, 先不显示, 等 markHistoryStatus 从服务器补上
   const name=x.name||x.filename?esc(x.name||x.filename):S('history.untitled'),title=esc(x.name||x.filename||'');
   const url=x.url||`${location.origin}/share/${encodeURIComponent(x.token||'')}`;
-  const meta=x.role==='sender'?S('history.sender'):x.type==='file'?esc(fmtSize(x.size)):S('history.text');
+  const meta=(x.role==='sender'?S('history.sender'):x.type==='file'?esc(fmtSize(x.size)):S('history.text'))+(x.once?' · '+S('history.once'):'');
   return `<div class="history-item" data-token="${esc(x.token||'')}"><div class="history-line"><a class="history-link history-name" title="${title}" href="/share/${encodeURIComponent(x.token||'')}">${name}</a><span class="history-status"></span><span class="meta history-meta">${meta} · ${D(x.added_at)}</span></div><div class="history-share"><div class="copy-inline history-code${x.code?'':' hidden'}"><button type="button" class="copy-box history-code-box" data-copy="${esc(x.code||'')}" data-i18n-title="result.clickToCopy" title="${esc(t('result.clickToCopy'))}">${codeDigits(x.code)}</button><span class="copy-hint" data-i18n="result.clickToCopy">${esc(t('result.clickToCopy'))}</span></div><div class="copy-inline history-url-line"><button type="button" class="copy-box history-link-box" title="${esc(url)}" data-copy="${esc(url)}">${esc(url)}</button><span class="copy-hint" data-i18n="result.clickToCopy">${esc(t('result.clickToCopy'))}</span></div></div></div>`;
 }).join('');box.querySelectorAll('[data-copy]').forEach(b=>b.onclick=()=>copyWithFeedback(b));fitHistory();markHistoryStatus(items)}
 // 本地历史只存在本机浏览器里, 服务器删文件不会影响它; 这里向服务器查一下, 把已删除/已过期的条目标出来 (查询失败则保持原样)。
@@ -93,13 +108,13 @@ function fillHistoryCodes(items,codes){
 }
 async function markHistoryStatus(items){const tokens=items.map(x=>x.token).filter(Boolean).slice(0,200);if(!tokens.length)return;try{const r=await fetch('/api/share-status',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({tokens})});if(!r.ok)return;const {status,codes={}}=await r.json();fillHistoryCodes(items,codes);items.forEach(x=>{const s=status[x.token];if(s==='deleted'||s==='expired')historyGone.set(x.token,x.key||x.token)});updateHistoryButtons();document.querySelectorAll('#history .history-item[data-token]').forEach(el=>{const s=status[el.dataset.token];if(s!=='deleted'&&s!=='expired')return;el.classList.add('gone');el.dataset.i18nTitle='history.goneTip';el.title=t('history.goneTip');el.querySelector('.history-status').innerHTML=`<span class="tag ${s==='deleted'?'gone':'warn'}">${S(s==='deleted'?'history.deleted':'history.expired')}</span>`});updateHistoryFade()}catch(e){}}
 let lastResult=null;
-function renderResult(){if(!lastResult)return;const {data,duplicate}=lastResult;const r=$('#result');r.classList.remove('hidden');const digits=String(data.code||'').split('').map(d=>`<span class="cbox">${esc(d)}</span>`).join('');r.innerHTML=`<div class="result-box centered"><h2>${S(duplicate?'result.duplicate':'result.done')}</h2><p class="result-file">${esc(data.filename)}</p><p class="meta result-meta">${fmtSize(data.size)} · ${S('result.validUntil',{d:{date:data.expires_at}})}</p><div class="copy-block"><div class="copy-head"><span class="copy-label">${S('result.code')}</span><span class="copy-hint" data-i18n="result.clickToCopy">${esc(t('result.clickToCopy'))}</span></div><button type="button" class="copy-code-group" data-copy="${esc(data.code)}" aria-label="${esc(data.code)}">${digits}</button></div><div class="copy-block"><div class="copy-head"><span class="copy-label">${S('result.link')}</span><span class="copy-hint" data-i18n="result.clickToCopy">${esc(t('result.clickToCopy'))}</span></div><div class="copy-box copy-link" role="button" tabindex="0" title="${esc(data.url)}" data-copy="${esc(data.url)}">${esc(data.url)}</div></div><div class="result-divider"></div><div class="copy-block result-sha"><div class="copy-head"><span class="copy-label">SHA-256</span><span class="copy-hint" data-i18n="result.clickToCopy">${esc(t('result.clickToCopy'))}</span></div><button type="button" class="copy-sha" data-copy="${esc(data.sha256)}">${esc(data.sha256)}</button></div></div>`;r.querySelectorAll('[data-copy]').forEach(b=>{b.onclick=()=>copyWithFeedback(b);if(b.getAttribute('role')==='button')b.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();copyWithFeedback(b)}}})}
+function renderResult(){if(!lastResult)return;const {data,duplicate}=lastResult;const r=$('#result');r.classList.remove('hidden');const digits=String(data.code||'').split('').map(d=>`<span class="cbox">${esc(d)}</span>`).join('');r.innerHTML=`<div class="result-box centered"><h2>${S(duplicate?'result.duplicate':'result.done')}</h2><p class="result-file">${esc(data.filename)}</p><p class="meta result-meta">${fmtSize(data.size)} · ${S('result.validUntil',{d:{date:data.expires_at}})}</p>${data.one_time?`<p class="once-note">${ONCE_ICON}${S(data.type==='text'?'once.resultText':'once.resultFile')}</p>`:''}<div class="copy-block"><div class="copy-head"><span class="copy-label">${S('result.code')}</span><span class="copy-hint" data-i18n="result.clickToCopy">${esc(t('result.clickToCopy'))}</span></div><button type="button" class="copy-code-group" data-copy="${esc(data.code)}" aria-label="${esc(data.code)}">${digits}</button></div><div class="copy-block"><div class="copy-head"><span class="copy-label">${S('result.link')}</span><span class="copy-hint" data-i18n="result.clickToCopy">${esc(t('result.clickToCopy'))}</span></div><div class="copy-box copy-link" role="button" tabindex="0" title="${esc(data.url)}" data-copy="${esc(data.url)}">${esc(data.url)}</div></div><div class="result-divider"></div><div class="copy-block result-sha"><div class="copy-head"><span class="copy-label">SHA-256</span><span class="copy-hint" data-i18n="result.clickToCopy">${esc(t('result.clickToCopy'))}</span></div><button type="button" class="copy-sha" data-copy="${esc(data.sha256)}">${esc(data.sha256)}</button></div></div>`;r.querySelectorAll('[data-copy]').forEach(b=>{b.onclick=()=>copyWithFeedback(b);if(b.getAttribute('role')==='button')b.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();copyWithFeedback(b)}}})}
 // 点击复制的统一反馈: 元素边框变绿, 对应的提示文字 (紧随其后, 或所在区块标题行里的) 变成「已复制 ✓」, 2 秒后恢复。
 // 同一时间只保留一个「已复制」状态: 点了另一个时, 上一个立即恢复 (走 0.2s 的颜色过渡), 不等它自己超时。
 let lastCopied=null;
 function resetCopied(b){if(!b)return;clearTimeout(b._t);if(b._hint){setKey(b._hint,'result.clickToCopy');b._hint.classList.remove('done','fail')}b.classList.remove('copied');if(lastCopied===b)lastCopied=null}
 async function copyWithFeedback(b){if(lastCopied&&lastCopied!==b)resetCopied(lastCopied);lastCopied=b;const ok=await copy(b.dataset.copy);const n=b.nextElementSibling;const hint=n&&n.classList.contains('copy-hint')?n:(b.closest('.copy-block')?.querySelector('.copy-hint')||null);b._hint=hint;if(lastCopied!==b)return;if(hint){setKey(hint,ok?'common.copied':'result.copyFailed');hint.classList.toggle('done',ok);hint.classList.toggle('fail',!ok)}b.classList.add('copied');clearTimeout(b._t);b._t=setTimeout(()=>resetCopied(b),2000)}
-async function showResult(data,{duplicate=false}={}){lastResult={data,duplicate};renderResult();await addHistory({token:data.token,name:data.filename,type:data.type||'file',size:data.size,role:'sender',code:data.code,url:data.url});await renderHistory()}
+async function showResult(data,{duplicate=false}={}){lastResult={data,duplicate};renderResult();await addHistory({token:data.token,name:data.filename,type:data.type||'file',size:data.size,role:'sender',code:data.code,url:data.url,once:!!data.one_time});await renderHistory()}
 function setProgress(p,key,args){$('#progressBar').style.width=p+'%';setKey($('#progressText'),key,{p:Math.floor(p),...args})}
 let uploadSeq=0;
 async function upload(file){if(!file)return;const seq=++uploadSeq;$('#progressWrap').classList.remove('hidden');if(uploadLimit&&file.size>uploadLimit){setProgress(0,'upload.tooLarge',{size:fmtLimit(uploadLimit)});return}setProgress(0,'upload.hashing');let sha=null;
@@ -107,12 +122,12 @@ async function upload(file){if(!file)return;const seq=++uploadSeq;$('#progressWr
   try{sha=await sha256File(file,(done,total)=>{if(seq!==uploadSeq)throw new Error('cancelled');setProgress(total?done/total*100:0,'upload.hashPct')})}catch(e){}
   if(seq!==uploadSeq)return;if(sha)uploadResumable(file,sha,seq);else{setKey($('#progressText'),'upload.hashFailed');uploadWhole(file)}}
 // 算不出 SHA-256 时的后备: 整个文件一次传完, 不能续传
-function uploadWhole(file){const fd=new FormData();fd.append('file',file);const xhr=new XMLHttpRequest();xhr.open('POST','/api/upload');xhr.upload.onprogress=e=>{if(e.lengthComputable)setProgress(e.loaded/e.total*100,'upload.pct')};xhr.onload=()=>{if(xhr.status===200)showResult(JSON.parse(xhr.responseText));else uploadFailed(xhr.status,xhr.responseText)};xhr.onerror=()=>setKey($('#progressText'),'net.error');xhr.send(fd)}
+function uploadWhole(file){const fd=new FormData();fd.append('file',file);const xhr=new XMLHttpRequest();xhr.open('POST','/api/upload'+(curOnce?'?one_time=1':''));xhr.upload.onprogress=e=>{if(e.lengthComputable)setProgress(e.loaded/e.total*100,'upload.pct')};xhr.onload=()=>{if(xhr.status===200)showResult(JSON.parse(xhr.responseText));else uploadFailed(xhr.status,xhr.responseText)};xhr.onerror=()=>setKey($('#progressText'),'net.error');xhr.send(fd)}
 function uploadFailed(status,msg){if(status===413)setKey($('#progressText'),'upload.tooLarge',{size:uploadLimit?fmtLimit(uploadLimit):'?'});else if(status===507)setKey($('#progressText'),'upload.noSpace');else if(status===422)setKey($('#progressText'),'upload.checksum');else setKey($('#progressText'),'upload.failed',{msg:msg||status})}
 
 // ---- 多文件上传: 服务器把整批文件打包成一个 zip ----
 // 选一个文件走原来的单文件流程; 选多个时每个文件仍按断点续传上传 (逐个), 全部收齐后让服务器打包。
-function uploadAll(files){const list=[...(files||[])];if(!list.length)return;if(list.length===1){upload(list[0]);return}uploadBatch(list)}
+function uploadAll(files){const list=[...(files||[])];if(!list.length)return;curOnce=onceOn();if(list.length===1){upload(list[0]);return}uploadBatch(list)}
 const MAX_BATCH=50;  // 与后端 app/batches.py 的 MAX_FILES 保持一致
 const postJSON=(url,body)=>fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}).then(async r=>({status:r.status,data:await r.json().catch(()=>({}))}));
 // 整批续传的 key: 用文件个数、总大小和第一个文件的哈希识别「同一批文件」
@@ -179,7 +194,7 @@ async function uploadBatch(files){
   }
   // 4) 全部收齐, 服务器打包成一个 zip 分享
   setProgress(99,'upload.batchPacking',{n:metas.length});
-  r=await postJSON(`/api/batch/${batchId}/complete?lang=${zipLang()}`,{});
+  r=await postJSON(`/api/batch/${batchId}/complete?lang=${zipLang()}${curOnce?'&one_time=1':''}`,{});
   if(seq!==uploadSeq)return;
   if(r.status!==200){uploadFailed(r.status,r.data.detail);return}
   lsSet(key,null);setProgress(100,'upload.batchPacking',{n:metas.length});
@@ -195,8 +210,8 @@ const resumeKey=(sha,size)=>`shareweb.upload.${sha}.${size}`;
 function lsGet(k){try{return localStorage.getItem(k)}catch(e){return null}}
 function lsSet(k,v){try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}}
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
-async function initUpload(file,sha,uploadId){const res=await fetch('/api/upload/init',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({sha256:sha,size:file.size,filename:file.name,content_type:file.type||null,upload_id:uploadId})});return {status:res.status,data:await res.json().catch(()=>({}))}}
-function putChunk(id,offset,blob,onProgress){return new Promise((resolve,reject)=>{const xhr=new XMLHttpRequest();xhr.open('PUT',`/api/upload/${id}?offset=${offset}`);xhr.upload.onprogress=e=>onProgress(e.loaded);xhr.onload=()=>{let data={};try{data=JSON.parse(xhr.responseText)}catch(e){}resolve({status:xhr.status,data})};xhr.onerror=()=>reject(new Error('network'));xhr.send(blob)})}
+async function initUpload(file,sha,uploadId){const res=await fetch('/api/upload/init',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({sha256:sha,size:file.size,filename:file.name,content_type:file.type||null,upload_id:uploadId,one_time:curOnce})});return {status:res.status,data:await res.json().catch(()=>({}))}}
+function putChunk(id,offset,blob,onProgress){return new Promise((resolve,reject)=>{const xhr=new XMLHttpRequest();xhr.open('PUT',`/api/upload/${id}?offset=${offset}${curOnce?'&one_time=1':''}`);xhr.upload.onprogress=e=>onProgress(e.loaded);xhr.onload=()=>{let data={};try{data=JSON.parse(xhr.responseText)}catch(e){}resolve({status:xhr.status,data})};xhr.onerror=()=>reject(new Error('network'));xhr.send(blob)})}
 async function uploadResumable(file,sha,seq){
   const key=resumeKey(sha,file.size),pct=n=>file.size?n/file.size*100:100;
   let id=null,offset=0,retries=0,renewed=false,label='upload.pct',r;
@@ -280,7 +295,7 @@ requestAnimationFrame(()=>requestAnimationFrame(()=>$('#mainCard').classList.rem
 // 在下载页拖文件进来: 切回上传, 让文件能放到上传区
 document.addEventListener('dragenter',e=>{if([...(e.dataTransfer?.types||[])].includes('Files'))setMode('upload')});
 pick.onclick=()=>input.click();input.onchange=()=>{const fs=[...input.files];input.value='';uploadAll(fs)};const hasFiles=e=>[...(e.dataTransfer?.types||[])].includes('Files');drop.ondragover=e=>{if(!hasFiles(e))return;e.preventDefault();drop.classList.add('drag')};drop.ondragleave=e=>{if(!drop.contains(e.relatedTarget))drop.classList.remove('drag')};drop.ondrop=e=>{drop.classList.remove('drag');if(!hasFiles(e))return;e.preventDefault();uploadAll([...e.dataTransfer.files])};paste.addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();textBtn.click()}});if(matchMedia('(hover: none) and (pointer: coarse)').matches){paste.dataset.i18nPlaceholder='index.composePhTouch';paste.placeholder=t('index.composePhTouch')}document.addEventListener('paste',onPaste);textBtn.onclick=async()=>{const text=paste.value;if(!text.trim()){input.click();return}  // 框里没有文字时, 按钮用来选择文件
-const res=await fetch('/api/text',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text})});const data=await res.json();if(!res.ok){alert(data.detail||t('text.failed'));return}data.type='text';await showResult(data);paste.value=''};// 清除按钮两步确认: 第一次点击变成高亮的「确认」, 再点才执行; 点击其他地方 / Esc / 焦点移走 / 3 秒无操作即取消 (鼠标停在按钮上时暂停计时)。
+const res=await fetch('/api/text',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text,one_time:onceOn()})});const data=await res.json();if(!res.ok){alert(data.detail||t('text.failed'));return}data.type='text';await showResult(data);paste.value=''};// 清除按钮两步确认: 第一次点击变成高亮的「确认」, 再点才执行; 点击其他地方 / Esc / 焦点移走 / 3 秒无操作即取消 (鼠标停在按钮上时暂停计时)。
 let armedBtn=null,armTimer=0;const ARM_TIMEOUT=3000;
 // 只有真正有鼠标悬停的设备才在悬停时暂停计时 (触屏点按后 :hover 会一直粘着)
 const canHover=matchMedia('(hover: hover) and (pointer: fine)').matches;
@@ -323,6 +338,6 @@ function onPaste(e){
   if(isEditable(e.target)&&!(e.target===paste&&file&&!(txt&&file.name.startsWith('paste-'))))return;
   // Word / Excel 等复制文字时会同时附带一张同内容的截图, 有文字时以文字为准; 有真实文件名的文件仍按文件上传
   const textWins=txt&&file&&file.name.startsWith('paste-');
-  if(file&&!textWins){e.preventDefault();setMode('upload');upload(file);$('#progressWrap').scrollIntoView({block:'nearest',behavior:'smooth'});return}
+  if(file&&!textWins){e.preventDefault();setMode('upload');uploadAll([file]);$('#progressWrap').scrollIntoView({block:'nearest',behavior:'smooth'});return}
   if(txt){e.preventDefault();setMode('upload');paste.value=txt;paste.focus();paste.scrollIntoView({block:'center',behavior:'smooth'})}
 }

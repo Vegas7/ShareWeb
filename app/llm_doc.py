@@ -38,7 +38,7 @@ Returned by every endpoint that returns a share.
   "type": "file | text",
   "filename": "string", "size": 0, "sha256": "hex", "mime_type": "string",
   "created_at": "ISO 8601 UTC", "expires_at": "ISO 8601 UTC, null while locked",
-  "locked": false, "download_count": 0,
+  "locked": false, "download_count": 0, "one_time": false,
   "url": "share page for humans",
   "download_url": "direct file download, null for text shares",
   "owned": true,
@@ -47,6 +47,10 @@ Returned by every endpoint that returns a share.
 ```
 
 `owned` is true when the share was created with the current key. Only owned shares are listed by `GET /shares` and can be deleted.
+
+## One-time shares
+
+Pass `one_time` when creating a share (`"one_time": true` in the JSON body of POST /texts and POST /uploads, `?one_time=true` on POST /files and on the PUT /uploads request that sends the last chunk). A one-time file share is deleted right after its first download from `download_url`; a one-time text share is deleted as soon as its text is returned (by GET /shares/{token}, GET /codes/{code} or the share page), so read it only once. One-time uploads never reuse an existing file with the same SHA-256.
 
 ## Endpoints
 
@@ -58,10 +62,10 @@ Upload a whole file in one request. Body: `multipart/form-data` with the file in
 -> 201 Share. Use the resumable upload below for large files or unreliable networks.
 
 ### POST /texts
-Body: `{"text": "<non-empty string>"}` -> 201 Share (type `text`).
+Body: `{"text": "<non-empty string>", "one_time": false}` -> 201 Share (type `text`).
 
 ### POST /uploads  (resumable upload, step 1)
-Body: `{"sha256": "<hex of the whole file>", "size": <bytes>, "filename": "<name>", "content_type": "<optional>", "upload_id": "<optional, to resume>"}`
+Body: `{"sha256": "<hex of the whole file>", "size": <bytes>, "filename": "<name>", "content_type": "<optional>", "upload_id": "<optional, to resume>", "one_time": false}`
 - `{"exists": true, "share": Share}`: the server already has a file with this SHA-256. Done; the share may not be owned by you.
 - `{"exists": false, "upload_id": "<id>", "offset": <bytes already received>, "max_chunk": <bytes>}`: continue with step 2 from `offset`.
 

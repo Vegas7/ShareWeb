@@ -33,7 +33,9 @@ CREATE TABLE IF NOT EXISTS shares (
     -- 多文件分享 (zip) 的文件清单 JSON, 见 bundles.py; 普通分享为 NULL
     bundle TEXT,
     -- 多文件分享里单独镜像到 GitHub 的文件: JSON {"<序号>": [github_path, github_sha]}
-    github_items TEXT
+    github_items TEXT,
+    -- 一次性分享: 文件第一次下载 / 文字第一次打开后即删除 (见 services.claim_one_time)
+    one_time INTEGER NOT NULL DEFAULT 0
 );
 CREATE TABLE IF NOT EXISTS access_logs (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -142,6 +144,7 @@ _ADDED_COLUMNS = {
         # 多文件分享的文件清单 (见 bundles.py)
         "bundle": "TEXT",
         "github_items": "TEXT",
+        "one_time": "INTEGER NOT NULL DEFAULT 0",
     },
     "uploads": {
         "api_key_id": "INTEGER",

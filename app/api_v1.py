@@ -18,7 +18,7 @@ from .config import settings
 from .deps import ensure_not_blacklisted
 from .services import (SPECIAL_CODE, RedeemBlocked, create_share_text, delete_key_share, get_active_file_by_sha256,
                        get_share_by_token, list_key_shares, log_event, redeem_code)
-from .shareops import create_file_share, disk_full_handler, ensure_space, share_url
+from .shareops import create_file_share, disk_full_handler, ensure_space, read_text_once, share_url
 from .storage import BadUpload, DiskFull, UploadTooLarge, save_text, save_upload_stream
 from . import apikeys, llm_doc, resumable
 
@@ -54,10 +54,12 @@ class UploadInit(BaseModel):
     filename: str = Field(default="", max_length=4096)
     content_type: Optional[str] = Field(default=None, max_length=200)
     upload_id: Optional[str] = Field(default=None, pattern=r"^[0-9a-f]{32}$")
+    one_time: bool = False
 
 
 class TextIn(BaseModel):
     text: str = Field(min_length=1)
+    one_time: bool = False
 
 
 def _share(row, caller: Caller, with_text: bool = False) -> dict:
@@ -67,16 +69,14 @@ def _share(row, caller: Caller, with_text: bool = False) -> dict:
         "token": row["token"], "code": row["code"], "type": row["type"], "filename": row["original_name"],
         "size": row["size"], "sha256": row["sha256"], "mime_type": row["mime_type"],
         "created_at": row["created_at"], "expires_at": None if row["locked"] else row["expires_at"],
-        "locked": bool(row["locked"]), "download_count": row["download_count"],
+        "locked": bool(row["locked"]), "download_count": row["download_count"], "one_time": bool(row["one_time"]),
         "url": share_url(row["token"]),
         "download_url": f"{settings.public_base_url}/download/{row['token']}" if is_file else None,
         "owned": row["api_key_id"] == caller.key_id,
     }
     if with_text and not is_file:
-        try:
-            d["text"] = (settings.data_dir / row["storage_path"]).read_text(encoding="utf-8")
-        except (OSError, UnicodeDecodeError):
-            raise HTTPException(404, "text content missing")
+        # 一次性文字分享读出正文后即删除
+        d["text"] = read_text_once(row)
     return d
 
 
@@ -101,7 +101,8 @@ async def llms_txt():
 
 
 @router.post("/files", status_code=201)
-async def upload_file(request: Request, background: BackgroundTasks, caller: Caller = Depends(require_key)):
+async def upload_file(request: Request, background: BackgroundTasks, one_time: bool = False,
+                      caller: Caller = Depends(require_key)):
     """一次性上传 (multipart/form-data, 字段名 file)。大文件建议用下面的断点续传。"""
     try:
         length = int(request.headers.get("content-length") or 0)
@@ -124,7 +125,7 @@ async def upload_file(request: Request, background: BackgroundTasks, caller: Cal
     except ClientDisconnect:
         return Response(status_code=400)
     created = create_file_share(request, background, filename, content_type, size, sha, stored_name, rel_path,
-                                caller.ip, caller.key_id)
+                                caller.ip, caller.key_id, one_time)
     return _created(created["token"], caller)
 
 
@@ -132,7 +133,7 @@ async def upload_file(request: Request, background: BackgroundTasks, caller: Cal
 async def upload_init(payload: UploadInit, caller: Caller = Depends(require_key)):
     """断点续传第一步。服务器上已有相同文件 (SHA-256 一致) 时直接返回那个分享, 不用再传。"""
     sha = payload.sha256.lower()
-    row = await run_in_threadpool(get_active_file_by_sha256, sha)
+    row = None if payload.one_time else await run_in_threadpool(get_active_file_by_sha256, sha)
     if row:
         return {"exists": True, "share": _share(row, caller)}
     limit = settings.max_upload_bytes
@@ -147,7 +148,7 @@ async def upload_init(payload: UploadInit, caller: Caller = Depends(require_key)
 
 @router.put("/uploads/{upload_id}")
 async def upload_chunk(upload_id: str, request: Request, background: BackgroundTasks,
-                       offset: int = Query(ge=0), caller: Caller = Depends(require_key)):
+                       offset: int = Query(ge=0), one_time: bool = False, caller: Caller = Depends(require_key)):
     """断点续传第二步: 请求体是文件从 offset 开始的一段。最后一段收齐后校验 SHA-256 并返回分享。"""
     if len(upload_id) != 32 or any(c not in "0123456789abcdef" for c in upload_id):
         raise HTTPException(404, "upload not found")
@@ -172,7 +173,7 @@ async def upload_chunk(upload_id: str, request: Request, background: BackgroundT
         return {"done": False, "offset": received}
     stored_name, rel_path = done
     created = create_file_share(request, background, row["filename"], row["content_type"], received, row["sha256"],
-                                stored_name, rel_path, caller.ip, caller.key_id)
+                                stored_name, rel_path, caller.ip, caller.key_id, one_time)
     return {"done": True, "share": _created(created["token"], caller)}
 
 
@@ -184,7 +185,7 @@ async def create_text(request: Request, payload: TextIn, caller: Caller = Depend
     except ValueError:
         raise HTTPException(413, "text too large")
     _, token, _, _ = create_share_text(stored_name, rel_path, size, sha, caller.ip,
-                                       request.headers.get("user-agent", "-"), caller.key_id)
+                                       request.headers.get("user-agent", "-"), caller.key_id, payload.one_time)
     return _created(token, caller)
 
 

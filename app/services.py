@@ -19,7 +19,7 @@ _FILE_WHERE = "type='file'"
 # 仍然有效的分享: 未过期, 或已被管理员锁定。参数: 当前时间
 _ALIVE_WHERE = "active=1 AND (expires_at IS NULL OR expires_at>? OR locked=1)"
 # 删除分享时需要的列
-_PURGE_COLS = "id, storage_path, size, github_path, github_sha, github_items"
+_PURGE_COLS = "id, storage_path, size, github_path, github_sha, github_items, one_time"
 
 
 def log_event(ip, action, result, share_id='-', detail='', user_agent='-', level=logging.INFO):
@@ -45,23 +45,23 @@ def generate_unique_code(conn):
             return code
     raise RuntimeError("could not allocate a unique 4-digit share code")
 
-def _create_share(kind, original_name, mime_type, size, sha256, storage_name, storage_path, api_key_id=None):
+def _create_share(kind, original_name, mime_type, size, sha256, storage_name, storage_path, api_key_id=None, one_time=False):
     now = utcnow(); exp = now + timedelta(days=settings.retention_days)
     token = random_token()
     with connect() as conn:
         code = generate_unique_code(conn)
         cur = conn.execute(
-            "INSERT INTO shares(token,code,type,original_name,storage_name,storage_path,size,mime_type,sha256,enc_key,created_at,expires_at,api_key_id) "
-            "VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)",
-            (token, code, kind, original_name, storage_name, storage_path, size, mime_type, sha256, new_key_b64(), iso(now), iso(exp), api_key_id))
+            "INSERT INTO shares(token,code,type,original_name,storage_name,storage_path,size,mime_type,sha256,enc_key,created_at,expires_at,api_key_id,one_time) "
+            "VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+            (token, code, kind, original_name, storage_name, storage_path, size, mime_type, sha256, new_key_b64(), iso(now), iso(exp), api_key_id, 1 if one_time else 0))
     return cur.lastrowid, token, code, iso(exp)
 
-def _via(api_key_id):
-    return f" API_KEY={api_key_id}" if api_key_id else ""
+def _via(api_key_id, one_time=False):
+    return (f" API_KEY={api_key_id}" if api_key_id else "") + (" ONE_TIME=1" if one_time else "")
 
-def create_share_file(original_name, mime_type, size, sha256, storage_name, storage_path, ip, user_agent, api_key_id=None):
-    share_id, token, code, exp = _create_share("file", original_name, mime_type, size, sha256, storage_name, storage_path, api_key_id)
-    log_event(ip, "UPLOAD", "SUCCESS", share_id, f"FILE={original_name} SIZE={size} SHA256={sha256} CODE={code}{_via(api_key_id)}", user_agent)
+def create_share_file(original_name, mime_type, size, sha256, storage_name, storage_path, ip, user_agent, api_key_id=None, one_time=False):
+    share_id, token, code, exp = _create_share("file", original_name, mime_type, size, sha256, storage_name, storage_path, api_key_id, one_time)
+    log_event(ip, "UPLOAD", "SUCCESS", share_id, f"FILE={original_name} SIZE={size} SHA256={sha256} CODE={code}{_via(api_key_id, one_time)}", user_agent)
     return share_id, token, code, exp
 
 def set_bundle(share_id, entries_json):
@@ -69,9 +69,9 @@ def set_bundle(share_id, entries_json):
     with connect() as conn:
         conn.execute("UPDATE shares SET bundle=? WHERE id=?", (entries_json, share_id))
 
-def create_share_text(storage_name, storage_path, size, sha256, ip, user_agent, api_key_id=None):
-    share_id, token, code, exp = _create_share("text", "text.txt", "text/plain; charset=utf-8", size, sha256, storage_name, storage_path, api_key_id)
-    log_event(ip, "UPLOAD_TEXT", "SUCCESS", share_id, f"SIZE={size} SHA256={sha256} CODE={code}{_via(api_key_id)}", user_agent)
+def create_share_text(storage_name, storage_path, size, sha256, ip, user_agent, api_key_id=None, one_time=False):
+    share_id, token, code, exp = _create_share("text", "text.txt", "text/plain; charset=utf-8", size, sha256, storage_name, storage_path, api_key_id, one_time)
+    log_event(ip, "UPLOAD_TEXT", "SUCCESS", share_id, f"SIZE={size} SHA256={sha256} CODE={code}{_via(api_key_id, one_time)}", user_agent)
     return share_id, token, code, exp
 
 def list_key_shares(api_key_id, limit=100, offset=0):
@@ -105,11 +105,12 @@ def share_status(tokens):
     now = iso(utcnow())
     marks = ",".join("?" * len(tokens))
     with connect() as conn:
-        rows = conn.execute(f"SELECT token, code, active, expires_at, locked FROM shares WHERE token IN ({marks})", tokens).fetchall()
+        rows = conn.execute(f"SELECT token, code, active, expires_at, locked, one_time FROM shares WHERE token IN ({marks})", tokens).fetchall()
     found, codes = {}, {}
     for r in rows:
         alive = r["active"] and (r["locked"] or not r["expires_at"] or r["expires_at"] > now)
-        found[r["token"]] = "ok" if alive else "expired"
+        # 已被取走的一次性分享 (记录在稍后删除前短暂保留) 显示为「已删除」
+        found[r["token"]] = "ok" if alive else ("deleted" if r["one_time"] and not r["active"] else "expired")
         if alive:
             codes[r["token"]] = r["code"]
     return {t: found.get(t, "deleted") for t in tokens}, codes
@@ -118,7 +119,7 @@ def share_status(tokens):
 def get_active_file_by_sha256(sha256):
     with connect() as conn:
         return conn.execute(
-            f"SELECT * FROM shares WHERE {_FILE_WHERE} AND sha256=? AND {_ALIVE_WHERE} ORDER BY created_at DESC LIMIT 1",
+            f"SELECT * FROM shares WHERE {_FILE_WHERE} AND sha256=? AND one_time=0 AND {_ALIVE_WHERE} ORDER BY created_at DESC LIMIT 1",
             (sha256.lower(), iso(utcnow())),
         ).fetchone()
 
@@ -167,7 +168,7 @@ def list_files():
     now = iso(utcnow())
     with connect() as conn:
         rows = conn.execute(
-            f"SELECT id, token, code, original_name, size, mime_type, created_at, expires_at, download_count, active, github_path, locked "
+            f"SELECT id, token, code, original_name, size, mime_type, created_at, expires_at, download_count, active, github_path, locked, one_time "
             f"FROM shares WHERE {_FILE_WHERE} ORDER BY created_at DESC"
         ).fetchall()
     return [{
@@ -177,6 +178,7 @@ def list_files():
         "locked": bool(r["locked"]),
         "expired": not r["locked"] and ((not r["active"]) or bool(r["expires_at"] and r["expires_at"] <= now)),
         "github": bool(r["github_path"]),
+        "one_time": bool(r["one_time"]),
     } for r in rows]
 
 
@@ -446,6 +448,32 @@ def get_github_item_url(share_id, idx):
     if not url:
         return None
     return {"url": url, "filename": github_mirror.download_filename(hit[0], hit[1], entry["name"])}
+
+
+# ---- 一次性分享 ----
+# 第一次下载 (或文字第一次被打开) 时先「认领」: 原子地停用记录, 同时来的第二个请求就拿不到了;
+# 内容发完后由 purge_one_time 删除。若删除没执行到 (如下载中途断开), 认领时把过期时间提前到 1 小时后,
+# 由 cleanup_expired 兜底删除。管理员锁定的分享不算一次性 (锁定即保留)。
+ONE_TIME_GRACE = timedelta(hours=1)
+
+
+def is_one_time(row) -> bool:
+    return bool(row["one_time"]) and not row["locked"]
+
+
+def claim_one_time(row) -> bool:
+    """认领一次性分享。返回 True 表示这次请求拿到了 (应继续提供内容), False 表示已被别人取走。"""
+    with connect() as conn:
+        return conn.execute("UPDATE shares SET active=0, expires_at=? WHERE id=? AND active=1 AND one_time=1 AND locked=0",
+                            (iso(utcnow() + ONE_TIME_GRACE), row["id"])).rowcount == 1
+
+
+def purge_one_time(share_id):
+    """删除已被取走的一次性分享 (记录、文件、缩略图缓存、GitHub 镜像)。"""
+    with connect() as conn:
+        row = conn.execute(f"SELECT {_PURGE_COLS} FROM shares WHERE id=? AND one_time=1 AND active=0", (share_id,)).fetchone()
+        if row and _purge(conn, row):
+            log_event("system", "ONE_TIME", "DELETED", share_id)
 
 
 def touch_download(share_id, ip, user_agent, encrypted=False):

@@ -7,7 +7,7 @@
   <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
   <link rel="icon" href="/static/favicon-32.png" sizes="32x32" type="image/png">
   <link rel="apple-touch-icon" href="/static/apple-touch-icon.png">
-  <link rel="stylesheet" href="/static/css/app.css?v=20261213-12">
+  <link rel="stylesheet" href="/static/css/app.css?v=20261213-13">
   <script src="/static/js/prefs.js?v=20261110-2"></script>
 </head>
 <body>
@@ -312,6 +312,11 @@ curl -OJ "$SHAREWEB_URL/download/&lt;token&gt;"</pre>
 
 curl -X DELETE -H "Authorization: Bearer $SHAREWEB_KEY" $SHAREWEB_URL/api/v1/shares/&lt;token&gt;</pre>
 
+            <h3 data-lang="en">One-time shares</h3><h3 data-lang="zh">一次性分享</h3>
+            <p data-lang="en">Add <code>"one_time": true</code> to the body of <code>POST /texts</code> or <code>POST /uploads</code>, or <code>?one_time=true</code> to <code>POST /files</code> and to the <code>PUT</code> that sends the last chunk. A one-time file is deleted right after its first download; one-time text is deleted as soon as it is read once (<code>GET /shares/{token}</code>, <code>GET /codes/{code}</code> or the share page). One-time uploads never reuse an existing identical file.</p>
+            <p data-lang="zh">在 <code>POST /texts</code> 或 <code>POST /uploads</code> 的内容里加 <code>"one_time": true</code>，或在 <code>POST /files</code> 和发送最后一块的 <code>PUT</code> 上加 <code>?one_time=true</code>。一次性文件在第一次下载后立即删除；一次性文字被读取一次后立即删除（<code>GET /shares/{token}</code>、<code>GET /codes/{code}</code> 或分享页）。一次性上传不会复用服务器上已有的相同文件。</p>
+<pre class="api-code">curl -H "Authorization: Bearer $SHAREWEB_KEY" -F "file=@secret.pdf" "$SHAREWEB_URL/api/v1/files?one_time=true"</pre>
+
             <h3 data-i18n="admin.apiDocResume">Resumable upload (large files)</h3>
             <ol data-lang="en">
               <li>Compute the file's SHA-256 and <code>POST /uploads</code> with <code>{"sha256", "size", "filename"}</code>. If the server already has the same file, the reply is <code>{"exists": true, "share": {…}}</code> and you're done.</li>
@@ -418,6 +423,6 @@ print(share["code"], share["url"])</pre>
     </div>
   </main>
   <div class="chart-tip hidden" id="chartTip" role="status"></div>
-  <script src="/static/js/admin.js?v=20261118-2"></script>
+  <script src="/static/js/admin.js?v=20261213-1"></script>
 </body>
 </html>

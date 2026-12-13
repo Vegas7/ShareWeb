@@ -7,7 +7,7 @@
   <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
   <link rel="icon" href="/static/favicon-32.png" sizes="32x32" type="image/png">
   <link rel="apple-touch-icon" href="/static/apple-touch-icon.png">
-  <link rel="stylesheet" href="/static/css/app.css?v=20261213-12">
+  <link rel="stylesheet" href="/static/css/app.css?v=20261213-13">
   <script src="/static/js/prefs.js?v=20261110-2"></script>
 </head>
 <body class="home">
@@ -39,9 +39,11 @@
             <textarea id="pasteArea" class="compose-text" placeholder="Type or paste text, or drop files here" data-i18n-placeholder="index.composePh"></textarea>
             <div class="compose-bar">
               <input id="fileInput" type="file" hidden multiple>
-              <button id="pickBtn" type="button" class="compose-pick"><svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg><span data-i18n="index.pick">Choose files</span></button>
+              <button id="pickBtn" type="button" class="compose-pick" data-i18n-title="index.pick" title="Choose files"><svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg><span data-i18n="index.pick">Choose files</span></button>
+              <button id="onceBtn" type="button" class="compose-once" aria-pressed="false" data-i18n-title="once.tip" title="One-time share: deleted right after the first download"><svg class="btn-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></svg><span data-i18n="once.chip">One-time</span></button>
               <button id="textShareBtn" type="button" class="primary" data-i18n="index.textBtn">Create share</button>
             </div>
+            <p id="onceNote" class="compose-note" hidden data-i18n="once.note">Deleted right after the first download</p>
           </div>
         </div>
         <div class="mode-panel" id="panelDownload" role="tabpanel" aria-labelledby="tabDownload">
@@ -80,6 +82,6 @@
     <p class="center faint" style="font-size:12px" data-i18n="index.footer" data-i18n-args='{"days":30,"size":"1 GB"}'>Files are deleted automatically after 30 days · Max file size 1 GB</p>
   </main>
   <script src="/static/js/sha256.js?v=20261017-4"></script>
-  <script src="/static/js/app.js?v=20261213-4"></script>
+  <script src="/static/js/app.js?v=20261213-5"></script>
 </body>
 </html>
