@@ -164,6 +164,14 @@ button,.button{font:inherit}
 .divider::before,.divider::after{content:"";position:absolute;top:50%;width:42%;height:1px;background:var(--card-border)}
 .divider::before{left:0}.divider::after{right:0}
 .textpaste{width:100%;min-height:120px;resize:vertical;border:1px solid var(--field-border);border-radius:12px;padding:13px;font:inherit;background:var(--field);color:var(--text);transition:border-color .15s ease,box-shadow .15s ease}
+/* 上传面板: 拖放框和文字框上下各占一半 (网格里两行都是 1fr: 面板高度不固定时两行都取较高者的高度,
+   拉高撑满一屏时平分多出的高度)。每个元素固定在自己那一行, 隐藏「或」分隔线时也不会错位;
+   文字框不能手动拖动改高度, 否则两框就不一样高了 */
+#panelUpload{display:grid;grid-template-rows:minmax(0,1fr) auto minmax(0,1fr) auto;grid-template-columns:minmax(0,1fr)}
+#panelUpload > .dropzone{grid-row:1;display:flex;flex-direction:column;justify-content:center}
+#panelUpload > .divider{grid-row:2}
+#panelUpload > .textpaste{grid-row:3;align-self:stretch;height:auto;resize:none}
+#panelUpload > .narrow-btn{grid-row:4}
 .textpaste:focus{outline:none;border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
 .hidden{display:none!important}
 .row{display:flex;gap:10px;align-items:center}
@@ -549,13 +557,10 @@ html.admin-page{scrollbar-gutter:stable}
 .home-grid.two-col{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:18px;align-items:start;margin-bottom:18px}
 .home-grid.two-col > .card{margin-bottom:0}
 .home-grid.two-col > .history-card{align-self:stretch}
-/* 两栏时屏幕比内容高 (如 1440p、4K 选了横向): 左边卡片拉高到撑满一屏 (高度由 fitHistory 设), 多出的高度分给拖放区和文字框,
-   下载面板随之拉高、内容居中; 右边列表跟着变长。上传进度 / 结果出现时先占用这部分空间 */
+/* 两栏时屏幕比内容高 (如 1440p、4K 选了横向): 左边卡片拉高到撑满一屏 (高度由 fitHistory 设), 多出的高度平分给拖放区和文字框
+   (见下面的上传面板网格), 下载面板随之拉高、内容居中; 右边列表跟着变长。上传进度 / 结果出现时先占用这部分空间 */
 .home-grid.fill #mainCard{display:flex;flex-direction:column}
 .home-grid.fill .mode-stage{flex:1 1 auto}
-.home-grid.fill #panelUpload{display:flex;flex-direction:column}
-.home-grid.fill #panelUpload .dropzone{flex:3 1 auto;display:flex;flex-direction:column;justify-content:center}
-.home-grid.fill #panelUpload .textpaste{flex:2 1 auto;resize:none}
 /* 屏幕不算高 (笔记本、1080p、4K 175% 缩放、手机): 收紧上下留白, 给本地历史多留些高度。
    超宽屏整页放大时 (见文件开头的 zoom: 2560px 宽放大 1.25 倍、3200px 宽放大 1.5 倍), 按放大后的高度算:
    媒体查询看的是放大前的尺寸, 所以阈值分别乘上 1.25 / 1.5 (如 1440p 100% 缩放放大后约 1040px 高) */
@@ -575,8 +580,9 @@ html.admin-page{scrollbar-gutter:stable}
   .drop-hint-touch{display:none}
   .mode-panel .dropzone{padding:14px}
   .mode-panel .dropzone .narrow-btn{margin-top:0}
-  .mode-panel .textpaste{min-height:72px;margin-top:12px}
-  .mode-panel .divider{display:none}
+  .mode-panel .textpaste{min-height:72px}
+  /* 不显示「或」, 只留 12px 间距 (间距放在分隔线这一行, 两个框仍一样高) */
+  .mode-panel .divider{visibility:hidden;height:0;margin:6px 0;overflow:hidden}
   .home .container{margin-top:12px;margin-bottom:6px}
   #panelDownload{padding:10px 14px}
   .redeem-title{margin-bottom:10px}
