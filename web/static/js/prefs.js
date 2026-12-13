@@ -14,7 +14,10 @@
   };
   const root = document.documentElement;
   const dict = { en: {}, zh: {} };
-  let lang = store.get('sw-lang') === 'zh' ? 'zh' : 'en';  // 默认英文
+  // 语言: 用户切换过就用保存的; 否则跟随系统/浏览器的首选语言 (中文 → 中文, 其它 → 英文)
+  const sysLang = () => (((navigator.languages && navigator.languages[0]) || navigator.language || '').toLowerCase().startsWith('zh') ? 'zh' : 'en');
+  const saved = store.get('sw-lang');
+  let lang = saved === 'zh' || saved === 'en' ? saved : sysLang();
 
   // 主题: system 跟随系统 (默认) / light 亮色 / dark 暗色。跟随系统时不设 data-theme, 由 CSS 的 prefers-color-scheme 决定
   const THEMES = ['system', 'light', 'dark'];
