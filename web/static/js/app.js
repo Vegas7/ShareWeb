@@ -27,8 +27,8 @@ I18N.add({
 });
 // 文字和文件合并成一个输入框后的文案 (触屏设备不能拖放, 提示里不提拖放)
 I18N.add({
-  en:{'index.composePh':'Type or paste text, or drop files here','index.composePhTouch':'Type or paste text to share it','index.composeHint':'Multiple files become one zip'},
-  zh:{'index.composePh':'输入或粘贴文字，或把文件拖到这里','index.composePhTouch':'输入或粘贴要分享的文字','index.composeHint':'多个文件自动打包成一个 zip'}
+  en:{'index.composePh':'Type or paste text, or drop files here','index.composePhTouch':'Type or paste text to share it'},
+  zh:{'index.composePh':'输入或粘贴文字，或把文件拖到这里','index.composePhTouch':'输入或粘贴要分享的文字'}
 });
 const t=I18N.t,S=I18N.span,D=I18N.dateSpan,setKey=I18N.setKey;
 const $=s=>document.querySelector(s);const input=$('#fileInput'),pick=$('#pickBtn'),drop=$('#dropzone'),paste=$('#pasteArea'),textBtn=$('#textShareBtn');

@@ -127,15 +127,14 @@ header.topbar{height:32px;flex-wrap:nowrap;margin:0 0 16px}
 .compose.drag{background:var(--accent-soft);border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
 .compose-text{flex:1 1 auto;display:block;width:100%;min-height:200px;resize:none;border:0;outline:none;background:transparent;color:var(--text);font:inherit;font-size:16px;line-height:1.5;padding:16px 18px}
 .compose-text::placeholder{color:var(--faint)}
-.compose-bar{display:flex;align-items:center;gap:12px;padding:10px 12px;border-top:1px solid var(--card-border)}
+.compose-bar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 12px;border-top:1px solid var(--card-border)}
 .compose-pick{display:inline-flex;align-items:center;gap:6px;border:0;border-radius:980px;background:var(--card);color:var(--accent);padding:10px 16px;font-size:15px;line-height:1.25;font-weight:500;cursor:pointer;transition:background-color .15s ease,transform .1s ease}
 .compose-pick:hover{background:color-mix(in srgb,var(--accent) 8%,var(--card))}
 .compose-pick:active{transform:scale(.98)}
 .compose-pick:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-.compose-hint{flex:1 1 auto;min-width:0;font-size:13px;color:var(--faint);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .compose-bar > button{flex:none;white-space:nowrap}
 /* 窄屏: 不显示提示, 两个按钮各占一半 */
-@media (max-width:520px){.compose-hint{display:none}.compose-bar{gap:8px;padding:8px}.compose-bar > button{flex:1 1 0;min-width:0;justify-content:center;padding-left:8px;padding-right:8px}}
+@media (max-width:520px){.compose-bar{gap:8px;padding:8px}.compose-bar > button{flex:1 1 0;min-width:0;justify-content:center;padding-left:8px;padding-right:8px}}
 /* 首页: 上传 / 下载切换。滑块与两个面板一起滑动; 两个面板叠在同一个网格单元里, 高度总是一致 */
 .mode-switch{position:relative;display:grid;grid-template-columns:1fr 1fr;width:calc(var(--code-box-w) * 4 + var(--code-gap) * 3);max-width:100%;margin:0 auto 16px;padding:3px;border-radius:980px;background:var(--switch-track);box-shadow:var(--switch-track-shadow);cursor:pointer;user-select:none;-webkit-tap-highlight-color:transparent}
 /* 上传/下载切换: 与主要按钮同形 (胶囊)、同高、同宽、同字号 (按钮高 = 15px × 1.25 行高 + 上下各 10px) */
