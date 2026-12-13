@@ -73,13 +73,14 @@ historyBox.addEventListener('scroll',updateHistoryFade,{passive:true});
 // 是否两栏每次都按上下排列实际量一遍再决定 (同一次脚本执行内完成, 不会闪); 屏幕高度取 100svh (手机地址栏收起/展开时不变);
 // 超宽屏整页放大 (app.css 里的 zoom) 时量到的是放大后的像素, 换算回 CSS 像素
 // 右上角可以手动选竖向 / 横向 (<html data-layout>): 竖向时列表至少约三条高 (页面可能需要滚动); 横向在窄于 SIDE_MIN_W 时放不下, 仍按竖向
-const HISTORY_MIN=110,SINGLE_COL_MIN=240,TWO_COL_MIN_W=860,SIDE_MIN_W=720,svhProbe=document.createElement('div');
+const TALLER=.10,HISTORY_MIN=110,SINGLE_COL_MIN=240,TWO_COL_MIN_W=860,SIDE_MIN_W=720,svhProbe=document.createElement('div');
 svhProbe.style.cssText='position:fixed;top:0;left:0;width:0;height:100vh;height:100svh;visibility:hidden;pointer-events:none';document.body.appendChild(svhProbe);
 function fitHistory(){
   const z=parseFloat(getComputedStyle(document.documentElement).zoom)||1;
   const viewH=Math.min(svhProbe.getBoundingClientRect().height||innerHeight,innerHeight);
   const grid=$('.home-grid'),h=historyBox,main=$('main.container'),card=$('#mainCard');
-  grid.classList.remove('two-col','fill');card.style.minHeight='';
+  const ta=$('#pasteArea');
+  grid.classList.remove('two-col','fill');card.style.minHeight='';ta.style.minHeight='';
   const ms=getComputedStyle(main);
   let avail=viewH-(main.getBoundingClientRect().height+(parseFloat(ms.marginTop)+parseFloat(ms.marginBottom))*z-h.getBoundingClientRect().height);
   const pref=document.documentElement.dataset.layout,w=innerWidth/z;
@@ -93,7 +94,19 @@ function fitHistory(){
     const cs=getComputedStyle(h.closest('.card'));
     avail=$('#mainCard').getBoundingClientRect().bottom-h.getBoundingClientRect().top-(parseFloat(cs.paddingBottom)+parseFloat(cs.borderBottomWidth))*z;
   }
-  h.style.maxHeight=Math.max(pref==='stack'&&w>=TWO_COL_MIN_W?SINGLE_COL_MIN:HISTORY_MIN,Math.floor(avail/z))+'px';
+  const floor=pref==='stack'&&w>=TWO_COL_MIN_W?SINGLE_COL_MIN:HISTORY_MIN;let room=Math.floor(avail/z);
+  // 竖向排版时上面的卡片稍微高一点: 最多加屏幕高度的 10%, 只用多出来的空间 —— 不会让整页出现滚动,
+  // 本地历史至少还能完整看到两条 (不足两条时看到全部)。矮屏幕 (小手机、横屏) 没有富余就不变。
+  if(!grid.classList.contains('two-col')){
+    const rows=h.querySelectorAll('.history-item'),top=h.getBoundingClientRect().top;
+    // 量内容本身到哪儿结束 (不用 scrollHeight: 它跟着列表框当前的高度变, 结果会受上一次排版影响)
+    const upTo=el=>el?Math.ceil((el.getBoundingClientRect().bottom-top)/z+h.scrollTop)+2:0;
+    const keep=Math.max(floor,upTo(rows.length>=2?rows[1]:h.lastElementChild));
+    const extra=Math.min(Math.round(viewH/z*TALLER),room-keep);
+    // offsetHeight 不受动画里的 transform 影响 (「新建分享」时输入框正从 97% 缩放回来)
+    if(extra>=8){ta.style.minHeight=(ta.offsetHeight+extra)+'px';room-=extra}
+  }
+  h.style.maxHeight=Math.max(floor,room)+'px';
   updateHistoryFade();
 }
 addEventListener('resize',()=>fitHistory());
