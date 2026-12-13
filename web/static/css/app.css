@@ -4,10 +4,9 @@
   /* 卡片里的浅灰底块 (结果框、提示、表头等) */
   --fill:#f5f5f7;
   --text:#1d1d1f; --muted:#6e6e73; --faint:#86868b;
-  /* Apple 配色: 文字链接 #0066cc, 按钮填充 #0071e3 (悬停略亮) */
-  --accent:#0066cc; --accent-press:#0077ed; --accent-soft:rgba(0,113,227,.1);
-  --dark:#0071e3; --dark-press:#0077ed;
-  --ring:rgba(0,113,227,.35);
+  /* Apple 系统蓝 #007AFF: 链接、按钮、选中态都用它 (按下时略深) */
+  --accent:#007aff; --accent-press:#0062cc; --accent-soft:rgba(0,122,255,.1);
+  --dark:#007aff; --dark-press:#0062cc;
   --ok:#248a3d; --ok-soft:#e9f6ec;
   --warn:#b25000; --warn-soft:#fff3e5;
   --danger:#e30000; --danger-soft:#fdecec;
@@ -29,9 +28,8 @@
     --card:#1c1c1e; --card-border:#2c2c2e;
     --fill:#2c2c2e;
     --text:#f5f5f7; --muted:#a1a1a6; --faint:#86868b;
-    --accent:#2997ff; --accent-press:#0077ed; --accent-soft:rgba(41,151,255,.16);
-    --dark:#0071e3; --dark-press:#0077ed;
-    --ring:rgba(41,151,255,.45);
+    --accent:#007aff; --accent-press:#0062cc; --accent-soft:rgba(0,122,255,.2);
+    --dark:#007aff; --dark-press:#0062cc;
     --ok:#30d158; --ok-soft:rgba(48,209,88,.14);
     --warn:#ff9f0a; --warn-soft:rgba(255,159,10,.14);
     --danger:#ff453a; --danger-soft:rgba(255,69,58,.16);
@@ -47,9 +45,8 @@
   --card:#1c1c1e; --card-border:#2c2c2e;
   --fill:#2c2c2e;
   --text:#f5f5f7; --muted:#a1a1a6; --faint:#86868b;
-  --accent:#2997ff; --accent-press:#0077ed; --accent-soft:rgba(41,151,255,.16);
-  --dark:#0071e3; --dark-press:#0077ed;
-  --ring:rgba(41,151,255,.45);
+  --accent:#007aff; --accent-press:#0062cc; --accent-soft:rgba(0,122,255,.2);
+  --dark:#007aff; --dark-press:#0062cc;
   --ok:#30d158; --ok-soft:rgba(48,209,88,.14);
   --warn:#ff9f0a; --warn-soft:rgba(255,159,10,.14);
   --danger:#ff453a; --danger-soft:rgba(255,69,58,.16);
@@ -157,7 +154,7 @@ button,.button{font:inherit}
 .primary,.button{border:0;border-radius:980px;background:var(--dark);color:#fff;padding:12px 22px;font-size:16px;font-weight:500;letter-spacing:-.01em;cursor:pointer;text-decoration:none;display:inline-flex;justify-content:center;align-items:center;gap:6px;transition:background-color .15s ease,opacity .15s ease,transform .1s ease}
 .primary:hover,.button:hover{background:var(--dark-press)}
 .primary:active{transform:scale(.98)}
-.primary:focus-visible,.button:focus-visible{outline:none;box-shadow:0 0 0 4px var(--ring)}
+.primary:focus-visible,.button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .primary:disabled{opacity:.55;cursor:not-allowed;transform:none}
 .btn-icon{width:1.15em;height:1.15em;flex-shrink:0}
 .primary.accent{background:var(--dark)}
@@ -167,12 +164,12 @@ button,.button{font:inherit}
 .divider::before,.divider::after{content:"";position:absolute;top:50%;width:42%;height:1px;background:var(--card-border)}
 .divider::before{left:0}.divider::after{right:0}
 .textpaste{width:100%;min-height:120px;resize:vertical;border:1px solid var(--field-border);border-radius:12px;padding:13px;font:inherit;background:var(--field);color:var(--text);transition:border-color .15s ease,box-shadow .15s ease}
-.textpaste:focus{outline:none;border-color:var(--dark);box-shadow:0 0 0 4px var(--ring)}
+.textpaste:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
 .hidden{display:none!important}
 .row{display:flex;gap:10px;align-items:center}
 .between{justify-content:space-between}
 .input{flex:1;border:1px solid var(--field-border);border-radius:12px;padding:11px 12px;font:inherit;background:var(--field);color:var(--text);transition:border-color .15s ease,box-shadow .15s ease}
-.input:focus{outline:none;border-color:var(--dark);box-shadow:0 0 0 4px var(--ring)}
+.input:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
 .progress{height:6px;background:var(--switch-track);border-radius:999px;overflow:hidden;margin-top:16px}
 .progress span{display:block;height:100%;width:0;background:var(--dark);border-radius:999px;transition:width .2s}
 .result-box{background:var(--fill);border:0;border-radius:16px;padding:18px;margin-top:16px}
@@ -184,7 +181,7 @@ button,.button{font:inherit}
 /* 首页的主要按钮: 与四个提取码框同宽并居中 */
 .narrow-btn{display:flex;width:calc(var(--code-box-w) * 4 + var(--code-gap) * 3);max-width:100%;margin:14px auto 0}
 .code-inputs input{width:100%;height:var(--code-box-h);padding:0;text-align:center;font-family:"Tilt Neon",system-ui,sans-serif;font-size:var(--code-font);font-weight:400;border:1px solid var(--field-border);border-radius:14px;background:var(--field);color:var(--text)}
-.code-inputs input:focus{outline:none;border-color:var(--dark);box-shadow:0 0 0 4px var(--ring)}
+.code-inputs input:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
 .history-share{display:flex;align-items:center;gap:14px;margin-top:5px}
 /* 分享页 GitHub 直链行 (输入框 + 打开按钮) */
 .history-url{display:flex;gap:10px;align-items:center}
