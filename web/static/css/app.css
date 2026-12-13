@@ -245,7 +245,9 @@ button,.button{font:inherit}
 /* 本地历史: 同样的复制框, 但居左、紧凑 */
 .copy-inline{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .copy-inline .copy-hint{min-height:0}
-.history-code-box{font-family:"Tilt Neon",system-ui,sans-serif;font-size:20px;line-height:1;letter-spacing:.12em;padding:4px 8px 4px calc(8px + .12em);color:var(--accent);border-radius:10px}
+/* 本地历史的提取码: 每位数字占一个等宽格子 (app.js 的 codeDigits), 不管是哪几个数字, 框都一样宽 */
+.history-code-box span{display:inline-block;width:.68em;text-align:center}
+.history-code-box{display:inline-flex;font-family:"Tilt Neon",system-ui,sans-serif;font-size:20px;line-height:1;white-space:nowrap;padding:4px 9px;color:var(--accent);border-radius:10px}
 /* 历史里的链接: 与 SHA-256 一样透明, 悬停才出现虚线框, 框只包住文字 */
 .copy-box.history-link-box{flex:0 1 auto;min-width:0;text-align:left;padding:3px 8px;margin-left:-8px;font-size:13px;line-height:1.5;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--muted);background:none;border:1px dashed transparent;border-radius:8px}
 .copy-box.history-link-box:hover{color:var(--accent);border-color:color-mix(in srgb,var(--accent) 45%,transparent)}
