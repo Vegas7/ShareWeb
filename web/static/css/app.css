@@ -199,7 +199,50 @@ button,.button{font:inherit}
 .textpaste{width:100%;min-height:120px;resize:vertical;border:1px solid transparent;border-radius:16px;padding:12px 14px;font:inherit;background:var(--fill);color:var(--text);transition:border-color .15s ease,box-shadow .15s ease,background-color .15s ease}
 /* 上传面板只有这一个输入框, 拉高撑满一屏时输入框跟着变高 */
 #panelUpload{display:flex;flex-direction:column}
-#panelUpload > .compose{flex:1 1 auto}
+#panelUpload > .compose-stage{flex:1 1 auto}
+/* 上传框和分享结果在同一格里重叠, 格子高度取两者较高的那个: 切换时排版不跳 */
+.compose-stage{display:flex;flex-direction:column;position:relative;min-height:0}
+.compose-stage > .compose{flex:1 1 auto}
+/* 结果盖在上传框上 (同样大小): 内容放不下时逐级收紧 (c1 / c2, 见 app.js fitResult), 仍放不下才撑高 */
+.compose-stage > .result-pane{position:absolute;inset:0;overflow:hidden}
+.compose-stage > .compose,.compose-stage > .result-pane{transition:opacity .22s ease,transform .3s cubic-bezier(.2,.8,.2,1),visibility 0s linear 0s,border-color .15s ease,box-shadow .15s ease,background-color .15s ease}
+.compose-stage.show-result > .compose{opacity:0;transform:scale(.97);visibility:hidden;pointer-events:none;transition:opacity .2s ease,transform .25s ease,visibility 0s linear .25s}
+.result-pane{opacity:0;transform:translateY(14px) scale(.98);visibility:hidden;pointer-events:none;transition:opacity .2s ease,transform .25s ease,visibility 0s linear .25s}
+.compose-stage.show-result > .result-pane{opacity:1;transform:none;visibility:visible;pointer-events:auto;transition:opacity .3s ease .08s,transform .42s cubic-bezier(.2,.8,.2,1) .08s,visibility 0s}
+/* 分享结果: 和上传框一样大的灰底圆角块, 内容居中 */
+.result-pane{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:var(--fill);border-radius:16px;padding:16px;text-align:center;
+  --code-box-w:50px;--code-box-h:62px;--code-font:42px;--code-gap:8px}
+.result-pane.c1{gap:9px;padding:12px;--code-box-w:42px;--code-box-h:52px;--code-font:35px;--code-gap:7px}
+.result-pane.c2 .rp-hint{display:none}
+.result-pane.c2 .rp-title{font-size:16px}
+.result-pane .cbox,.result-pane .copy-box{background:var(--field)}
+.rp-head{display:flex;flex-direction:column;align-items:center;gap:2px;max-width:100%}
+.rp-title{display:flex;align-items:center;gap:8px;margin:0;font-size:19px;font-weight:600}
+.rp-check{flex:none;width:24px;height:24px;color:var(--ok)}
+.rp-meta{margin:0;font-size:13px;color:var(--muted);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rp-meta b{font-weight:600;color:var(--text)}
+.rp-meta .rp-once{color:var(--warn);font-weight:500}
+.rp-meta .rp-once svg{width:13px;height:13px;vertical-align:-2px;margin-right:3px}
+.result-pane .copy-block.rp-copy{width:100%;margin:0;align-items:center;gap:inherit;text-align:center}
+.result-pane .copy-code-group{margin:0;align-self:center}
+/* 链接和两个按钮一行, 宽度不够时按钮换到下一行 (居中) */
+.rp-row{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;width:min(100%,680px)}
+.rp-link{flex:1 1 260px;min-width:0;font-size:14px;padding:9px 14px}
+.rp-row > button{flex:none}
+.rp-hint{margin:-4px 0 0;font-size:12px;color:var(--faint)}
+.rp-hint.done{color:var(--ok)}.rp-hint.fail{color:var(--danger)}
+.rp-sha{display:inline-flex;align-items:center;gap:6px;white-space:nowrap;border:0;border-radius:980px;background:var(--card);color:var(--muted);padding:10px 16px;font:inherit;font-size:15px;line-height:1.25;font-weight:500;cursor:pointer;transition:color .15s ease,background-color .15s ease}
+.rp-sha:hover{color:var(--text)}
+.rp-sha.copied{color:var(--ok)}
+@media (max-width:520px){.rp-title{font-size:17px}.rp-row > button{flex:1 1 0;justify-content:center;padding-left:8px;padding-right:8px}}
+/* 出现时: 对勾画出来, 四位数字依次弹出 */
+.result-pane.pop .rp-check circle{stroke-dasharray:63;animation:rp-draw .45s ease-out .1s both}
+.result-pane.pop .rp-check path{stroke-dasharray:14;animation:rp-draw-tick .3s ease-out .4s both}
+.result-pane.pop .cbox{animation:rp-digit .5s cubic-bezier(.2,.9,.3,1.35) both;animation-delay:calc(.18s + var(--i) * 70ms)}
+@keyframes rp-draw{from{stroke-dashoffset:63}to{stroke-dashoffset:0}}
+@keyframes rp-draw-tick{from{stroke-dashoffset:14}to{stroke-dashoffset:0}}
+@keyframes rp-digit{from{opacity:0;transform:translateY(12px) scale(.6)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.compose-stage > .compose,.compose-stage > .result-pane{transition:none!important}.result-pane.pop .cbox,.result-pane.pop .rp-check circle,.result-pane.pop .rp-check path{animation:none}}
 .textpaste:focus{outline:none;background:var(--field);border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
 .hidden{display:none!important}
 .row{display:flex;gap:10px;align-items:center}
@@ -405,9 +448,38 @@ kbd{background:var(--field);border:1px solid var(--field-border);border-bottom-w
 .stat{background:var(--card);border:0;border-radius:16px;padding:16px 18px}
 .stat span{display:block;color:var(--muted);font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;margin-bottom:4px}
 .stat b{font-size:24px;font-weight:600;letter-spacing:-.025em}
-.codearea{position:relative}
-.codearea textarea{height:230px;font-size:12px;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;background:var(--field)}
-.codearea .primary{position:absolute;top:10px;right:10px;padding:6px 12px;font-size:12px}
+/* ---- 使用说明页 (提取码 0000): 功能卡片 + 「下载被拦截」指南 + 解密脚本 ---- */
+.sp-head{margin:4px 0 20px}
+.sp-head h1{margin-bottom:6px}
+.sp-head p{margin:0;font-size:15px}
+.sp-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:12px}
+.sp-card{background:var(--fill);border-radius:16px;padding:16px 18px}
+.sp-card h3{margin:10px 0 4px;font-size:15px}
+.sp-card p{margin:0;font-size:13.5px;line-height:1.55;color:var(--muted)}
+.sp-card p b{color:var(--text);font-weight:600}
+.sp-card kbd{font-size:11px;padding:0 5px}
+.sp-ic{width:36px;height:36px;border-radius:10px;display:grid;place-items:center;background:var(--accent-soft);color:var(--accent)}
+.sp-ic svg{width:20px;height:20px}
+.sp-once .sp-ic{background:var(--warn-soft);color:var(--warn)}
+.sp-guide{margin-top:32px}
+.sp-guide > h2{margin-bottom:4px}
+.sp-guide > p{margin:0 0 14px;font-size:14px}
+.sp-ways{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px;align-items:start}
+.sp-ways .steps{margin:10px 0 0;font-size:13.5px;line-height:1.5;color:var(--text)}
+.sp-ways .steps li{margin:5px 0}
+.sp-tip{margin-top:10px!important;font-size:12.5px!important}
+.sp-card code{background:color-mix(in srgb,var(--muted) 14%,transparent);padding:1px 5px;border-radius:5px;font-size:12px}
+/* 脚本: 上面一条标题栏 (文件名 + 复制), 下面是代码; 按钮不压在滚动条上 */
+.sp-code{margin-top:12px;border-radius:16px;background:var(--fill);overflow:hidden}
+.sp-code-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 8px 8px 16px;border-bottom:1px solid var(--card-border)}
+.sp-code-name{display:inline-flex;align-items:center;gap:8px;min-width:0;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sp-code-name svg{flex:none;width:16px;height:16px}
+.sp-copy{display:inline-flex;align-items:center;gap:6px;flex:none;padding:7px 14px;font-size:13px}
+.sp-copy svg{width:15px;height:15px}
+.sp-copy.copied{background:var(--ok)}
+.sp-code textarea{display:block;width:100%;height:280px;margin:0;border:0;border-radius:0;outline:none;resize:vertical;background:transparent;color:var(--text);padding:12px 16px;font-size:12px;line-height:1.5;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;white-space:pre;overflow:auto}
+.sp ~ .back,.sp .back{margin:24px 0 0}
+@media (max-width:520px){.sp-card{padding:14px}.sp-code textarea{height:220px}}
 hr.sep{border:0;border-top:1px solid var(--card-border);margin:22px 0}
 @media(max-width:700px){
   .container{width:calc(100% - 32px);margin:0 auto 40px;padding-top:16px}

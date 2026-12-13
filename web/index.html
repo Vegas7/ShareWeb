@@ -7,7 +7,7 @@
   <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
   <link rel="icon" href="/static/favicon-32.png" sizes="32x32" type="image/png">
   <link rel="apple-touch-icon" href="/static/apple-touch-icon.png">
-  <link rel="stylesheet" href="/static/css/app.css?v=20261213-14">
+  <link rel="stylesheet" href="/static/css/app.css?v=20261213-16">
   <script src="/static/js/prefs.js?v=20261110-2"></script>
 </head>
 <body class="home">
@@ -35,6 +35,8 @@
       <div class="mode-stage" data-mode="upload">
         <div class="mode-panel" id="panelUpload" role="tabpanel" aria-labelledby="tabUpload">
           <!-- 一个输入框同时用于文字和文件: 打字 / 粘贴文字后点「生成文字共享」; 拖放、粘贴或点「选择文件」的文件直接上传 -->
+          <!-- 上传框和分享结果叠在同一格里: 创建分享后上传框淡出、结果在原位置淡入, 页面排版不变 -->
+          <div class="compose-stage" id="composeStage">
           <div id="dropzone" class="compose">
             <textarea id="pasteArea" class="compose-text" placeholder="Type or paste text, or drop files here" data-i18n-placeholder="index.composePh"></textarea>
             <div class="compose-bar">
@@ -45,6 +47,8 @@
               <span id="onceBubble" class="once-bubble" aria-hidden="true" data-i18n="once.note">Self-destruct after first download</span>
               <button id="textShareBtn" type="button" class="primary" data-i18n="index.textBtn">Create share</button>
             </div>
+          </div>
+          <div id="result" class="result-pane" aria-live="polite"></div>
           </div>
         </div>
         <div class="mode-panel" id="panelDownload" role="tabpanel" aria-labelledby="tabDownload">
@@ -64,7 +68,6 @@
         <div class="progress"><span id="progressBar"></span></div>
         <div id="progressText" class="muted" style="margin-top:8px;font-size:13px"></div>
       </div>
-      <div id="result" class="hidden"></div>
     </section>
 
     <section class="card history-card">
@@ -83,6 +86,6 @@
     <p class="center faint" style="font-size:12px" data-i18n="index.footer" data-i18n-args='{"days":30,"size":"1 GB"}'>Files are deleted automatically after 30 days · Max file size 1 GB</p>
   </main>
   <script src="/static/js/sha256.js?v=20261017-4"></script>
-  <script src="/static/js/app.js?v=20261213-7"></script>
+  <script src="/static/js/app.js?v=20261213-9"></script>
 </body>
 </html>

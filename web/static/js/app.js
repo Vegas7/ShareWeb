@@ -1,12 +1,12 @@
 I18N.add({
   en:{'index.pageTitle':'ShareWeb · File Station','tab.upload':'Upload','tab.download':'Download','index.dropHintTouch':'Photos, videos or any other file','index.dropTitle':'Drop a file here','index.dropHint':'Or click to choose one, or press <kbd>Ctrl</kbd>+<kbd>V</kbd> to paste text, an image or a file','index.pick':'Choose file','index.or':'or','index.pastePh':'Paste text here to share it','index.textBtn':'Create share','index.redeemTitle':'Retrieve a share','index.redeemHint':'Enter code <b>0000</b> for instructions','index.redeemBtn':'Retrieve','index.historyTitle':'Local history','index.clear':'Clear all','index.clearGone':'Clear unavailable','index.footer':'Files are deleted automatically after {days} days · Max file size {size}','index.footerNoLimit':'Files are deleted automatically after {days} days · No file size limit','upload.tooLarge':'This file is larger than the {size} limit','upload.noSpace':'Not enough disk space on the server',
     'history.empty':'No records yet','history.untitled':'Shared content','history.sender':'Sent','history.code':'Code','history.text':'Text','history.deleted':'Deleted','history.expired':'Expired','history.goneTip':'This share is no longer available on the server','history.noneGone':'No unavailable entries','history.confirm':'Confirm','history.confirmAllTip':'Click again to remove all {n} entries from this browser\'s history (files on the server are not affected). Click elsewhere to cancel.','history.confirmGoneTip':'Click again to remove {n} deleted or expired entries. Click elsewhere to cancel.',
-    'result.duplicate':'Already on the server ✓','result.done':'Upload complete ✓','result.validUntil':'Valid until {d}','result.code':'Share code','result.link':'Share link','result.clickToCopy':'Click to copy','result.copyFailed':'Copy failed, please copy manually',
+    'result.duplicate':'Already on the server','result.done':'Upload complete ✓','result.created':'Share created','result.tapToCopy':'Click the code or link to copy','result.copySha':'SHA-256','result.shaCopied':'Copied ✓','result.new':'New share','result.validUntil':'Valid until {d}','result.code':'Share code','result.link':'Share link','result.clickToCopy':'Click to copy','result.copyFailed':'Copy failed, please copy manually',
     'upload.hashing':'Computing SHA-256…','upload.hashPct':'Computing checksum {p}%','upload.dupFound':'An identical file is already on the server','upload.hashFailed':'Could not compute SHA-256, uploading without resume support…','upload.resumePct':'Resuming upload {p}%','upload.retrying':'Connection lost, retrying in {s}s ({p}% uploaded)','upload.interrupted':'Upload interrupted at {p}%. Choose the same file again to continue from there','upload.checksum':'Checksum mismatch: the file changed during the upload. Please upload it again','upload.uploading':'Uploading…','upload.pct':'Uploading {p}%','upload.failed':'Upload failed: {msg}','net.error':'Network error','text.failed':'Failed to create the share',
     'redeem.need4':'Enter the 4-digit code','redeem.cooldown':'Too many failed attempts. Try again after {t}','redeem.blacklisted':'Your IP has been blacklisted','redeem.wrong':'Wrong code ({n} failed attempts)'},
   zh:{'index.pageTitle':'ShareWeb · 文件中转站','tab.upload':'上传','tab.download':'下载','index.dropHintTouch':'照片、视频或任意文件','index.dropTitle':'拖放文件到这里','index.dropHint':'也可以点击选择，或直接 <kbd>Ctrl</kbd>+<kbd>V</kbd> 粘贴文字、图片或文件','index.pick':'选择文件','index.or':'或','index.pastePh':'文字分享直接粘贴到这里','index.textBtn':'生成共享','index.redeemTitle':'提取共享内容','index.redeemHint':'提取码 <b>0000</b> 获取使用方法','index.redeemBtn':'提取','index.historyTitle':'本地历史','index.clear':'清空','index.clearGone':'清除已失效','index.footer':'文件默认保留 {days} 天后自动清理 · 单文件上限 {size}','index.footerNoLimit':'文件默认保留 {days} 天后自动清理 · 单文件大小不限','upload.tooLarge':'文件超过单文件上限 {size}','upload.noSpace':'服务器磁盘空间不足',
     'history.empty':'暂无记录','history.untitled':'共享内容','history.sender':'发送者','history.code':'提取码','history.text':'文字','history.deleted':'已删除','history.expired':'已过期','history.goneTip':'该分享已不在服务器上','history.noneGone':'没有已失效的记录','history.confirm':'确认','history.confirmAllTip':'再点一次删除本浏览器中的全部 {n} 条记录（不影响服务器上的文件），点击其他地方取消。','history.confirmGoneTip':'再点一次删除 {n} 条已删除或已过期的记录，点击其他地方取消。',
-    'result.duplicate':'服务器已有相同文件 ✓','result.done':'上传完成 ✓','result.validUntil':'有效至 {d}','result.code':'共享码','result.link':'分享链接','result.clickToCopy':'点击复制','result.copyFailed':'复制失败，请手动复制',
+    'result.duplicate':'服务器已有相同文件','result.done':'上传完成 ✓','result.created':'分享已创建','result.tapToCopy':'点击提取码或链接即可复制','result.copySha':'SHA-256','result.shaCopied':'已复制 ✓','result.new':'新建分享','result.validUntil':'有效至 {d}','result.code':'共享码','result.link':'分享链接','result.clickToCopy':'点击复制','result.copyFailed':'复制失败，请手动复制',
     'upload.hashing':'正在计算 SHA-256…','upload.hashPct':'计算校验码 {p}%','upload.dupFound':'发现服务器已有相同文件','upload.hashFailed':'无法计算 SHA-256，改为普通上传（不支持断点续传）…','upload.resumePct':'断点续传 {p}%','upload.retrying':'网络中断，{s} 秒后重试（已上传 {p}%）','upload.interrupted':'上传中断（已上传 {p}%），重新选择同一个文件即可从断点继续','upload.checksum':'校验失败：文件在上传过程中被修改，请重新上传','upload.uploading':'上传中…','upload.pct':'上传 {p}%','upload.failed':'上传失败：{msg}','net.error':'网络错误','text.failed':'生成失败',
     'redeem.need4':'请输入4位数字提取码','redeem.cooldown':'提取失败次数过多，请于 {t} 后重试','redeem.blacklisted':'当前IP已被加入黑名单','redeem.wrong':'提取码错误，已失败 {n} 次'}
 });
@@ -35,10 +35,12 @@ I18N.add({
   en:{'once.chip':'One-time','once.tip':'One-time share: deleted right after the first download','once.note':'Self-destruct after first download','once.noteText':'Self-destruct after first view',
     'once.resultFile':'One-time share: it is deleted right after the first download. Don\'t open the link yourself.',
     'once.resultText':'One-time share: the text is deleted as soon as someone opens it. Don\'t open the link yourself.',
+    'once.resultFileShort':'Self-destructs after the first download','once.resultTextShort':'Self-destructs after the first view',
     'history.once':'One-time'},
   zh:{'once.chip':'一次性','once.tip':'一次性分享：第一次下载后立即删除','once.note':'首次下载后自毁','once.noteText':'首次查看后自毁',
     'once.resultFile':'一次性分享：第一次下载后立即删除，请不要自己打开链接。',
     'once.resultText':'一次性分享：文字被打开一次后立即删除，请不要自己打开链接。',
+    'once.resultFileShort':'首次下载后自毁','once.resultTextShort':'首次查看后自毁',
     'history.once':'一次性'}
 });
 const ONCE_ICON='<svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></svg>';
@@ -94,8 +96,8 @@ function fitHistory(){
   h.style.maxHeight=Math.max(pref==='stack'&&w>=TWO_COL_MIN_W?SINGLE_COL_MIN:HISTORY_MIN,Math.floor(avail/z))+'px';
   updateHistoryFade();
 }
-addEventListener('resize',fitHistory);
-document.addEventListener('layoutchange',fitHistory);
+addEventListener('resize',()=>fitHistory());
+document.addEventListener('layoutchange',()=>fitHistory());document.addEventListener('langchange',()=>fitResult());
 // 上传进度 / 结果出现等让左边卡片变高时也重新算
 // (下一帧再算: fitHistory 自己会临时改变卡片大小, 在回调里直接算会触发 ResizeObserver 的循环警告)
 if(window.ResizeObserver)new ResizeObserver(()=>requestAnimationFrame(fitHistory)).observe($('#mainCard'));
@@ -120,16 +122,42 @@ function fillHistoryCodes(items,codes){
 }
 async function markHistoryStatus(items){const tokens=items.map(x=>x.token).filter(Boolean).slice(0,200);if(!tokens.length)return;try{const r=await fetch('/api/share-status',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({tokens})});if(!r.ok)return;const {status,codes={}}=await r.json();fillHistoryCodes(items,codes);items.forEach(x=>{const s=status[x.token];if(s==='deleted'||s==='expired')historyGone.set(x.token,x.key||x.token)});updateHistoryButtons();document.querySelectorAll('#history .history-item[data-token]').forEach(el=>{const s=status[el.dataset.token];if(s!=='deleted'&&s!=='expired')return;el.classList.add('gone');el.dataset.i18nTitle='history.goneTip';el.title=t('history.goneTip');el.querySelector('.history-status').innerHTML=`<span class="tag ${s==='deleted'?'gone':'warn'}">${S(s==='deleted'?'history.deleted':'history.expired')}</span>`});updateHistoryFade()}catch(e){}}
 let lastResult=null;
-function renderResult(){if(!lastResult)return;const {data,duplicate}=lastResult;const r=$('#result');r.classList.remove('hidden');const digits=String(data.code||'').split('').map(d=>`<span class="cbox">${esc(d)}</span>`).join('');r.innerHTML=`<div class="result-box centered"><h2>${S(duplicate?'result.duplicate':'result.done')}</h2><p class="result-file">${esc(data.filename)}</p><p class="meta result-meta">${fmtSize(data.size)} · ${S('result.validUntil',{d:{date:data.expires_at}})}</p>${data.one_time?`<p class="once-note">${ONCE_ICON}${S(data.type==='text'?'once.resultText':'once.resultFile')}</p>`:''}<div class="copy-block"><div class="copy-head"><span class="copy-label">${S('result.code')}</span><span class="copy-hint" data-i18n="result.clickToCopy">${esc(t('result.clickToCopy'))}</span></div><button type="button" class="copy-code-group" data-copy="${esc(data.code)}" aria-label="${esc(data.code)}">${digits}</button></div><div class="copy-block"><div class="copy-head"><span class="copy-label">${S('result.link')}</span><span class="copy-hint" data-i18n="result.clickToCopy">${esc(t('result.clickToCopy'))}</span></div><div class="copy-box copy-link" role="button" tabindex="0" title="${esc(data.url)}" data-copy="${esc(data.url)}">${esc(data.url)}</div></div><div class="result-divider"></div><div class="copy-block result-sha"><div class="copy-head"><span class="copy-label">SHA-256</span><span class="copy-hint" data-i18n="result.clickToCopy">${esc(t('result.clickToCopy'))}</span></div><button type="button" class="copy-sha" data-copy="${esc(data.sha256)}">${esc(data.sha256)}</button></div></div>`;r.querySelectorAll('[data-copy]').forEach(b=>{b.onclick=()=>copyWithFeedback(b);if(b.getAttribute('role')==='button')b.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();copyWithFeedback(b)}}})}
+// 分享结果显示在上传框的位置 (同一格, 见 app.css .compose-stage): 上传框淡出, 结果淡入; 「新建分享」切回上传框
+const stage=$('#composeStage'),CHECK_SVG='<svg class="rp-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M7.5 12.5l3 3 6-6"/></svg>';
+function showCompose(focus){if(!stage.classList.contains('show-result'))return;stage.classList.remove('show-result');if(stage.style.minHeight){stage.style.minHeight='';fitHistory()}if(focus){paste.focus({preventScroll:true});paste.select()}}
+function renderResult(){if(!lastResult)return;const {data,duplicate}=lastResult;const r=$('#result');
+  const digits=String(data.code||'').split('').map((d,i)=>`<span class="cbox" style="--i:${i}">${esc(d)}</span>`).join('');
+  const name=data.type==='text'?S('history.text'):`<b>${esc(data.filename)}</b>`;
+  // 一次性分享: 说明代替有效期 (到期前多半已经自毁)
+  const tail=data.one_time?`<span class="rp-once">${ONCE_ICON}${S(data.type==='text'?'once.resultTextShort':'once.resultFileShort')}</span>`:S('result.validUntil',{d:{date:data.expires_at}});
+  r.innerHTML=`<div class="rp-head"><h2 class="rp-title">${CHECK_SVG}${S(duplicate?'result.duplicate':'result.created')}</h2><p class="rp-meta" title="${esc(data.filename||'')}">${name} · ${fmtSize(data.size)} · ${tail}</p></div>`+
+    `<div class="copy-block rp-copy"><button type="button" class="copy-code-group" data-copy="${esc(data.code)}" aria-label="${esc(data.code)}">${digits}</button>`+
+    `<p class="copy-hint rp-hint" data-i18n="result.tapToCopy">${esc(t('result.tapToCopy'))}</p>`+
+    `<div class="rp-row"><div class="copy-box copy-link rp-link" role="button" tabindex="0" title="${esc(data.url)}" data-copy="${esc(data.url)}">${esc(data.url)}</div>`+
+    `<button type="button" class="rp-sha" id="rpSha" title="${esc(data.sha256)}"><svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/></svg><span data-i18n="result.copySha">${esc(t('result.copySha'))}</span></button><button type="button" class="primary" id="rpNew" data-i18n="result.new">${esc(t('result.new'))}</button></div></div>`;
+  r.querySelectorAll('[data-copy]').forEach(b=>{b.onclick=()=>copyWithFeedback(b);if(b.getAttribute('role')==='button')b.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();copyWithFeedback(b)}}});
+  const sha=$('#rpSha'),shaL=sha.querySelector('span');sha.onclick=async()=>{const ok=await copy(data.sha256||'');setKey(shaL,ok?'result.shaCopied':'result.copyFailed');sha.classList.toggle('copied',ok);clearTimeout(sha._t);sha._t=setTimeout(()=>{setKey(shaL,'result.copySha');sha.classList.remove('copied')},2000)};
+  $('#rpNew').onclick=()=>showCompose(true);fitResult()}
+// 结果和上传框一样高: 放不下时先缩小数字 (c1), 再去掉提示行 (c2), 仍放不下才把格子撑高
+function fitResult(){const r=$('#result');if(fitResult.busy||!stage.classList.contains('show-result'))return;fitResult.busy=true;try{const was=stage.style.minHeight;
+  r.classList.remove('c1','c2');stage.style.minHeight='';
+  // 用布局高度计算 (不用 scrollHeight: 数字弹出动画缩放时它会偏小)
+  const need=()=>{const cs=getComputedStyle(r),k=[...r.children];return k.reduce((a,e)=>a+e.offsetHeight,0)+(parseFloat(cs.rowGap)||0)*(k.length-1)+parseFloat(cs.paddingTop)+parseFloat(cs.paddingBottom)};
+  const over=()=>need()>r.clientHeight+1;
+  if(over())r.classList.add('c1');if(over())r.classList.add('c2');
+  if(over())stage.style.minHeight=Math.ceil(need())+'px';
+  if(stage.style.minHeight!==was)fitHistory()}finally{fitResult.busy=false}}
+// 排版 (单栏 / 双栏 / 拉高) 变化后格子高度会变, 结果跟着重新收紧
+{const base=fitHistory;fitHistory=function(){base();fitResult()}}
 // 点击复制的统一反馈: 元素边框变绿, 对应的提示文字 (紧随其后, 或所在区块标题行里的) 变成「已复制 ✓」, 2 秒后恢复。
 // 同一时间只保留一个「已复制」状态: 点了另一个时, 上一个立即恢复 (走 0.2s 的颜色过渡), 不等它自己超时。
 let lastCopied=null;
-function resetCopied(b){if(!b)return;clearTimeout(b._t);if(b._hint){setKey(b._hint,'result.clickToCopy');b._hint.classList.remove('done','fail')}b.classList.remove('copied');if(lastCopied===b)lastCopied=null}
-async function copyWithFeedback(b){if(lastCopied&&lastCopied!==b)resetCopied(lastCopied);lastCopied=b;const ok=await copy(b.dataset.copy);const n=b.nextElementSibling;const hint=n&&n.classList.contains('copy-hint')?n:(b.closest('.copy-block')?.querySelector('.copy-hint')||null);b._hint=hint;if(lastCopied!==b)return;if(hint){setKey(hint,ok?'common.copied':'result.copyFailed');hint.classList.toggle('done',ok);hint.classList.toggle('fail',!ok)}b.classList.add('copied');clearTimeout(b._t);b._t=setTimeout(()=>resetCopied(b),2000)}
-async function showResult(data,{duplicate=false}={}){lastResult={data,duplicate};renderResult();await addHistory({token:data.token,name:data.filename,type:data.type||'file',size:data.size,role:'sender',code:data.code,url:data.url,once:!!data.one_time});await renderHistory()}
+function resetCopied(b){if(!b)return;clearTimeout(b._t);if(b._hint){setKey(b._hint,b._hint._key||'result.clickToCopy');b._hint.classList.remove('done','fail')}b.classList.remove('copied');if(lastCopied===b)lastCopied=null}
+async function copyWithFeedback(b){if(lastCopied&&lastCopied!==b)resetCopied(lastCopied);lastCopied=b;const ok=await copy(b.dataset.copy);const n=b.nextElementSibling;const hint=n&&n.classList.contains('copy-hint')?n:(b.closest('.copy-block')?.querySelector('.copy-hint')||null);b._hint=hint;if(hint&&!hint._key)hint._key=hint.dataset.i18n;if(lastCopied!==b)return;if(hint){setKey(hint,ok?'common.copied':'result.copyFailed');hint.classList.toggle('done',ok);hint.classList.toggle('fail',!ok)}b.classList.add('copied');clearTimeout(b._t);b._t=setTimeout(()=>resetCopied(b),2000)}
+async function showResult(data,{duplicate=false}={}){lastResult={data,duplicate};renderResult();$('#progressWrap').classList.add('hidden');const r=$('#result');r.classList.remove('pop');void r.offsetWidth;r.classList.add('pop');clearTimeout(r._pop);r._pop=setTimeout(()=>r.classList.remove('pop'),1200);stage.classList.add('show-result');fitResult();await addHistory({token:data.token,name:data.filename,type:data.type||'file',size:data.size,role:'sender',code:data.code,url:data.url,once:!!data.one_time});await renderHistory()}
 function setProgress(p,key,args){$('#progressBar').style.width=p+'%';setKey($('#progressText'),key,{p:Math.floor(p),...args})}
 let uploadSeq=0;
-async function upload(file){if(!file)return;const seq=++uploadSeq;$('#progressWrap').classList.remove('hidden');if(uploadLimit&&file.size>uploadLimit){setProgress(0,'upload.tooLarge',{size:fmtLimit(uploadLimit)});return}setProgress(0,'upload.hashing');let sha=null;
+async function upload(file){if(!file)return;const seq=++uploadSeq;showCompose();$('#progressWrap').classList.remove('hidden');if(uploadLimit&&file.size>uploadLimit){setProgress(0,'upload.tooLarge',{size:fmtLimit(uploadLimit)});return}setProgress(0,'upload.hashing');let sha=null;
   // 又选了别的文件时停止计算这一个 (onProgress 里抛出即中断 sha256File)
   try{sha=await sha256File(file,(done,total)=>{if(seq!==uploadSeq)throw new Error('cancelled');setProgress(total?done/total*100:0,'upload.hashPct')})}catch(e){}
   if(seq!==uploadSeq)return;if(sha)uploadResumable(file,sha,seq);else{setKey($('#progressText'),'upload.hashFailed');uploadWhole(file)}}
@@ -148,7 +176,7 @@ const batchKey=metas=>`shareweb.batch.${metas.length}.${metas.reduce((a,m)=>a+m.
 const zipLang=()=>(document.documentElement.lang||'en').toLowerCase().startsWith('zh')?'zh':'en';
 async function uploadBatch(files){
   const seq=++uploadSeq;
-  $('#progressWrap').classList.remove('hidden');$('#result').classList.add('hidden');
+  showCompose();$('#progressWrap').classList.remove('hidden');
   if(files.length>MAX_BATCH){setProgress(0,'upload.batchTooMany',{n:MAX_BATCH});return}
   const total=files.reduce((a,f)=>a+f.size,0);
   if(uploadLimit&&total>uploadLimit){setProgress(0,'upload.batchTooLarge',{size:fmtLimit(uploadLimit)});return}
@@ -306,8 +334,11 @@ setMode((()=>{try{return localStorage.getItem('shareweb.mode')}catch(e){return n
 requestAnimationFrame(()=>requestAnimationFrame(()=>$('#mainCard').classList.remove('mode-init')));
 // 在下载页拖文件进来: 切回上传, 让文件能放到上传区
 document.addEventListener('dragenter',e=>{if([...(e.dataTransfer?.types||[])].includes('Files'))setMode('upload')});
-pick.onclick=()=>input.click();input.onchange=()=>{const fs=[...input.files];input.value='';uploadAll(fs)};const hasFiles=e=>[...(e.dataTransfer?.types||[])].includes('Files');drop.ondragover=e=>{if(!hasFiles(e))return;e.preventDefault();drop.classList.add('drag')};drop.ondragleave=e=>{if(!drop.contains(e.relatedTarget))drop.classList.remove('drag')};drop.ondrop=e=>{drop.classList.remove('drag');if(!hasFiles(e))return;e.preventDefault();uploadAll([...e.dataTransfer.files])};paste.addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();textBtn.click()}});if(matchMedia('(hover: none) and (pointer: coarse)').matches){paste.dataset.i18nPlaceholder='index.composePhTouch';paste.placeholder=t('index.composePhTouch')}document.addEventListener('paste',onPaste);textBtn.onclick=async()=>{const text=paste.value;if(!text.trim()){input.click();return}  // 框里没有文字时, 按钮用来选择文件
-const res=await fetch('/api/text',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text,one_time:onceOn()})});const data=await res.json();if(!res.ok){alert(data.detail||t('text.failed'));return}data.type='text';await showResult(data);paste.value='';syncOnceMsg()};// 清除按钮两步确认: 第一次点击变成高亮的「确认」, 再点才执行; 点击其他地方 / Esc / 焦点移走 / 3 秒无操作即取消 (鼠标停在按钮上时暂停计时)。
+pick.onclick=()=>input.click();
+// 显示分享结果时把文件拖进来: 先切回上传框, 后续的拖放事件就落在上传框上
+stage.addEventListener('dragenter',e=>{if(hasFiles(e))showCompose()});
+input.onchange=()=>{const fs=[...input.files];input.value='';uploadAll(fs)};const hasFiles=e=>[...(e.dataTransfer?.types||[])].includes('Files');drop.ondragover=e=>{if(!hasFiles(e))return;e.preventDefault();drop.classList.add('drag')};drop.ondragleave=e=>{if(!drop.contains(e.relatedTarget))drop.classList.remove('drag')};drop.ondrop=e=>{drop.classList.remove('drag');if(!hasFiles(e))return;e.preventDefault();uploadAll([...e.dataTransfer.files])};paste.addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();textBtn.click()}});if(matchMedia('(hover: none) and (pointer: coarse)').matches){paste.dataset.i18nPlaceholder='index.composePhTouch';paste.placeholder=t('index.composePhTouch')}document.addEventListener('paste',onPaste);textBtn.onclick=async()=>{const text=paste.value;if(!text.trim()){input.click();return}  // 框里没有文字时, 按钮用来选择文件
+const res=await fetch('/api/text',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text,one_time:onceOn()})});const data=await res.json();if(!res.ok){alert(data.detail||t('text.failed'));return}data.type='text';await showResult(data)};  // 文字保留在框里: 「新建分享」回来时可以修改后再发// 清除按钮两步确认: 第一次点击变成高亮的「确认」, 再点才执行; 点击其他地方 / Esc / 焦点移走 / 3 秒无操作即取消 (鼠标停在按钮上时暂停计时)。
 let armedBtn=null,armTimer=0;const ARM_TIMEOUT=3000;
 // 只有真正有鼠标悬停的设备才在悬停时暂停计时 (触屏点按后 :hover 会一直粘着)
 const canHover=matchMedia('(hover: hover) and (pointer: fine)').matches;
@@ -351,5 +382,5 @@ function onPaste(e){
   // Word / Excel 等复制文字时会同时附带一张同内容的截图, 有文字时以文字为准; 有真实文件名的文件仍按文件上传
   const textWins=txt&&file&&file.name.startsWith('paste-');
   if(file&&!textWins){e.preventDefault();setMode('upload');uploadAll([file]);$('#progressWrap').scrollIntoView({block:'nearest',behavior:'smooth'});return}
-  if(txt){e.preventDefault();setMode('upload');paste.value=txt;paste.focus();paste.scrollIntoView({block:'center',behavior:'smooth'})}
+  if(txt){e.preventDefault();setMode('upload');showCompose();paste.value=txt;syncOnceMsg();paste.focus();paste.scrollIntoView({block:'center',behavior:'smooth'})}
 }

@@ -114,4 +114,4 @@ SHAREWEB_BASE_DIR=$PWD SHAREWEB_ADMIN_PASSWORD=dev venv/bin/uvicorn app.main:app
 - 提取码数字字体：[Tilt Neon](https://fonts.google.com/specimen/Tilt+Neon)（SIL Open Font License 1.1），仅含 0–9 子集
 - 界面字体：Apple 设备使用系统的 San Francisco，其它平台使用 [Inter](https://github.com/rsms/inter)（SIL Open Font License 1.1，许可见 web/static/fonts/Inter-OFL.txt）
 - GitHub 图标：[Octicons](https://github.com/primer/octicons)（MIT）
-- 一次性分享的火焰图标：[Lucide](https://lucide.dev)（ISC）
+- 一次性分享和使用说明页的图标：[Lucide](https://lucide.dev)（ISC）
