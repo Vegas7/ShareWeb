@@ -7,7 +7,7 @@
   <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
   <link rel="icon" href="/static/favicon-32.png" sizes="32x32" type="image/png">
   <link rel="apple-touch-icon" href="/static/apple-touch-icon.png">
-  <link rel="stylesheet" href="/static/css/app.css?v=20261213-10">
+  <link rel="stylesheet" href="/static/css/app.css?v=20261213-11">
   <script src="/static/js/prefs.js?v=20261110-2"></script>
 </head>
 <body class="home">
@@ -34,16 +34,16 @@
       </div>
       <div class="mode-stage" data-mode="upload">
         <div class="mode-panel" id="panelUpload" role="tabpanel" aria-labelledby="tabUpload">
-          <div id="dropzone" class="dropzone">
-            <h2 class="drop-title" data-i18n="index.dropTitle">Drop a file here</h2>
-            <p class="muted drop-hint" data-i18n-html="index.dropHint">Or click to choose one, or press <kbd>Ctrl</kbd>+<kbd>V</kbd> to paste text</p>
-            <p class="muted drop-hint-touch" data-i18n="index.dropHintTouch">Photos, videos or any other file</p>
-            <input id="fileInput" type="file" hidden multiple>
-            <button id="pickBtn" class="primary accent narrow-btn" data-i18n="index.pick">Choose file</button>
+          <!-- 一个输入框同时用于文字和文件: 打字 / 粘贴文字后点「生成文字共享」; 拖放、粘贴或点「选择文件」的文件直接上传 -->
+          <div id="dropzone" class="compose">
+            <textarea id="pasteArea" class="compose-text" placeholder="Type or paste text, or drop files here" data-i18n-placeholder="index.composePh"></textarea>
+            <div class="compose-bar">
+              <input id="fileInput" type="file" hidden multiple>
+              <button id="pickBtn" type="button" class="compose-pick"><svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg><span data-i18n="index.pick">Choose files</span></button>
+              <span class="compose-hint" data-i18n="index.composeHint">Multiple files become one zip</span>
+              <button id="textShareBtn" type="button" class="primary" data-i18n="index.textBtn">Create text share</button>
+            </div>
           </div>
-          <div class="divider" data-i18n="index.or">or</div>
-          <textarea id="pasteArea" class="textpaste" placeholder="Paste text here to share it" data-i18n-placeholder="index.pastePh"></textarea>
-          <button id="textShareBtn" class="primary narrow-btn" data-i18n="index.textBtn">Create text share</button>
         </div>
         <div class="mode-panel" id="panelDownload" role="tabpanel" aria-labelledby="tabDownload">
           <h2 class="redeem-title" data-i18n="index.redeemTitle">Retrieve a share</h2>
@@ -81,6 +81,6 @@
     <p class="center faint" style="font-size:12px" data-i18n="index.footer" data-i18n-args='{"days":30,"size":"1 GB"}'>Files are deleted automatically after 30 days · Max file size 1 GB</p>
   </main>
   <script src="/static/js/sha256.js?v=20261017-4"></script>
-  <script src="/static/js/app.js?v=20261213-1"></script>
+  <script src="/static/js/app.js?v=20261213-2"></script>
 </body>
 </html>

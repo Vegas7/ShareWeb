@@ -120,12 +120,22 @@ header.topbar{height:32px;flex-wrap:nowrap;margin:0 0 16px}
 .faint{color:var(--faint)}
 /* 卡片: 与 Apple 一样的无边框圆角白块 (暗色为深灰块), 靠底色区分 */
 .card{background:var(--card);border:0;border-radius:var(--radius);padding:20px;margin-bottom:16px}
-.dropzone{border:0;border-radius:16px;padding:28px 20px;text-align:center;cursor:pointer;transition:.18s ease;background:var(--fill)}
-.dropzone:hover{background:color-mix(in srgb,var(--accent) 5%,var(--fill))}
-.dropzone.drag{background:var(--accent-soft);box-shadow:inset 0 0 0 2px var(--accent);transform:scale(1.005)}
-.drop-icon{font-size:40px;line-height:1}
-.drop-title{margin:0 0 4px;font-size:17px}
-.drop-hint-touch{display:none}
+/* 首页输入框: 文字和文件共用一个灰底框 (参考 niul.ai): 上面是文字区, 下面一条工具栏 (选择文件 · 提示 · 生成文字共享)。
+   整个框都能拖放文件; 文字区获得焦点时框显示蓝色细边, 拖着文件经过时整框变浅蓝 */
+.compose{display:flex;flex-direction:column;min-height:0;border:1px solid transparent;border-radius:16px;background:var(--fill);transition:border-color .15s ease,box-shadow .15s ease,background-color .15s ease}
+.compose:has(.compose-text:focus){border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+.compose.drag{background:var(--accent-soft);border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+.compose-text{flex:1 1 auto;display:block;width:100%;min-height:200px;resize:none;border:0;outline:none;background:transparent;color:var(--text);font:inherit;font-size:16px;line-height:1.5;padding:16px 18px}
+.compose-text::placeholder{color:var(--faint)}
+.compose-bar{display:flex;align-items:center;gap:12px;padding:10px 12px;border-top:1px solid var(--card-border)}
+.compose-pick{display:inline-flex;align-items:center;gap:6px;border:0;border-radius:980px;background:var(--card);color:var(--accent);padding:10px 16px;font-size:15px;line-height:1.25;font-weight:500;cursor:pointer;transition:background-color .15s ease,transform .1s ease}
+.compose-pick:hover{background:color-mix(in srgb,var(--accent) 8%,var(--card))}
+.compose-pick:active{transform:scale(.98)}
+.compose-pick:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.compose-hint{flex:1 1 auto;min-width:0;font-size:13px;color:var(--faint);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.compose-bar > button{flex:none;white-space:nowrap}
+/* 窄屏: 不显示提示, 两个按钮各占一半 */
+@media (max-width:520px){.compose-hint{display:none}.compose-bar{gap:8px;padding:8px}.compose-bar > button{flex:1 1 0;min-width:0;justify-content:center;padding-left:8px;padding-right:8px}}
 /* 首页: 上传 / 下载切换。滑块与两个面板一起滑动; 两个面板叠在同一个网格单元里, 高度总是一致 */
 .mode-switch{position:relative;display:grid;grid-template-columns:1fr 1fr;width:calc(var(--code-box-w) * 4 + var(--code-gap) * 3);max-width:100%;margin:0 auto 16px;padding:3px;border-radius:980px;background:var(--switch-track);box-shadow:var(--switch-track-shadow);cursor:pointer;user-select:none;-webkit-tap-highlight-color:transparent}
 /* 上传/下载切换: 与主要按钮同形 (胶囊)、同高、同宽、同字号 (按钮高 = 15px × 1.25 行高 + 上下各 10px) */
@@ -149,13 +159,7 @@ header.topbar{height:32px;flex-wrap:nowrap;margin:0 0 16px}
 .mode-init .mode-thumb,.mode-init .mode-panel{transition:none!important}
 @media (prefers-reduced-motion:reduce){.mode-thumb,.mode-panel,.mode-stage .mode-panel{transition:none!important}}
 /* 触屏设备拖不了文件: 去掉「拖放到这里」和快捷键说明, 上传区更紧凑 */
-@media (hover:none) and (pointer:coarse){
-  .drop-title,.drop-hint{display:none}
-  .drop-hint-touch{display:block;margin:0}
-  .mode-panel .dropzone{padding:20px 14px}
-  .mode-panel .dropzone .narrow-btn{margin-top:12px}
-  .textpaste{min-height:96px}
-}
+@media (hover:none) and (pointer:coarse){.compose-text{min-height:150px}}
 button,.button{font:inherit}
 .primary,.button{border:0;border-radius:980px;background:var(--dark);color:#fff;padding:10px 20px;font-size:15px;line-height:1.25;font-weight:500;letter-spacing:-.01em;cursor:pointer;text-decoration:none;display:inline-flex;justify-content:center;align-items:center;gap:6px;transition:background-color .15s ease,opacity .15s ease,transform .1s ease}
 .primary:hover,.button:hover{background:var(--dark-press)}
@@ -166,18 +170,10 @@ button,.button{font:inherit}
 .primary.accent{background:var(--dark)}
 .primary.accent:hover{background:var(--dark-press)}
 .wide{width:100%;margin-top:12px}
-.divider{text-align:center;color:var(--faint);margin:16px 0;position:relative}
-.divider::before,.divider::after{content:"";position:absolute;top:50%;width:42%;height:1px;background:var(--card-border)}
-.divider::before{left:0}.divider::after{right:0}
 .textpaste{width:100%;min-height:120px;resize:vertical;border:1px solid transparent;border-radius:16px;padding:12px 14px;font:inherit;background:var(--fill);color:var(--text);transition:border-color .15s ease,box-shadow .15s ease,background-color .15s ease}
-/* 上传面板: 拖放框和文字框上下各占一半 (网格里两行都是 1fr: 面板高度不固定时两行都取较高者的高度,
-   拉高撑满一屏时平分多出的高度)。每个元素固定在自己那一行, 隐藏「或」分隔线时也不会错位;
-   文字框不能手动拖动改高度, 否则两框就不一样高了 */
-#panelUpload{display:grid;grid-template-rows:minmax(0,1fr) auto minmax(0,1fr) auto;grid-template-columns:minmax(0,1fr)}
-#panelUpload > .dropzone{grid-row:1;display:flex;flex-direction:column;justify-content:center}
-#panelUpload > .divider{grid-row:2}
-#panelUpload > .textpaste{grid-row:3;align-self:stretch;height:auto;resize:none}
-#panelUpload > .narrow-btn{grid-row:4}
+/* 上传面板只有这一个输入框, 拉高撑满一屏时输入框跟着变高 */
+#panelUpload{display:flex;flex-direction:column}
+#panelUpload > .compose{flex:1 1 auto}
 .textpaste:focus{outline:none;background:var(--field);border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
 .hidden{display:none!important}
 .row{display:flex;gap:10px;align-items:center}
@@ -388,7 +384,6 @@ hr.sep{border:0;border-top:1px solid var(--card-border);margin:22px 0}
   .container{width:calc(100% - 32px);margin:0 auto 40px;padding-top:16px}
   header.topbar{margin:0 0 12px}
   .card{padding:17px}
-  .dropzone{padding:32px 12px}
   .row{flex-wrap:wrap}
   .stats-grid{grid-template-columns:repeat(2,1fr)}
   .input{min-width:0;width:100%}
@@ -577,20 +572,13 @@ html.admin-page{scrollbar-gutter:stable}
 @media (max-height:1100px), (min-width:2560px) and (max-resolution:1.25dppx) and (max-height:1375px), (min-width:3200px) and (max-resolution:1.25dppx) and (max-height:1650px){
   .home .container{margin-bottom:16px}
   .mode-switch{margin-bottom:14px}
-  .mode-panel .dropzone{padding:20px 16px}
-  .mode-panel .divider{margin:10px 0}
-  .mode-panel .textpaste{min-height:84px}
+  .mode-panel .compose-text{min-height:160px}
   .mode-panel .narrow-btn{margin-top:12px}
   .redeem-title{margin-bottom:14px}
 }
 /* 较矮的手机: 上传区再紧凑些 (去掉一行说明文字, 文字框更矮) */
 @media (max-height:820px) and (hover:none) and (pointer:coarse){
-  .drop-hint-touch{display:none}
-  .mode-panel .dropzone{padding:14px}
-  .mode-panel .dropzone .narrow-btn{margin-top:0}
-  .mode-panel .textpaste{min-height:72px}
-  /* 不显示「或」, 只留 12px 间距 (间距放在分隔线这一行, 两个框仍一样高) */
-  .mode-panel .divider{visibility:hidden;height:0;margin:6px 0;overflow:hidden}
+  .mode-panel .compose-text{min-height:110px}
   .home .container{margin-bottom:6px}
   #panelDownload{padding:10px 14px}
   .redeem-title{margin-bottom:10px}

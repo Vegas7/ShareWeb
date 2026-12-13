@@ -25,6 +25,11 @@ I18N.add({
     'upload.batchHashFailed':'无法计算校验码，请重试','upload.batchInterrupted':'批量上传中断（已完成 {p}%），重新选择同一批文件可继续',
     'upload.batchTooMany':'一次最多选择 {n} 个文件'}
 });
+// 文字和文件合并成一个输入框后的文案 (触屏设备不能拖放, 提示里不提拖放)
+I18N.add({
+  en:{'index.composePh':'Type or paste text, or drop files here','index.composePhTouch':'Type or paste text to share it','index.composeHint':'Multiple files become one zip'},
+  zh:{'index.composePh':'输入或粘贴文字，或把文件拖到这里','index.composePhTouch':'输入或粘贴要分享的文字','index.composeHint':'多个文件自动打包成一个 zip'}
+});
 const t=I18N.t,S=I18N.span,D=I18N.dateSpan,setKey=I18N.setKey;
 const $=s=>document.querySelector(s);const input=$('#fileInput'),pick=$('#pickBtn'),drop=$('#dropzone'),paste=$('#pasteArea'),textBtn=$('#textShareBtn');
 async function getHistory(){const db=await openDB();return new Promise((resolve,reject)=>{const r=db.transaction('items').objectStore('items').getAll();r.onsuccess=()=>resolve(r.result.sort((a,b)=>b.added_at.localeCompare(a.added_at)));r.onerror=()=>reject(r.error)})}
@@ -274,7 +279,7 @@ setMode((()=>{try{return localStorage.getItem('shareweb.mode')}catch(e){return n
 requestAnimationFrame(()=>requestAnimationFrame(()=>$('#mainCard').classList.remove('mode-init')));
 // 在下载页拖文件进来: 切回上传, 让文件能放到上传区
 document.addEventListener('dragenter',e=>{if([...(e.dataTransfer?.types||[])].includes('Files'))setMode('upload')});
-pick.onclick=()=>input.click();input.onchange=()=>{const fs=[...input.files];input.value='';uploadAll(fs)};drop.ondragover=e=>{e.preventDefault();drop.classList.add('drag')};drop.ondragleave=()=>drop.classList.remove('drag');drop.ondrop=e=>{e.preventDefault();drop.classList.remove('drag');uploadAll([...e.dataTransfer.files])};document.addEventListener('paste',onPaste);textBtn.onclick=async()=>{const text=paste.value;if(!text.trim())return;const res=await fetch('/api/text',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text})});const data=await res.json();if(!res.ok){alert(data.detail||t('text.failed'));return}data.type='text';await showResult(data);paste.value=''};// 清除按钮两步确认: 第一次点击变成高亮的「确认」, 再点才执行; 点击其他地方 / Esc / 焦点移走 / 3 秒无操作即取消 (鼠标停在按钮上时暂停计时)。
+pick.onclick=()=>input.click();input.onchange=()=>{const fs=[...input.files];input.value='';uploadAll(fs)};const hasFiles=e=>[...(e.dataTransfer?.types||[])].includes('Files');drop.ondragover=e=>{if(!hasFiles(e))return;e.preventDefault();drop.classList.add('drag')};drop.ondragleave=e=>{if(!drop.contains(e.relatedTarget))drop.classList.remove('drag')};drop.ondrop=e=>{drop.classList.remove('drag');if(!hasFiles(e))return;e.preventDefault();uploadAll([...e.dataTransfer.files])};paste.addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();textBtn.click()}});if(matchMedia('(hover: none) and (pointer: coarse)').matches){paste.dataset.i18nPlaceholder='index.composePhTouch';paste.placeholder=t('index.composePhTouch')}document.addEventListener('paste',onPaste);textBtn.onclick=async()=>{const text=paste.value;if(!text.trim())return;const res=await fetch('/api/text',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text})});const data=await res.json();if(!res.ok){alert(data.detail||t('text.failed'));return}data.type='text';await showResult(data);paste.value=''};// 清除按钮两步确认: 第一次点击变成高亮的「确认」, 再点才执行; 点击其他地方 / Esc / 焦点移走 / 3 秒无操作即取消 (鼠标停在按钮上时暂停计时)。
 let armedBtn=null,armTimer=0;const ARM_TIMEOUT=3000;
 // 只有真正有鼠标悬停的设备才在悬停时暂停计时 (触屏点按后 :hover 会一直粘着)
 const canHover=matchMedia('(hover: hover) and (pointer: fine)').matches;
@@ -311,8 +316,10 @@ function pastedFile(cd){
   return GENERIC_NAME.test(f.name||'')?new File([f],pasteName(f.type),{type:f.type,lastModified:Date.now()}):f;
 }
 function onPaste(e){
-  if(isEditable(e.target)||!e.clipboardData)return;  // 在输入框里粘贴: 交给输入框自己处理
+  if(!e.clipboardData)return;
   const cd=e.clipboardData,txt=cd.getData('text/plain'),file=pastedFile(cd);
+  // 在输入框里粘贴文字: 交给输入框自己处理; 在首页的输入框里粘贴文件 / 图片则照常上传
+  if(isEditable(e.target)&&!(e.target===paste&&file&&!(txt&&file.name.startsWith('paste-'))))return;
   // Word / Excel 等复制文字时会同时附带一张同内容的截图, 有文字时以文字为准; 有真实文件名的文件仍按文件上传
   const textWins=txt&&file&&file.name.startsWith('paste-');
   if(file&&!textWins){e.preventDefault();setMode('upload');upload(file);$('#progressWrap').scrollIntoView({block:'nearest',behavior:'smooth'});return}
