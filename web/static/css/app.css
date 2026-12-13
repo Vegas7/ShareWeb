@@ -164,12 +164,12 @@ button,.button{font:inherit}
 .divider::before,.divider::after{content:"";position:absolute;top:50%;width:42%;height:1px;background:var(--card-border)}
 .divider::before{left:0}.divider::after{right:0}
 .textpaste{width:100%;min-height:120px;resize:vertical;border:1px solid var(--field-border);border-radius:12px;padding:13px;font:inherit;background:var(--field);color:var(--text);transition:border-color .15s ease,box-shadow .15s ease}
-.textpaste:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+.textpaste:focus{outline:none;border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
 .hidden{display:none!important}
 .row{display:flex;gap:10px;align-items:center}
 .between{justify-content:space-between}
 .input{flex:1;border:1px solid var(--field-border);border-radius:12px;padding:11px 12px;font:inherit;background:var(--field);color:var(--text);transition:border-color .15s ease,box-shadow .15s ease}
-.input:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+.input:focus{outline:none;border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
 .progress{height:6px;background:var(--switch-track);border-radius:999px;overflow:hidden;margin-top:16px}
 .progress span{display:block;height:100%;width:0;background:var(--dark);border-radius:999px;transition:width .2s}
 .result-box{background:var(--fill);border:0;border-radius:16px;padding:18px;margin-top:16px}
@@ -181,7 +181,7 @@ button,.button{font:inherit}
 /* 首页的主要按钮: 与四个提取码框同宽并居中 */
 .narrow-btn{display:flex;width:calc(var(--code-box-w) * 4 + var(--code-gap) * 3);max-width:100%;margin:14px auto 0}
 .code-inputs input{width:100%;height:var(--code-box-h);padding:0;text-align:center;font-family:"Tilt Neon",system-ui,sans-serif;font-size:var(--code-font);font-weight:400;border:1px solid var(--field-border);border-radius:14px;background:var(--field);color:var(--text)}
-.code-inputs input:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+.code-inputs input:focus{outline:none;border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
 .history-share{display:flex;align-items:center;gap:14px;margin-top:5px}
 /* 分享页 GitHub 直链行 (输入框 + 打开按钮) */
 .history-url{display:flex;gap:10px;align-items:center}
