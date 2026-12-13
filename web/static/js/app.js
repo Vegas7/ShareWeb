@@ -32,11 +32,11 @@ I18N.add({
 });
 // 一次性分享 (下载一次后删除)
 I18N.add({
-  en:{'once.chip':'One-time','once.tip':'One-time share: deleted right after the first download','once.note':'Self-destruct after first download',
+  en:{'once.chip':'One-time','once.tip':'One-time share: deleted right after the first download','once.note':'Self-destruct after first download','once.noteText':'Self-destruct after first view',
     'once.resultFile':'One-time share: it is deleted right after the first download. Don\'t open the link yourself.',
     'once.resultText':'One-time share: the text is deleted as soon as someone opens it. Don\'t open the link yourself.',
     'history.once':'One-time'},
-  zh:{'once.chip':'一次性','once.tip':'一次性分享：第一次下载后立即删除','once.note':'首次下载后自毁',
+  zh:{'once.chip':'一次性','once.tip':'一次性分享：第一次下载后立即删除','once.note':'首次下载后自毁','once.noteText':'首次查看后自毁',
     'once.resultFile':'一次性分享：第一次下载后立即删除，请不要自己打开链接。',
     'once.resultText':'一次性分享：文字被打开一次后立即删除，请不要自己打开链接。',
     'history.once':'一次性'}
@@ -48,12 +48,15 @@ const $=s=>document.querySelector(s);const input=$('#fileInput'),pick=$('#pickBt
 const onceOn=()=>!!onceBtn&&onceBtn.getAttribute('aria-pressed')==='true';let curOnce=false;
 // 打开后说明文字在开关右边滑入; 这一行放不下时 (手机 / 窄栏) 改为在开关上方弹出气泡, 2.5 秒后消失
 const onceBar=onceBtn&&onceBtn.parentElement,onceMsg=$('#onceMsg'),onceBubble=$('#onceBubble');let bubbleT=0;
+// 框里有文字时会创建文字分享, 说明改成「首次查看后自毁」
+const onceKey=()=>paste.value.trim()?'once.noteText':'once.note';
+function syncOnceMsg(){const k=onceKey();if(onceMsg.dataset.i18n===k)return;setKey(onceMsg,k);setKey(onceBubble,k);if(onceOn())fitOnceMsg()}
 function fitOnceMsg(){if(!onceBar)return;onceBar.classList.remove('tight');onceBar.classList.toggle('tight',!onceMsg.offsetWidth||onceMsg.scrollWidth>onceMsg.clientWidth+1)}  // 手机上不显示这一行 (宽度为 0), 用气泡
 function showOnceBubble(){const bar=onceBar.getBoundingClientRect(),b=onceBtn.getBoundingClientRect(),c=b.left+b.width/2-bar.left;
   onceBubble.classList.add('show');const w=onceBubble.offsetWidth,left=Math.max(8,Math.min(c-w/2,bar.width-8-w));
   onceBubble.style.setProperty('--bubble-left',left+'px');onceBubble.style.setProperty('--arrow-left',(c-left)+'px');
   clearTimeout(bubbleT);bubbleT=setTimeout(()=>onceBubble.classList.remove('show'),2500)}
-if(onceBtn){onceBtn.onclick=()=>{const on=!onceOn();onceBtn.setAttribute('aria-pressed',on);onceBar.classList.toggle('once-on',on);
+if(onceBtn){paste.addEventListener('input',syncOnceMsg);onceBtn.onclick=()=>{syncOnceMsg();const on=!onceOn();onceBtn.setAttribute('aria-pressed',on);onceBar.classList.toggle('once-on',on);
   if(!on){onceBubble.classList.remove('show');return}fitOnceMsg();if(onceBar.classList.contains('tight'))showOnceBubble()};
   const refit=()=>{if(onceOn())fitOnceMsg()};addEventListener('resize',refit);document.addEventListener('langchange',refit);document.addEventListener('layoutchange',refit)}
 async function getHistory(){const db=await openDB();return new Promise((resolve,reject)=>{const r=db.transaction('items').objectStore('items').getAll();r.onsuccess=()=>resolve(r.result.sort((a,b)=>b.added_at.localeCompare(a.added_at)));r.onerror=()=>reject(r.error)})}
@@ -304,7 +307,7 @@ requestAnimationFrame(()=>requestAnimationFrame(()=>$('#mainCard').classList.rem
 // 在下载页拖文件进来: 切回上传, 让文件能放到上传区
 document.addEventListener('dragenter',e=>{if([...(e.dataTransfer?.types||[])].includes('Files'))setMode('upload')});
 pick.onclick=()=>input.click();input.onchange=()=>{const fs=[...input.files];input.value='';uploadAll(fs)};const hasFiles=e=>[...(e.dataTransfer?.types||[])].includes('Files');drop.ondragover=e=>{if(!hasFiles(e))return;e.preventDefault();drop.classList.add('drag')};drop.ondragleave=e=>{if(!drop.contains(e.relatedTarget))drop.classList.remove('drag')};drop.ondrop=e=>{drop.classList.remove('drag');if(!hasFiles(e))return;e.preventDefault();uploadAll([...e.dataTransfer.files])};paste.addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();textBtn.click()}});if(matchMedia('(hover: none) and (pointer: coarse)').matches){paste.dataset.i18nPlaceholder='index.composePhTouch';paste.placeholder=t('index.composePhTouch')}document.addEventListener('paste',onPaste);textBtn.onclick=async()=>{const text=paste.value;if(!text.trim()){input.click();return}  // 框里没有文字时, 按钮用来选择文件
-const res=await fetch('/api/text',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text,one_time:onceOn()})});const data=await res.json();if(!res.ok){alert(data.detail||t('text.failed'));return}data.type='text';await showResult(data);paste.value=''};// 清除按钮两步确认: 第一次点击变成高亮的「确认」, 再点才执行; 点击其他地方 / Esc / 焦点移走 / 3 秒无操作即取消 (鼠标停在按钮上时暂停计时)。
+const res=await fetch('/api/text',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text,one_time:onceOn()})});const data=await res.json();if(!res.ok){alert(data.detail||t('text.failed'));return}data.type='text';await showResult(data);paste.value='';syncOnceMsg()};// 清除按钮两步确认: 第一次点击变成高亮的「确认」, 再点才执行; 点击其他地方 / Esc / 焦点移走 / 3 秒无操作即取消 (鼠标停在按钮上时暂停计时)。
 let armedBtn=null,armTimer=0;const ARM_TIMEOUT=3000;
 // 只有真正有鼠标悬停的设备才在悬停时暂停计时 (触屏点按后 :hover 会一直粘着)
 const canHover=matchMedia('(hover: hover) and (pointer: fine)').matches;
