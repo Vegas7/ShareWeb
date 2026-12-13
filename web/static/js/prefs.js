@@ -19,10 +19,12 @@
   const saved = store.get('sw-lang');
   let lang = saved === 'zh' || saved === 'en' ? saved : sysLang();
 
-  // 主题: system 跟随系统 (默认) / light 亮色 / dark 暗色。跟随系统时不设 data-theme, 由 CSS 的 prefers-color-scheme 决定
-  const THEMES = ['system', 'light', 'dark'];
-  let theme = ['light', 'dark'].includes(store.get('sw-theme')) ? store.get('sw-theme') : 'system';
-  if (theme !== 'system') root.dataset.theme = theme;
+  // 主题: 亮色 / 暗色两种。没点过主题按钮时按系统的深浅色显示 (不设 data-theme, 由 CSS 的 prefers-color-scheme 决定);
+  // 点过就保存选择。旧版本保存的 'system' 当作没选过。
+  const darkMQ = matchMedia('(prefers-color-scheme: dark)');
+  let theme = ['light', 'dark'].includes(store.get('sw-theme')) ? store.get('sw-theme') : null;
+  const curTheme = () => theme || (darkMQ.matches ? 'dark' : 'light');
+  if (theme) root.dataset.theme = theme;
   root.lang = lang === 'zh' ? 'zh-CN' : 'en';
   // 首页排版: auto 自适应 / stack 竖向 (上下) / side 横向 (左右)。由首页脚本按 <html data-layout> 排版
   const LAYOUTS = ['auto', 'stack', 'side'];
@@ -77,10 +79,8 @@
 
   const SUN = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/></svg>';
   const MOON = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 14.6A8.5 8.5 0 0 1 9.4 3.5a8.5 8.5 0 1 0 11.1 11.1Z"/></svg>';
-  // 跟随系统: 半边实心的圆 (一半亮一半暗)
-  const AUTO = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17z" fill="currentColor" stroke="none"/></svg>';
-  const THEME_ICON = { system: AUTO, light: SUN, dark: MOON };
-  const THEME_KEY = { system: 'prefs.themeSystem', light: 'prefs.themeLight', dark: 'prefs.themeDark' };
+  const THEME_ICON = { light: SUN, dark: MOON };
+  const THEME_KEY = { light: 'prefs.themeLight', dark: 'prefs.themeDark' };
   // 「文A」翻译图标 (Material Icons "translate")。图标不随语言变化, 目标语言写在 title / aria-label 里。
   const TRANSLATE = '<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M12.87 15.07l-2.54-2.51.03-.03c1.74-1.94 2.98-4.17 3.71-6.53H17V4h-7V2H8v2H1v1.99h11.17C11.5 7.92 10.44 9.75 9 11.35 8.07 10.32 7.3 9.19 6.69 8h-2c.73 1.63 1.73 3.17 2.98 4.56l-5.09 5.02L4 19l5-5 3.11 3.11.76-2.04zM18.5 10h-2L12 22h2l1.12-3h4.75L21 22h2l-4.5-12zm-2.62 7l1.62-4.33L19.12 17h-3.24z"/></svg>';
 
@@ -112,9 +112,9 @@
       lb.title = t('prefs.lang');
       lb.setAttribute('aria-label', t('prefs.lang'));
       const tb = slot.querySelector('[data-pref="theme"]');
-      // 图标与提示显示当前的主题设置, 点一下切到下一种
-      tb.innerHTML = THEME_ICON[theme];
-      tb.title = t('prefs.themeTitle', { mode: { key: THEME_KEY[theme] } });
+      // 图标与提示显示当前的主题, 点一下换成另一种
+      tb.innerHTML = THEME_ICON[curTheme()];
+      tb.title = t('prefs.themeTitle', { mode: { key: THEME_KEY[curTheme()] } });
       tb.setAttribute('aria-label', tb.title);
     });
   }
@@ -124,6 +124,8 @@
     document.querySelectorAll('[data-i18n-html]').forEach(el => { el.innerHTML = t(el.dataset.i18nHtml, argsOf(el)); });
     document.querySelectorAll('[data-i18n-placeholder]').forEach(el => { el.placeholder = t(el.dataset.i18nPlaceholder); });
     document.querySelectorAll('[data-i18n-title]').forEach(el => { el.title = t(el.dataset.i18nTitle); });
+    // 无障碍名称 (读屏用, 鼠标悬停不会弹出提示)
+    document.querySelectorAll('[data-i18n-aria]').forEach(el => { el.setAttribute('aria-label', t(el.dataset.i18nAria)); });
     document.querySelectorAll('[data-i18n-date]').forEach(el => { el.textContent = fmtArg({ date: el.dataset.i18nDate }); });
     renderToggles();
   }
@@ -148,12 +150,12 @@
     fadeTimer = setTimeout(() => root.classList.remove('theme-fade'), 450);
   }
 
-  // 跟随系统 → 亮色 → 暗色 → 跟随系统
+  // 亮色 ⇄ 暗色
   function toggleTheme() {
-    theme = THEMES[(THEMES.indexOf(theme) + 1) % THEMES.length];
+    theme = curTheme() === 'dark' ? 'light' : 'dark';
     store.set('sw-theme', theme);
     fadeTheme(() => {
-      if (theme === 'system') delete root.dataset.theme; else root.dataset.theme = theme;
+      root.dataset.theme = theme;
       renderToggles();
     });
   }
@@ -174,7 +176,8 @@
     else if (btn.dataset.pref === 'lang') setLang(lang === 'en' ? 'zh' : 'en');
     else toggleTheme();
   });
-  matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', renderToggles);
+  // 还没选过主题时, 系统深浅色变了图标也跟着变
+  darkMQ.addEventListener?.('change', renderToggles);
   document.addEventListener('DOMContentLoaded', apply);
 
   // 各页面通用文案; expired.html 没有自己的脚本, 文案也放这里。
@@ -182,7 +185,7 @@
     en: {
       'prefs.lang': 'Switch to Chinese',
       'prefs.themeTitle': 'Theme: {mode}',
-      'prefs.themeSystem': 'Follow system', 'prefs.themeLight': 'Light', 'prefs.themeDark': 'Dark',
+      'prefs.themeLight': 'Light', 'prefs.themeDark': 'Dark',
       'prefs.layoutTitle': 'Layout: {mode}',
       'prefs.layoutAuto': 'Auto',
       'prefs.layoutStack': 'Vertical',
@@ -201,7 +204,7 @@
     zh: {
       'prefs.lang': '切换到英文',
       'prefs.themeTitle': '主题：{mode}',
-      'prefs.themeSystem': '跟随系统', 'prefs.themeLight': '亮色', 'prefs.themeDark': '暗色',
+      'prefs.themeLight': '亮色', 'prefs.themeDark': '暗色',
       'prefs.layoutTitle': '排版：{mode}',
       'prefs.layoutAuto': '自适应',
       'prefs.layoutStack': '竖向',

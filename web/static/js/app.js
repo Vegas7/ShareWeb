@@ -32,12 +32,12 @@ I18N.add({
 });
 // 一次性分享 (下载一次后删除)
 I18N.add({
-  en:{'once.chip':'One-time','once.tip':'One-time share: deleted right after the first download','once.note':'Self-destruct after first download','once.noteText':'Self-destruct after first view',
+  en:{'once.chip':'One-time','once.note':'Self-destruct after first download','once.noteText':'Self-destruct after first view',
     'once.resultFile':'One-time share: it is deleted right after the first download. Don\'t open the link yourself.',
     'once.resultText':'One-time share: the text is deleted as soon as someone opens it. Don\'t open the link yourself.',
     'once.resultFileShort':'Self-destructs after the first download','once.resultTextShort':'Self-destructs after the first view',
     'history.once':'One-time'},
-  zh:{'once.chip':'一次性','once.tip':'一次性分享：第一次下载后立即删除','once.note':'首次下载后自毁','once.noteText':'首次查看后自毁',
+  zh:{'once.chip':'一次性','once.note':'首次下载后自毁','once.noteText':'首次查看后自毁',
     'once.resultFile':'一次性分享：第一次下载后立即删除，请不要自己打开链接。',
     'once.resultText':'一次性分享：文字被打开一次后立即删除，请不要自己打开链接。',
     'once.resultFileShort':'首次下载后自毁','once.resultTextShort':'首次查看后自毁',
