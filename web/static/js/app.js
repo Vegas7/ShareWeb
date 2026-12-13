@@ -32,11 +32,11 @@ I18N.add({
 });
 // 一次性分享 (下载一次后删除)
 I18N.add({
-  en:{'once.chip':'One-time','once.tip':'One-time share: deleted right after the first download','once.note':'Deleted right after the first download',
+  en:{'once.chip':'One-time','once.tip':'One-time share: deleted right after the first download','once.note':'Self-destruct after first download',
     'once.resultFile':'One-time share: it is deleted right after the first download. Don\'t open the link yourself.',
     'once.resultText':'One-time share: the text is deleted as soon as someone opens it. Don\'t open the link yourself.',
     'history.once':'One-time'},
-  zh:{'once.chip':'一次性','once.tip':'一次性分享：第一次下载后立即删除','once.note':'第一次下载后立即删除',
+  zh:{'once.chip':'一次性','once.tip':'一次性分享：第一次下载后立即删除','once.note':'首次下载后自毁',
     'once.resultFile':'一次性分享：第一次下载后立即删除，请不要自己打开链接。',
     'once.resultText':'一次性分享：文字被打开一次后立即删除，请不要自己打开链接。',
     'history.once':'一次性'}
@@ -46,7 +46,16 @@ const t=I18N.t,S=I18N.span,D=I18N.dateSpan,setKey=I18N.setKey;
 const $=s=>document.querySelector(s);const input=$('#fileInput'),pick=$('#pickBtn'),drop=$('#dropzone'),paste=$('#pasteArea'),textBtn=$('#textShareBtn'),onceBtn=$('#onceBtn');
 // 一次性开关: 开始上传时记下当时的状态 (上传途中再切换不影响这一次)
 const onceOn=()=>!!onceBtn&&onceBtn.getAttribute('aria-pressed')==='true';let curOnce=false;
-if(onceBtn)onceBtn.onclick=()=>{const on=!onceOn();onceBtn.setAttribute('aria-pressed',on);$('#onceNote').hidden=!on};
+// 打开后说明文字在开关右边滑入; 这一行放不下时 (手机 / 窄栏) 改为在开关上方弹出气泡, 2.5 秒后消失
+const onceBar=onceBtn&&onceBtn.parentElement,onceMsg=$('#onceMsg'),onceBubble=$('#onceBubble');let bubbleT=0;
+function fitOnceMsg(){if(!onceBar)return;onceBar.classList.remove('tight');onceBar.classList.toggle('tight',!onceMsg.offsetWidth||onceMsg.scrollWidth>onceMsg.clientWidth+1)}  // 手机上不显示这一行 (宽度为 0), 用气泡
+function showOnceBubble(){const bar=onceBar.getBoundingClientRect(),b=onceBtn.getBoundingClientRect(),c=b.left+b.width/2-bar.left;
+  onceBubble.classList.add('show');const w=onceBubble.offsetWidth,left=Math.max(8,Math.min(c-w/2,bar.width-8-w));
+  onceBubble.style.setProperty('--bubble-left',left+'px');onceBubble.style.setProperty('--arrow-left',(c-left)+'px');
+  clearTimeout(bubbleT);bubbleT=setTimeout(()=>onceBubble.classList.remove('show'),2500)}
+if(onceBtn){onceBtn.onclick=()=>{const on=!onceOn();onceBtn.setAttribute('aria-pressed',on);onceBar.classList.toggle('once-on',on);
+  if(!on){onceBubble.classList.remove('show');return}fitOnceMsg();if(onceBar.classList.contains('tight'))showOnceBubble()};
+  const refit=()=>{if(onceOn())fitOnceMsg()};addEventListener('resize',refit);document.addEventListener('langchange',refit);document.addEventListener('layoutchange',refit)}
 async function getHistory(){const db=await openDB();return new Promise((resolve,reject)=>{const r=db.transaction('items').objectStore('items').getAll();r.onsuccess=()=>resolve(r.result.sort((a,b)=>b.added_at.localeCompare(a.added_at)));r.onerror=()=>reject(r.error)})}
 let historyGone=new Map(),historyCount=0;
 function updateHistoryButtons(){const g=$('#clearGone');g.disabled=historyGone.size===0;if(g.dataset.armed)return;g.dataset.i18nTitle=historyGone.size?'':'history.noneGone';g.title=historyGone.size?'':t('history.noneGone');$('#clearHistory').disabled=historyCount===0}

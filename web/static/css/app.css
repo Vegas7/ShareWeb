@@ -141,14 +141,22 @@ header.topbar{height:32px;flex-wrap:nowrap;margin:0 0 16px}
 .compose-once:focus-visible{outline:2px solid var(--warn);outline-offset:2px}
 .compose-once[aria-pressed="true"]{background:var(--warn-soft);color:var(--warn)}
 .compose-once[aria-pressed="true"] svg{fill:currentColor}
-.compose-note{margin:0;padding:0 16px 10px;font-size:13px;color:var(--warn)}
-.compose-note[hidden]{display:none}
+/* 打开一次性开关后, 开关右边滑入一行说明 (不改变输入框高度); 放不下时 (手机 / 窄栏) 改为在开关上方弹出气泡 2.5 秒 */
+.compose-bar{position:relative}
+.once-msg{flex:0 1 auto;min-width:0;overflow:hidden;white-space:nowrap;font-size:13px;color:var(--warn);opacity:0;transform:translateX(-6px);visibility:hidden;transition:opacity .25s ease,transform .25s ease,visibility 0s linear .25s}
+.compose-bar.once-on .once-msg{opacity:1;transform:none;visibility:visible;transition:opacity .25s ease,transform .25s ease}
+.compose-bar.tight .once-msg{display:none}
+@media (max-width:520px){.once-msg{display:none}}
+.once-bubble{position:absolute;left:var(--bubble-left,8px);bottom:calc(100% + 6px);z-index:2;max-width:calc(100% - 16px);white-space:nowrap;font-size:13px;line-height:1.3;padding:7px 11px;border-radius:10px;background:var(--text);color:var(--card);pointer-events:none;opacity:0;transform:translateY(4px);transition:opacity .2s ease,transform .2s ease}
+.once-bubble::after{content:"";position:absolute;top:100%;left:var(--arrow-left,20px);margin-left:-6px;border:6px solid transparent;border-top-color:var(--text)}
+.once-bubble.show{opacity:1;transform:none}
+@media (prefers-reduced-motion:reduce){.once-msg,.once-bubble{transition:none}}
 /* 窄屏: 「选择文件」和「创建分享」各占一半, 中间是一次性开关的圆形图标 */
 @media (max-width:520px){.compose-bar{gap:8px;padding:8px}.compose-bar > button{flex:1 1 0;min-width:0;justify-content:center;padding-left:8px;padding-right:8px}
   /* 窄屏: 一次性开关只留火焰图标 (圆形), 打开后下面一行文字说明 */
   .compose-bar > .compose-once{flex:none;width:calc(15px * 1.25 + 20px);height:calc(15px * 1.25 + 20px);padding:0}
   .compose-once span{display:none}
-  .compose-note{padding:0 12px 8px}}
+}
 /* 很窄的手机 (320 宽): 「选择文件」也只留回形针图标, 「创建分享」占满其余宽度 */
 @media (max-width:360px){
   .compose-bar > .compose-pick{flex:none;width:calc(15px * 1.25 + 20px);height:calc(15px * 1.25 + 20px);padding:0}
