@@ -172,6 +172,8 @@ header.topbar{height:32px;flex-wrap:nowrap;margin:0 0 16px}
 .mode-switch[data-mode="download"] .mode-thumb{transform:translateX(100%)}
 /* 横向裁掉滑出去的面板, 纵向不裁 (按钮的悬停上浮和焦点框不会被切掉) */
 .mode-stage{display:grid;overflow-x:clip;overflow-clip-margin:6px}
+/* 切换时两个面板各自横移, 被上面的横向裁切切成直边, 圆角会变成方角; 切换期间改用和灰框一样的圆角矩形裁切 */
+.mode-stage.switching{clip-path:inset(0 round 16px)}
 .mode-panel{grid-area:1/1;min-width:0;transition:transform .42s cubic-bezier(.2,.8,.2,1),opacity .3s ease,visibility 0s}
 /* 下载面板与上传面板等高; 用和上传区一样的浅色底框住, 留白显得是有意的 */
 #panelDownload{display:flex;flex-direction:column;justify-content:center;text-align:center;padding:20px 14px;border-radius:16px;background:var(--fill)}

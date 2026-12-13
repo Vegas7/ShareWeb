@@ -327,7 +327,9 @@ $('#redeemBtn').onclick=redeemCode;
 // ---- 上传 / 下载切换 (记住上次用的是哪个) ----
 const modeTabs=[...document.querySelectorAll('#modeSwitch [role=tab]')];
 function setMode(mode,{focus=false}={}){
-  for(const el of [$('#modeSwitch'),$('.mode-stage'),$('#mainCard')])el.dataset.mode=mode;
+  const stg=$('.mode-stage');
+  if(stg.dataset.mode&&stg.dataset.mode!==mode){stg.classList.add('switching');clearTimeout(setMode.t);setMode.t=setTimeout(()=>stg.classList.remove('switching'),500)}
+  for(const el of [$('#modeSwitch'),stg,$('#mainCard')])el.dataset.mode=mode;
   modeTabs.forEach(b=>{const on=b.dataset.mode===mode;b.setAttribute('aria-selected',on);b.tabIndex=on?0:-1});
   $('#panelUpload').inert=mode!=='upload';$('#panelDownload').inert=mode!=='download';
   try{localStorage.setItem('shareweb.mode',mode)}catch(e){}
