@@ -1,10 +1,10 @@
 I18N.add({
-  en:{'index.pageTitle':'ShareWeb · File Station','tab.upload':'Upload','tab.download':'Download','index.dropHintTouch':'Photos, videos or any other file','index.dropTitle':'Drop a file here','index.dropHint':'Or click to choose one, or press <kbd>Ctrl</kbd>+<kbd>V</kbd> to paste text, an image or a file','index.pick':'Choose file','index.or':'or','index.pastePh':'Paste text here to share it','index.textBtn':'Create share','index.redeemTitle':'Retrieve a share','index.redeemHint':'Enter code <b>0000</b> for instructions','index.redeemBtn':'Retrieve','index.historyTitle':'Local history','index.clear':'Clear all','index.clearGone':'Clear unavailable','index.clearMenu':'Clear','index.clearGoneN':'Clear unavailable ({n})','index.clearAllN':'Clear all ({n})','index.footer':'Files are deleted automatically after {days} days · Max file size {size}','index.footerNoLimit':'Files are deleted automatically after {days} days · No file size limit','upload.tooLarge':'This file is larger than the {size} limit','upload.noSpace':'Not enough disk space on the server',
+  en:{'index.pageTitle':'ShareWeb · File Station','tab.upload':'Upload','tab.download':'Download','index.dropHintTouch':'Photos, videos or any other file','index.dropTitle':'Drop a file here','index.dropHint':'Or click to choose one, or press <kbd>Ctrl</kbd>+<kbd>V</kbd> to paste text, an image or a file','index.pick':'Choose file','index.or':'or','index.pastePh':'Paste text here to share it','index.textBtn':'Create share','index.redeemTitle':'Retrieve a share','index.redeemHint':'Enter code <b>0000</b> for instructions','index.redeemBtn':'Retrieve','index.historyTitle':'Local history','index.clear':'Clear all','index.clearGone':'Clear unavailable','index.historyShort':'History','index.footer':'Files are deleted automatically after {days} days · Max file size {size}','index.footerNoLimit':'Files are deleted automatically after {days} days · No file size limit','upload.tooLarge':'This file is larger than the {size} limit','upload.noSpace':'Not enough disk space on the server',
     'history.empty':'No records yet','history.untitled':'Shared content','history.sender':'Sent','history.code':'Code','history.text':'Text','history.deleted':'Deleted','history.expired':'Expired','history.goneTip':'This share is no longer available on the server','history.noneGone':'No unavailable entries','history.confirm':'Confirm','history.confirmAllTip':'Click again to remove all {n} entries from this browser\'s history (files on the server are not affected). Click elsewhere to cancel.','history.confirmGoneTip':'Click again to remove {n} deleted or expired entries. Click elsewhere to cancel.',
     'result.duplicate':'Already on the server','result.done':'Upload complete ✓','result.created':'Share created','result.tapToCopy':'Click the code or link to copy','result.copySha':'SHA-256','result.shaCopied':'Copied ✓','result.new':'New share','result.validUntil':'Valid until {d}','result.code':'Share code','result.link':'Share link','result.clickToCopy':'Click to copy','result.copyFailed':'Copy failed, please copy manually',
     'upload.hashing':'Computing SHA-256…','upload.hashPct':'Computing checksum {p}%','upload.dupFound':'An identical file is already on the server','upload.hashFailed':'Could not compute SHA-256, uploading without resume support…','upload.resumePct':'Resuming upload {p}%','upload.retrying':'Connection lost, retrying in {s}s ({p}% uploaded)','upload.interrupted':'Upload interrupted at {p}%. Choose the same file again to continue from there','upload.checksum':'Checksum mismatch: the file changed during the upload. Please upload it again','upload.uploading':'Uploading…','upload.pct':'Uploading {p}%','upload.failed':'Upload failed: {msg}','net.error':'Network error','text.failed':'Failed to create the share',
     'redeem.need4':'Enter the 4, 6 or 8 character code','redeem.checking':'Checking the code…','redeem.cooldown':'Too many failed attempts. Try again after {t}','redeem.blacklisted':'Your IP has been blacklisted','redeem.wrong':'Wrong code ({n} failed attempts)'},
-  zh:{'index.pageTitle':'ShareWeb · 文件中转站','tab.upload':'上传','tab.download':'下载','index.dropHintTouch':'照片、视频或任意文件','index.dropTitle':'拖放文件到这里','index.dropHint':'也可以点击选择，或直接 <kbd>Ctrl</kbd>+<kbd>V</kbd> 粘贴文字、图片或文件','index.pick':'选择文件','index.or':'或','index.pastePh':'文字分享直接粘贴到这里','index.textBtn':'生成共享','index.redeemTitle':'提取共享内容','index.redeemHint':'提取码 <b>0000</b> 获取使用方法','index.redeemBtn':'提取','index.historyTitle':'本地历史','index.clear':'清空','index.clearGone':'清除已失效','index.clearMenu':'清除','index.clearGoneN':'清除已失效（{n}）','index.clearAllN':'全部清空（{n}）','index.footer':'文件默认保留 {days} 天后自动清理 · 单文件上限 {size}','index.footerNoLimit':'文件默认保留 {days} 天后自动清理 · 单文件大小不限','upload.tooLarge':'文件超过单文件上限 {size}','upload.noSpace':'服务器磁盘空间不足',
+  zh:{'index.pageTitle':'ShareWeb · 文件中转站','tab.upload':'上传','tab.download':'下载','index.dropHintTouch':'照片、视频或任意文件','index.dropTitle':'拖放文件到这里','index.dropHint':'也可以点击选择，或直接 <kbd>Ctrl</kbd>+<kbd>V</kbd> 粘贴文字、图片或文件','index.pick':'选择文件','index.or':'或','index.pastePh':'文字分享直接粘贴到这里','index.textBtn':'生成共享','index.redeemTitle':'提取共享内容','index.redeemHint':'提取码 <b>0000</b> 获取使用方法','index.redeemBtn':'提取','index.historyTitle':'本地历史','index.clear':'清空','index.clearGone':'清除已失效','index.historyShort':'历史','index.footer':'文件默认保留 {days} 天后自动清理 · 单文件上限 {size}','index.footerNoLimit':'文件默认保留 {days} 天后自动清理 · 单文件大小不限','upload.tooLarge':'文件超过单文件上限 {size}','upload.noSpace':'服务器磁盘空间不足',
     'history.empty':'暂无记录','history.untitled':'共享内容','history.sender':'发送者','history.code':'提取码','history.text':'文字','history.deleted':'已删除','history.expired':'已过期','history.goneTip':'该分享已不在服务器上','history.noneGone':'没有已失效的记录','history.confirm':'确认','history.confirmAllTip':'再点一次删除本浏览器中的全部 {n} 条记录（不影响服务器上的文件），点击其他地方取消。','history.confirmGoneTip':'再点一次删除 {n} 条已删除或已过期的记录，点击其他地方取消。',
     'result.duplicate':'服务器已有相同文件','result.done':'上传完成 ✓','result.created':'分享已创建','result.tapToCopy':'点击提取码或链接即可复制','result.copySha':'SHA-256','result.shaCopied':'已复制 ✓','result.new':'新建分享','result.validUntil':'有效至 {d}','result.code':'共享码','result.link':'分享链接','result.clickToCopy':'点击复制','result.copyFailed':'复制失败，请手动复制',
     'upload.hashing':'正在计算 SHA-256…','upload.hashPct':'计算校验码 {p}%','upload.dupFound':'发现服务器已有相同文件','upload.hashFailed':'无法计算 SHA-256，改为普通上传（不支持断点续传）…','upload.resumePct':'断点续传 {p}%','upload.retrying':'网络中断，{s} 秒后重试（已上传 {p}%）','upload.interrupted':'上传中断（已上传 {p}%），重新选择同一个文件即可从断点继续','upload.checksum':'校验失败：文件在上传过程中被修改，请重新上传','upload.uploading':'上传中…','upload.pct':'上传 {p}%','upload.failed':'上传失败：{msg}','net.error':'网络错误','text.failed':'生成失败',
@@ -71,7 +71,7 @@ if(onceBtn){paste.addEventListener('input',syncOnceMsg);onceBtn.onclick=()=>{syn
   const refit=()=>{if(onceOn())fitOnceMsg()};addEventListener('resize',refit);document.addEventListener('langchange',refit);document.addEventListener('layoutchange',refit)}
 async function getHistory(){const db=await openDB();return new Promise((resolve,reject)=>{const r=db.transaction('items').objectStore('items').getAll();r.onsuccess=()=>resolve(r.result.sort((a,b)=>b.added_at.localeCompare(a.added_at)));r.onerror=()=>reject(r.error)})}
 let historyGone=new Map(),historyCount=0;
-function updateHistoryButtons(){$('#clearMenuBtn').disabled=historyCount===0;const g=$('#clearGone');g.disabled=historyGone.size===0;if(g.dataset.armed)return;g.dataset.i18nTitle=historyGone.size?'':'history.noneGone';g.title=historyGone.size?'':t('history.noneGone');$('#clearHistory').disabled=historyCount===0}
+function updateHistoryButtons(){const g=$('#clearGone');g.disabled=historyGone.size===0;if(g.dataset.armed)return;g.dataset.i18nTitle=historyGone.size?'':'history.noneGone';g.title=historyGone.size?'':t('history.noneGone');$('#clearHistory').disabled=historyCount===0}
 // 列表在卡片里滚动; 上 / 下方还有内容时给对应边缘加渐隐
 const historyBox=$('#history');
 function updateHistoryFade(){const h=historyBox;h.classList.toggle('more-above',h.scrollTop>1);h.classList.toggle('more-below',h.scrollTop+h.clientHeight<h.scrollHeight-1)}
@@ -432,25 +432,16 @@ $('#clearHistory').dataset.label='index.clear';$('#clearGone').dataset.label='in
 const clearAll=async()=>{await clearKeys(null);renderHistory()},clearGone=async()=>{const keys=[...historyGone.values()];if(keys.length){await clearKeys(keys);renderHistory()}};
 $('#clearHistory').onclick=async e=>{const b=e.currentTarget;if(!historyCount)return;if(!b.dataset.armed){arm(b,'history.confirmAllTip',historyCount);return}disarm();await clearAll()};
 $('#clearGone').onclick=async e=>{const b=e.currentTarget;if(!historyGone.size)return;if(!b.dataset.armed){arm(b,'history.confirmGoneTip',historyGone.size);return}disarm();await clearGone()};
-// 标题和两个清除按钮放不进一行时 (窄屏, 英文按钮较长), 合成一个「清除」按钮, 点开小菜单再选 (打开菜单就是第一步确认)
-const histCard=$('.history-card'),histRow=histCard.querySelector('.row'),clearMenu=$('#clearMenu'),clearMenuBtn=$('#clearMenuBtn');
+// 标题和两个清除按钮要在一行里 (换行会让下面可滚动的历史列表变矮):
+// 放不下时标题缩短为「History」, 还放不下 (320 px 的小屏) 再把按钮文字缩小一点
+const histCard=$('.history-card'),histRow=histCard.querySelector('.row');
 function fitHistoryHead(){
-  histCard.classList.remove('compact');
   const h=histRow.querySelector('h2'),a=histRow.querySelector('.history-actions');
-  if(a.getBoundingClientRect().top>h.getBoundingClientRect().top+4)histCard.classList.add('compact');
-  else closeClearMenu();
+  const wraps=()=>a.getBoundingClientRect().top>h.getBoundingClientRect().top+4;
+  histCard.classList.remove('compact','tight');
+  if(wraps())histCard.classList.add('compact');
+  if(wraps())histCard.classList.add('tight');
 }
-function openClearMenu(){
-  setKey($('#clearGoneM'),'index.clearGoneN',{n:historyGone.size});$('#clearGoneM').disabled=!historyGone.size;
-  setKey($('#clearAllM'),'index.clearAllN',{n:historyCount});$('#clearAllM').disabled=!historyCount;
-  clearMenu.hidden=false;clearMenuBtn.setAttribute('aria-expanded','true');(historyGone.size?$('#clearGoneM'):$('#clearAllM')).focus({preventScroll:true});
-}
-function closeClearMenu(){if(clearMenu.hidden)return;clearMenu.hidden=true;clearMenuBtn.setAttribute('aria-expanded','false')}
-clearMenuBtn.onclick=()=>{if(clearMenu.hidden)openClearMenu();else closeClearMenu()};
-$('#clearGoneM').onclick=()=>{closeClearMenu();clearGone()};
-$('#clearAllM').onclick=()=>{closeClearMenu();clearAll()};
-document.addEventListener('click',e=>{if(!clearMenu.hidden&&!clearMenu.contains(e.target)&&e.target!==clearMenuBtn)closeClearMenu()},true);
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!clearMenu.hidden){closeClearMenu();clearMenuBtn.focus()}});
 new ResizeObserver(()=>requestAnimationFrame(fitHistoryHead)).observe(histCard);
 document.addEventListener('langchange',()=>requestAnimationFrame(fitHistoryHead));
 document.fonts&&document.fonts.ready.then(fitHistoryHead);fitHistoryHead();
