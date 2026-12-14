@@ -200,9 +200,9 @@ def cleanup_stale_uploads(max_age_seconds: int = 6 * 3600) -> int:
     return removed
 
 
-def save_text(text: str, stored_name: str):
+def save_text(text: str, stored_name: str, limit: int | None = None):
     data = text.encode("utf-8")
-    if len(data) > settings.max_text_bytes:
+    if len(data) > (limit or settings.max_text_bytes):
         raise ValueError("text too large")
     target_dir = shard_dir(stored_name)
     path = target_dir / stored_name

@@ -1,4 +1,5 @@
 import asyncio
+import threading
 import ipaddress
 import logging
 import mimetypes
@@ -23,7 +24,7 @@ from .deps import client_ip, ensure_not_blacklisted
 from .logging_config import setup_logging
 from .security import (utcnow, iso, require_admin_session, admin_locked_until, record_admin_failure,
                        clear_admin_failures)
-from .services import (SPECIAL_CODE, RedeemBlocked, cleanup_expired, sweep_github_orphans, sweep_one_time_claims, ONCE_RETRY, once_github_window, finish_claim, cleanup_old_files, create_share_file, create_share_text,
+from .services import (lookup_taken, SPECIAL_CODE, RedeemBlocked, cleanup_expired, sweep_github_orphans, sweep_one_time_claims, ONCE_RETRY, once_github_window, finish_claim, cleanup_old_files, create_share_file, create_share_text,
                        delete_files, evict_for_space, evictable_files, get_active_file_by_sha256, get_github_download_url,
                        get_github_item_url, get_share_by_token, list_files, log_event, mirror_to_github, redeem_code, set_bundle, set_files_locked,
                        share_status, touch_download, is_one_time)
@@ -32,11 +33,11 @@ from . import crypto
 from . import github_mirror
 from . import geoip, visitors
 from . import app_settings
-from . import batches, bundles, resumable
+from . import batches, bundles, resumable, codes
 from . import api_v1, apikeys, llm_doc
 from .shareops import (share_payload as _share_payload, ensure_space as _ensure_space, disk_full_handler as _disk_full_handler,
                        create_file_share as _create_file_share, resolve_share_path as _resolve_share_path,
-                       read_text_once, find_share, claim as _claim, set_claim_cookie, watch_once, busy_ids, busy as _busy, OnceWatchMiddleware)
+                       read_text_once, confirm_once, find_share, claim as _claim, set_claim_cookie, watch_once, busy_ids, busy as _busy, OnceWatchMiddleware)
 
 setup_logging()
 logger = logging.getLogger(__name__)
@@ -93,6 +94,8 @@ async def lifespan(app: FastAPI):
         p.mkdir(parents=True, exist_ok=True)
     init_db()
     app_settings.load()
+    # 升级前建的分享 (4 位数字提取码) 还没有查找号: 后台补上, 不耽误启动
+    threading.Thread(target=codes.fill_missing_lookups, name="code-lookups", daemon=True).start()
     task = asyncio.create_task(cleanup_loop())
     flusher = asyncio.create_task(visitor_flush_loop())
     once_sweeper = asyncio.create_task(once_sweep_loop())
@@ -133,7 +136,15 @@ app.add_middleware(OnceWatchMiddleware)
 app.mount("/static", StaticFiles(directory=settings.web_dir / "static"), name="static")
 
 class RedeemRequest(BaseModel):
-    code: str = Field(pattern=r"^\d{4}$")
+    # 提取码的查找号 (浏览器用 Argon2id 算好, 见 codes.py); 服务器不接收提取码本身
+    lookup: str = Field(pattern=r"^[0-9a-f]{32}$")
+
+class E2EFields(BaseModel):
+    """端到端加密分享: 浏览器加密好的文件信息, 以及提取码的查找号和用提取码包装的内容密钥 (见 web/static/js/e2e.js)。"""
+    meta: str = Field(min_length=1, max_length=8192)
+    lookup: Optional[str] = Field(default=None, pattern=r"^[0-9a-f]{32}$")
+    wrap: Optional[str] = Field(default=None, max_length=200)
+    code_len: Optional[int] = Field(default=None, ge=4, le=8)
 
 class ShareStatusRequest(BaseModel):
     tokens: list[str] = Field(max_length=200)
@@ -146,6 +157,8 @@ class UploadInitRequest(BaseModel):
     upload_id: Optional[str] = Field(default=None, pattern=r"^[0-9a-f]{32}$")
     # 一次性分享: 不复用服务器上已有的相同文件, 另建一个分享
     one_time: bool = False
+    # 端到端加密上传 (sha256 / size 是密文的); 不复用已有文件
+    e2e: Optional[E2EFields] = None
 
 class BatchFile(BaseModel):
     sha256: str = Field(pattern=r"^[0-9a-fA-F]{64}$")
@@ -159,8 +172,10 @@ class BatchInitRequest(BaseModel):
     batch_id: Optional[str] = Field(default=None, pattern=r"^[0-9a-f]{32}$")
 
 class TextShareRequest(BaseModel):
+    # 端到端加密时是密文的 base64
     text: str = Field(min_length=1)
     one_time: bool = False
+    e2e: Optional[E2EFields] = None
 
 class AdminLoginRequest(BaseModel):
     password: str
@@ -191,6 +206,8 @@ class AdminSettingsRequest(BaseModel):
     max_upload_mb: Optional[int] = Field(default=None, ge=0, le=app_settings.MAX_UPLOAD_MB_CAP)
     # 磁盘不足时自动删除最旧的文件
     auto_evict: Optional[bool] = None
+    # 新分享的提取码位数 (4 / 6 / 8, 字母 + 数字)
+    code_length: Optional[int] = None
 
 @app.get("/", response_class=HTMLResponse)
 async def index():
@@ -214,7 +231,12 @@ async def admin_page():
 async def public_config():
     """首页展示上传限制、上传前预检文件大小用。"""
     return {"max_upload_bytes": settings.max_upload_bytes, "max_text_bytes": settings.max_text_bytes,
-            "retention_days": settings.retention_days}
+            "retention_days": settings.retention_days,
+            # 端到端加密: 新提取码的位数, 以及浏览器计算提取码查找号用的站点盐和 Argon2id 参数
+            "code_length": await run_in_threadpool(codes.length), "code_salt": await run_in_threadpool(codes.salt_b64),
+            # 取件框的格子数: 新提取码的位数, 或仍有效的分享里更长的旧提取码
+            "code_input_len": await run_in_threadpool(codes.input_length),
+            "argon2": codes.ARGON}
 
 @app.post("/api/share-status")
 async def share_status_api(request: Request, payload: ShareStatusRequest):
@@ -230,14 +252,23 @@ async def upload_init(request: Request, payload: UploadInitRequest):
     """断点续传第一步: 服务器已有相同文件时直接返回它; 否则返回会话 id 和已收到的字节数 (见 resumable.py)。"""
     ip = ensure_not_blacklisted(request)
     sha = payload.sha256.lower()
-    row = None if payload.one_time else await run_in_threadpool(get_active_file_by_sha256, sha)
+    e2e = payload.e2e
+    if e2e and e2e.lookup and await run_in_threadpool(lookup_taken, e2e.lookup):
+        # 浏览器随机生成的提取码撞上了别的分享 (位数少时偶尔发生): 换一个再来
+        raise HTTPException(409, "code taken")
+    row = None if (payload.one_time or e2e) else await run_in_threadpool(get_active_file_by_sha256, sha)
     if row:
         return {"exists": True, **_share_payload(row)}
     limit = settings.max_upload_bytes
+    if limit is not None and e2e:
+        limit += (limit // 1048576 + 2) * 48   # 加密后每 1 MiB 多 48 字节
     if limit is not None and payload.size > limit:
         raise HTTPException(413, "file too large")
     upload_id, offset = await run_in_threadpool(
-        resumable.open_session, sha, payload.size, payload.filename or None, payload.content_type, ip, payload.upload_id)
+        resumable.open_session, sha, payload.size, None if e2e else (payload.filename or None),
+        None if e2e else payload.content_type, ip, payload.upload_id)
+    if e2e:
+        await run_in_threadpool(resumable.set_e2e, upload_id, e2e.meta, e2e.lookup, e2e.wrap, e2e.code_len)
     await _ensure_space(payload.size - offset, ip)
     if offset:
         log_event(ip, "UPLOAD_RESUME", "SUCCESS", detail=f"ID={upload_id} OFFSET={offset} SIZE={payload.size} SHA256={sha}")
@@ -272,8 +303,10 @@ async def upload_chunk(upload_id: str, offset: int, request: Request, background
         # 多文件上传: 文件先暂存, 等整批收齐后由 /api/batch/{id}/complete 统一打包
         return {"done": True, "staged": True}
     stored_name, rel_path = done
-    return {"done": True, **_create_file_share(request, background, row["filename"], row["content_type"],
-                                               received, row["sha256"], stored_name, rel_path, ip, one_time=bool(one_time))}
+    e2e = ({"meta": row["e2e_meta"], "lookup": row["code_lookup"], "wrap": row["code_wrap"], "code_len": row["code_len"]}
+           if row["e2e"] else None)
+    return {"done": True, **await run_in_threadpool(_create_file_share, request, background, row["filename"], row["content_type"],
+                                                    received, row["sha256"], stored_name, rel_path, ip, None, bool(one_time), e2e)}
 
 @app.post("/api/batch/init")
 async def batch_init(request: Request, payload: BatchInitRequest):
@@ -350,12 +383,19 @@ async def upload_file(request: Request, background: BackgroundTasks, one_time: i
 async def upload_text(request: Request, payload: TextShareRequest):
     ip = ensure_not_blacklisted(request)
     stored_name = secrets.token_hex(16) + ".share"
+    e2e = payload.e2e.model_dump() if payload.e2e else None
+    if e2e and e2e["lookup"] and await run_in_threadpool(lookup_taken, e2e["lookup"]):
+        raise HTTPException(409, "code taken")
     try:
-        rel_path, size, sha = save_text(payload.text, stored_name)
+        # 端到端加密的文字是密文的 base64, 比原文大约 1/3
+        rel_path, size, sha = save_text(payload.text, stored_name, settings.max_text_bytes * 4 // 3 + 4096 if e2e else None)
     except ValueError:
         raise HTTPException(413, "text too large")
-    share_id, token, code, expires_at = create_share_text(stored_name, rel_path, size, sha, ip, request.headers.get("user-agent","-"), one_time=payload.one_time)
-    return {"ok": True, "id": share_id, "token": token, "code": code, "filename": "text.txt", "size": size, "sha256": sha, "expires_at": expires_at, "url": f"{settings.public_base_url}/share/{token}", "one_time": payload.one_time}
+    share_id, token, code, expires_at, has_code = await run_in_threadpool(
+        lambda: create_share_text(stored_name, rel_path, size, sha, ip, request.headers.get("user-agent", "-"), one_time=payload.one_time, e2e=e2e))
+    return {"ok": True, "id": share_id, "token": token, "code": code or None, "filename": None if e2e else "text.txt", "size": size,
+            "sha256": None if e2e else sha, "expires_at": expires_at, "url": f"{settings.public_base_url}/share/{token}",
+            "one_time": payload.one_time, "e2e": bool(e2e), "code_ok": has_code}
 
 @app.get("/api/share/{token}")
 async def share_meta(token: str, request: Request):
@@ -367,13 +407,17 @@ async def share_meta(token: str, request: Request):
     once = is_one_time(row)
     text, secret = await run_in_threadpool(read_text_once, row, owner) if row["type"] == "text" else (None, None)
     claimed = once and bool(owner or secret)
-    # 密钥对持有分享链接的人可见 (加密下载的授权对象即链接持有者)。
-    enc_key = row["enc_key"] if row["type"] == "file" else None
+    # 密钥对持有分享链接的人可见 (加密下载的授权对象即链接持有者)。端到端加密分享服务器没有密钥, 网页自己生成加密文本。
+    e2e = bool(row["e2e"])
+    enc_key = row["enc_key"] if row["type"] == "file" and not e2e else None
     # 一次性分享也能通过 GitHub 下载 (只给认领者, 见 share_github_url); 多文件里的单个文件不行 (只能整包下载)
     github_available = github_mirror.enabled() and row["type"] == "file" and github_mirror.fits(row["size"] or 0)
     bundle = bundles.public_entries(row) if row["type"] == "file" else None
     # github_items: 多文件分享里的单个文件也能通过 GitHub 下载
-    return set_claim_cookie(JSONResponse({"one_time": once, "claimed": claimed, "retry_minutes": int(ONCE_RETRY.total_seconds() // 60), "bundle": bundle, "github_items": bool(bundle) and github_mirror.enabled() and not once, "token": row["token"], "code": row["code"], "url": f"{settings.public_base_url}/share/{row['token']}", "type": row["type"], "filename": row["original_name"], "size": row["size"], "sha256": row["sha256"], "mime_type": row["mime_type"], "text": text, "created_at": row["created_at"], "expires_at": None if row["locked"] else row["expires_at"], "download_count": row["download_count"], "enc_key": enc_key, "github": github_available}), row["token"], secret)
+    return set_claim_cookie(JSONResponse({"one_time": once, "claimed": claimed, "retry_minutes": int(ONCE_RETRY.total_seconds() // 60), "bundle": bundle, "github_items": bool(bundle) and github_mirror.enabled() and not once, "token": row["token"], "code": row["code"] or None, "url": f"{settings.public_base_url}/share/{row['token']}", "type": row["type"],
+        # 端到端加密分享: 文件名 / 类型 / 明文 SHA-256 都在 e2e_meta 里 (只有持有密钥的浏览器能解开); size 和 sha256 是密文的
+        "e2e": e2e, "e2e_meta": row["e2e_meta"], "has_code": bool(row["code_lookup"]), "code_len": (row["code_len"] if "code_len" in row.keys() else None),
+        "filename": row["original_name"], "size": row["size"], "sha256": None if e2e else row["sha256"], "mime_type": None if e2e else row["mime_type"], "text": text, "created_at": row["created_at"], "expires_at": None if row["locked"] else row["expires_at"], "download_count": row["download_count"], "enc_key": enc_key, "github": github_available}), row["token"], secret)
 
 
 @app.post("/api/share/{token}/claim")
@@ -386,6 +430,17 @@ async def claim_share(token: str, request: Request):
         raise HTTPException(404, "share not found or expired")
     _, secret = await run_in_threadpool(_claim, row, owner)
     return set_claim_cookie(JSONResponse({"ok": True, "retry_minutes": int(ONCE_RETRY.total_seconds() // 60)}), token, secret)
+
+
+@app.post("/api/share/{token}/confirm")
+async def confirm_share(token: str, request: Request):
+    """端到端加密的一次性分享: 收件人浏览器已拿到完整文件 (或文字) 并校验无误, 立即删除 (见 shareops.confirm_once)。"""
+    ip = ensure_not_blacklisted(request)
+    row, owner = find_share(token, request)
+    if not row or not row["e2e"] or not await run_in_threadpool(confirm_once, row, owner):
+        raise HTTPException(404, "share not found or expired")
+    log_event(ip, "ONE_TIME", "CONFIRMED", detail=f"SHARE_ID={row['id']}", user_agent=request.headers.get("user-agent", "-"))
+    return {"ok": True}
 
 
 @app.get("/api/share/{token}/github")
@@ -410,7 +465,8 @@ async def share_github_url(token: str, request: Request):
             await run_in_threadpool(finish_claim, row["id"], once[0], "cut")
         raise HTTPException(503, "github mirror not ready, please retry")
     log_event(ip, "GITHUB_LINK", "SUCCESS", row["id"], "", request.headers.get("user-agent", "-"))
-    body = {"url": link["url"], "filename": link["filename"]}
+    # direct: 网页能直接读取这个链接 (仓库文件, 允许跨域); Release 文件不允许, 端到端加密分享只能下载后在分享页解密
+    body = {"url": link["url"], "filename": link["filename"], "direct": not link["release"]}
     if once:
         window = once_github_window(row["size"])
         await run_in_threadpool(finish_claim, row["id"], once[0], "complete", window)
@@ -442,12 +498,8 @@ async def share_item_github_url(token: str, idx: int, request: Request):
 async def redeem(request: Request, payload: RedeemRequest):
     ip = client_ip(request)
     ua = request.headers.get("user-agent", "-")
-    if payload.code == SPECIAL_CODE:
-        # 0000 是使用说明页的入口, 不计失败次数
-        log_event(ip, "REDEEM_SPECIAL", "SUCCESS", detail=f"CODE={SPECIAL_CODE}", user_agent=ua)
-        return {"ok": True, "special": True}
     try:
-        row, fail_count, blacklisted = redeem_code(payload.code, ip, ua)
+        row, fail_count, blacklisted = await run_in_threadpool(redeem_code, payload.lookup, ip, ua)
     except RedeemBlocked as exc:
         if exc.cooldown_until:
             return JSONResponse({"ok": False, "error": "cooldown", "cooldown_until": exc.cooldown_until}, status_code=429)
@@ -456,7 +508,8 @@ async def redeem(request: Request, payload: RedeemRequest):
         raise HTTPException(403, "IP blacklisted")
     if row is None:
         return JSONResponse({"ok": False, "error": "invalid_code", "fail_count": fail_count}, status_code=404)
-    return {"ok": True, "token": row["token"], "url": f"/share/{row['token']}"}
+    # wrap: 端到端加密分享的内容密钥, 用提取码加密过, 只有知道提取码的浏览器能解开 (服务器只有查找号)
+    return {"ok": True, "token": row["token"], "url": f"/share/{row['token']}", "e2e": bool(row["e2e"]), "wrap": row["code_wrap"]}
 
 # 从分享里直接显示上传的内容时附带: 禁止脚本 / 外部资源, 只当静态内容看
 _UPLOAD_CSP = "default-src 'none'; img-src 'self' data:; style-src 'unsafe-inline'; media-src 'self'; sandbox"
@@ -546,6 +599,9 @@ async def download(token: str, request: Request, enc: int = 0, inline: int = 0):
     if not row or row["type"] != "file":
         raise HTTPException(404, "file not found or expired")
     abs_path = _resolve_share_path(row)
+    if enc and row["e2e"]:
+        # 端到端加密分享: 服务器只有密文, 加密文本由网页在浏览器里生成
+        raise HTTPException(400, "end-to-end encrypted share: no server-side encrypted download")
 
     if inline and not enc and is_one_time(row):
         # 一次性分享不提供在线预览 (预览不算下载, 会让内容被反复查看)
@@ -760,6 +816,8 @@ def _settings_payload():
         "disk": {"total": total, "used": used, "free": free},
         "admin_password_changed": app_settings.admin_password_changed(),
         "min_admin_password": app_settings.MIN_ADMIN_PASSWORD,
+        "code_length": codes.length(),
+        "code_lengths": list(codes.LENGTHS), "code_input_len": codes.input_length(),
     }
 
 @admin_api.get("/settings")
@@ -775,6 +833,11 @@ async def admin_put_settings(request: Request, payload: AdminSettingsRequest):
     if payload.auto_evict is not None and payload.auto_evict != settings.auto_evict:
         changes.append(f"AUTO_EVICT={int(settings.auto_evict)}->{int(payload.auto_evict)}")
         await run_in_threadpool(app_settings.set_auto_evict, payload.auto_evict)
+    if payload.code_length is not None and payload.code_length != codes.length():
+        if payload.code_length not in codes.LENGTHS:
+            raise HTTPException(422, "code length must be 4, 6 or 8")
+        changes.append(f"CODE_LENGTH={codes.length()}->{payload.code_length}")
+        await run_in_threadpool(codes.set_length, payload.code_length)
     if changes:
         log_event(client_ip(request), "ADMIN_SETTINGS", "SUCCESS", detail=" ".join(changes))
     return {"ok": True, **(await run_in_threadpool(_settings_payload))}
@@ -912,6 +975,13 @@ async def admin_delete_api_key(key_id: int, request: Request):
 @app.get("/special", response_class=HTMLResponse)
 async def special_page(request: Request):
     return (settings.web_dir / "special.html").read_text(encoding="utf-8")
+
+@app.get("/sw.js")
+async def service_worker():
+    """端到端加密分享的下载 / 在线播放用的 service worker (见 web/static/js/sw.js); 放在根路径, 作用于整个站点。"""
+    return FileResponse(settings.web_dir / "static" / "js" / "sw.js", media_type="text/javascript",
+                        headers={"Cache-Control": "no-cache", "Service-Worker-Allowed": "/"})
+
 
 @app.get("/healthz")
 async def healthz():

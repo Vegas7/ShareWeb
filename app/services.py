@@ -7,7 +7,8 @@ import threading
 from datetime import timedelta
 from .config import settings
 from .database import connect
-from .security import utcnow, iso, random_token, random_code, is_blacklisted, check_cooldown, clear_failed_attempts, record_failed_attempt
+from .security import utcnow, iso, random_token, is_blacklisted, check_cooldown, clear_failed_attempts, record_failed_attempt
+from . import codes
 from .storage import safe_delete
 from . import bundles
 from .crypto import new_key_b64
@@ -37,43 +38,63 @@ def log_event(ip, action, result, share_id='-', detail='', user_agent='-', level
     except Exception as e:
         logger.warning(f"Failed to log access event to database: {e}")
 
-def generate_unique_code(conn):
-    for _ in range(100):
-        code = random_code()
-        if code == SPECIAL_CODE:
-            continue
-        if not conn.execute(f"SELECT 1 FROM shares WHERE code=? AND {_ALIVE_WHERE} LIMIT 1", (code, iso(utcnow()))).fetchone():
-            return code
-    raise RuntimeError("could not allocate a unique 4-digit share code")
+def lookup_taken(lookup) -> bool:
+    """这个提取码查找号是否已被某个有效分享占用。"""
+    with connect() as conn:
+        return bool(conn.execute(f"SELECT 1 FROM shares WHERE code_lookup=? AND {_ALIVE_WHERE} LIMIT 1", (lookup, iso(utcnow()))).fetchone())
 
-def _create_share(kind, original_name, mime_type, size, sha256, storage_name, storage_path, api_key_id=None, one_time=False):
+def generate_unique_code():
+    """服务器生成提取码 (API 分享等不是端到端加密的分享用): 返回 (提取码, 查找号)。"""
+    for _ in range(100):
+        code = codes.random_code()
+        value = codes.lookup(code)
+        if not lookup_taken(value):
+            return code, value
+    raise RuntimeError("could not allocate a unique share code")
+
+def _create_share(kind, original_name, mime_type, size, sha256, storage_name, storage_path, api_key_id=None, one_time=False, e2e=None):
+    """e2e: 端到端加密分享的 {"meta", "lookup", "wrap"} (浏览器算好的); 否则由服务器生成提取码。"""
     now = utcnow(); exp = now + timedelta(days=settings.retention_days)
     token = random_token()
+    if e2e:
+        code, lookup, wrap, code_len = "", e2e.get("lookup"), e2e.get("wrap"), e2e.get("code_len")
+        if lookup and lookup_taken(lookup):   # 上传期间被别人占用 (极少见): 这个分享只能用链接打开
+            lookup = wrap = code_len = None
+    else:
+        (code, lookup), wrap = generate_unique_code(), None
+        code_len = len(code)
     with connect() as conn:
-        code = generate_unique_code(conn)
         cur = conn.execute(
-            "INSERT INTO shares(token,code,type,original_name,storage_name,storage_path,size,mime_type,sha256,enc_key,created_at,expires_at,api_key_id,one_time) "
-            "VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
-            (token, code, kind, original_name, storage_name, storage_path, size, mime_type, sha256, new_key_b64(), iso(now), iso(exp), api_key_id, 1 if one_time else 0))
-    return cur.lastrowid, token, code, iso(exp)
+            "INSERT INTO shares(token,code,type,original_name,storage_name,storage_path,size,mime_type,sha256,enc_key,created_at,expires_at,api_key_id,one_time,"
+            "e2e,e2e_meta,code_lookup,code_wrap,code_len) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+            (token, code, kind, original_name, storage_name, storage_path, size, mime_type, sha256,
+             None if e2e else new_key_b64(), iso(now), iso(exp), api_key_id, 1 if one_time else 0,
+             1 if e2e else 0, e2e.get("meta") if e2e else None, lookup, wrap, code_len if lookup else None))
+    return cur.lastrowid, token, code, iso(exp), bool(lookup)
 
 def _via(api_key_id, one_time=False):
     return (f" API_KEY={api_key_id}" if api_key_id else "") + (" ONE_TIME=1" if one_time else "")
 
-def create_share_file(original_name, mime_type, size, sha256, storage_name, storage_path, ip, user_agent, api_key_id=None, one_time=False):
-    share_id, token, code, exp = _create_share("file", original_name, mime_type, size, sha256, storage_name, storage_path, api_key_id, one_time)
-    log_event(ip, "UPLOAD", "SUCCESS", share_id, f"FILE={original_name} SIZE={size} SHA256={sha256} CODE={code}{_via(api_key_id, one_time)}", user_agent)
-    return share_id, token, code, exp
+def _e2e_log(e2e, has_code):
+    return (" E2E=1" + ("" if has_code else " NO_CODE=1")) if e2e else ""
+
+def create_share_file(original_name, mime_type, size, sha256, storage_name, storage_path, ip, user_agent, api_key_id=None, one_time=False, e2e=None):
+    """返回 (id, token, 提取码, 过期时间, 是否有提取码)。端到端加密分享的提取码为空 (只有发送方浏览器知道)。"""
+    share_id, token, code, exp, has_code = _create_share("file", original_name, mime_type, size, sha256, storage_name, storage_path, api_key_id, one_time, e2e)
+    name = "(encrypted)" if e2e else original_name
+    log_event(ip, "UPLOAD", "SUCCESS", share_id, f"FILE={name} SIZE={size} SHA256={sha256} CODE={code or '-'}{_via(api_key_id, one_time)}{_e2e_log(e2e, has_code)}", user_agent)
+    return share_id, token, code, exp, has_code
 
 def set_bundle(share_id, entries_json):
     """记下多文件分享 (zip) 的文件清单, 分享页据此显示图库 / 文件列表。"""
     with connect() as conn:
         conn.execute("UPDATE shares SET bundle=? WHERE id=?", (entries_json, share_id))
 
-def create_share_text(storage_name, storage_path, size, sha256, ip, user_agent, api_key_id=None, one_time=False):
-    share_id, token, code, exp = _create_share("text", "text.txt", "text/plain; charset=utf-8", size, sha256, storage_name, storage_path, api_key_id, one_time)
-    log_event(ip, "UPLOAD_TEXT", "SUCCESS", share_id, f"SIZE={size} SHA256={sha256} CODE={code}{_via(api_key_id, one_time)}", user_agent)
-    return share_id, token, code, exp
+def create_share_text(storage_name, storage_path, size, sha256, ip, user_agent, api_key_id=None, one_time=False, e2e=None):
+    share_id, token, code, exp, has_code = _create_share("text", None if e2e else "text.txt", None if e2e else "text/plain; charset=utf-8",
+                                                         size, sha256, storage_name, storage_path, api_key_id, one_time, e2e)
+    log_event(ip, "UPLOAD_TEXT", "SUCCESS", share_id, f"SIZE={size} SHA256={sha256} CODE={code or '-'}{_via(api_key_id, one_time)}{_e2e_log(e2e, has_code)}", user_agent)
+    return share_id, token, code, exp, has_code
 
 def list_key_shares(api_key_id, limit=100, offset=0):
     """某个 API 密钥创建的、仍然有效的分享 (新的在前)。返回 (rows, 总数)。"""
@@ -107,20 +128,20 @@ def share_status(tokens):
     marks = ",".join("?" * len(tokens))
     with connect() as conn:
         rows = conn.execute(f"SELECT token, code, active, expires_at, locked, one_time FROM shares WHERE token IN ({marks})", tokens).fetchall()
-    found, codes = {}, {}
+    found, code_map = {}, {}
     for r in rows:
         alive = r["active"] and (r["locked"] or not r["expires_at"] or r["expires_at"] > now)
         # 已被取走的一次性分享 (记录在稍后删除前短暂保留) 显示为「已删除」
         found[r["token"]] = "ok" if alive else ("deleted" if r["one_time"] and not r["active"] else "expired")
-        if alive:
-            codes[r["token"]] = r["code"]
-    return {t: found.get(t, "deleted") for t in tokens}, codes
+        if alive and r["code"]:   # 端到端加密分享服务器不知道提取码
+            code_map[r["token"]] = r["code"]
+    return {t: found.get(t, "deleted") for t in tokens}, code_map
 
 
 def get_active_file_by_sha256(sha256):
     with connect() as conn:
         return conn.execute(
-            f"SELECT * FROM shares WHERE {_FILE_WHERE} AND sha256=? AND one_time=0 AND {_ALIVE_WHERE} ORDER BY created_at DESC LIMIT 1",
+            f"SELECT * FROM shares WHERE {_FILE_WHERE} AND sha256=? AND one_time=0 AND e2e=0 AND {_ALIVE_WHERE} ORDER BY created_at DESC LIMIT 1",
             (sha256.lower(), iso(utcnow())),
         ).fetchone()
 
@@ -169,11 +190,13 @@ def list_files():
     now = iso(utcnow())
     with connect() as conn:
         rows = conn.execute(
-            f"SELECT id, token, code, original_name, size, mime_type, created_at, expires_at, download_count, active, github_path, locked, one_time "
+            f"SELECT id, token, code, original_name, size, mime_type, created_at, expires_at, download_count, active, github_path, locked, one_time, e2e "
             f"FROM shares WHERE {_FILE_WHERE} ORDER BY created_at DESC"
         ).fetchall()
     return [{
-        "id": r["id"], "token": r["token"], "code": r["code"], "filename": r["original_name"] or "download.bin",
+        # 端到端加密的文件: 服务器不知道文件名和提取码 (后台显示为「加密文件」)
+        "id": r["id"], "token": r["token"], "code": r["code"] or None, "e2e": bool(r["e2e"]),
+        "filename": None if r["e2e"] else (r["original_name"] or "download.bin"),
         "size": int(r["size"] or 0), "mime_type": r["mime_type"], "created_at": r["created_at"], "expires_at": r["expires_at"],
         "download_count": r["download_count"] or 0,
         "locked": bool(r["locked"]),
@@ -270,7 +293,7 @@ def get_share_by_token(token):
         return row
 
 
-SPECIAL_CODE = "0000"  # 使用说明页的入口, 不会分配给分享
+SPECIAL_CODE = codes.SPECIAL_CODE  # 使用说明页的入口, 不会分配给分享
 
 
 class RedeemBlocked(Exception):
@@ -281,8 +304,8 @@ class RedeemBlocked(Exception):
         self.cooldown_until = cooldown_until
 
 
-def redeem_code(code, ip, user_agent):
-    """按提取码查找分享。返回 (row, fail_count, blacklisted); 提取码错误时 row 为 None。"""
+def redeem_code(lookup, ip, user_agent):
+    """按提取码查找号 (见 codes.py) 查找分享。返回 (row, fail_count, blacklisted); 提取码错误时 row 为 None。"""
     blocked, until = check_cooldown(ip)
     if blocked:
         log_event(ip, "REDEEM", "COOLDOWN", detail=f"UNTIL={until}", user_agent=user_agent, level=logging.WARNING)
@@ -291,7 +314,7 @@ def redeem_code(code, ip, user_agent):
         log_event(ip, "REDEEM", "BLACKLISTED", user_agent=user_agent, level=logging.WARNING)
         raise RedeemBlocked()
     with connect() as conn:
-        row = conn.execute(f"SELECT * FROM shares WHERE code=? AND {_ALIVE_WHERE}", (code, iso(utcnow()))).fetchone()
+        row = conn.execute(f"SELECT * FROM shares WHERE code_lookup=? AND {_ALIVE_WHERE}", (lookup, iso(utcnow()))).fetchone()
     if not row:
         count, cooldown, blacklisted = record_failed_attempt(ip)
         detail = f"FAIL_COUNT={count}"
@@ -300,7 +323,7 @@ def redeem_code(code, ip, user_agent):
         log_event(ip, "REDEEM", "FAIL", detail=detail, user_agent=user_agent, level=logging.WARNING)
         return None, count, blacklisted
     clear_failed_attempts(ip)
-    log_event(ip, "REDEEM", "SUCCESS", row["id"], f"CODE={code}", user_agent)
+    log_event(ip, "REDEEM", "SUCCESS", row["id"], f"CODE={row['code'] or '(e2e)'}", user_agent)
     return row, 0, False
 
 
@@ -322,7 +345,7 @@ def mirror_to_github(share_id) -> bool:
         return False
     with _mirror_lock(share_id):
         with connect() as conn:
-            row = conn.execute("SELECT id, type, token, original_name, storage_path, github_path, one_time FROM shares WHERE id=?", (share_id,)).fetchone()
+            row = conn.execute("SELECT id, type, token, original_name, storage_path, github_path, one_time, e2e FROM shares WHERE id=?", (share_id,)).fetchone()
         if not row or row["type"] != "file":
             return False
         if row["github_path"]:
@@ -332,7 +355,9 @@ def mirror_to_github(share_id) -> bool:
             return False
         try:
             # 一次性分享只用草稿 Release: 分享删除时连同 Release 一起删掉, 不在仓库历史里留副本
-            result = github_mirror.mirror(row["token"], row["original_name"] or "download.bin", str(abs_path), release_only=bool(row["one_time"]))
+            # 端到端加密分享: GitHub 上放的也是密文, 文件名不透露原名
+            name = "shareweb-encrypted.bin" if row["e2e"] else (row["original_name"] or "download.bin")
+            result = github_mirror.mirror(row["token"], name, str(abs_path), release_only=bool(row["one_time"]))
         except Exception:
             logger.exception("github mirror upload error")
             return False
@@ -353,7 +378,7 @@ def get_github_download_url(share_id):
     """返回 {"url": 短时效直链, "filename": 下载后的实际文件名}；若尚未镜像则即时上传一次。"""
     if not github_mirror.enabled():
         return None
-    query = "SELECT github_path, github_sha, original_name FROM shares WHERE id=?"
+    query = "SELECT github_path, github_sha, original_name, e2e FROM shares WHERE id=?"
     with connect() as conn:
         row = conn.execute(query, (share_id,)).fetchone()
     if row and not row["github_path"]:
@@ -370,7 +395,9 @@ def get_github_download_url(share_id):
         return None
     if not url:
         return None
-    return {"url": url, "filename": github_mirror.download_filename(row["github_path"], row["github_sha"], row["original_name"])}
+    name = "shareweb-encrypted.bin" if row["e2e"] else row["original_name"]
+    return {"url": url, "filename": github_mirror.download_filename(row["github_path"], row["github_sha"], name),
+            "release": github_mirror._parse_release(row["github_path"]) is not None}
 
 
 def _github_items(row) -> dict:

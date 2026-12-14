@@ -3,6 +3,7 @@
 管理后台「API」页可以复制 / 下载; 持有密钥的 agent 也可以自己读取: GET /api/v1/llms.txt。
 接口有变化时这里要同步修改 (面向人的说明在 web/admin.html)。
 """
+from . import codes
 from .config import settings
 from .resumable import MAX_CHUNK_BYTES, RESUME_HOURS
 
@@ -19,7 +20,7 @@ def _size(n: int | None) -> str:
 
 _DOC = """# ShareWeb API
 
-ShareWeb is a self-hosted file and text sharing service. Every share gets a 4-digit code and a link token; anyone with either can open and download it. Shares expire {days} days after creation unless an admin locks them.
+ShareWeb is a self-hosted file and text sharing service. Every share gets a share code ({code_len} letters and digits on this server; older codes may be 4 to 8 characters) and a link token; anyone with either can open it. Shares expire {days} days after creation unless an admin locks them.
 
 - Base URL: `{base}/api/v1`
 - Auth: send `Authorization: Bearer <API_KEY>` on every `/api/v1` request (`X-API-Key: <API_KEY>` also works). Missing or invalid key -> 401.
@@ -34,8 +35,9 @@ Returned by every endpoint that returns a share.
 ```json
 {
   "token": "string, ID in the share link",
-  "code": "4-digit string",
+  "code": "string, 4 to 8 letters/digits; null for end-to-end encrypted shares (the server never knows their code)",
   "type": "file | text",
+  "e2e": false,
   "filename": "string", "size": 0, "sha256": "hex", "mime_type": "string",
   "created_at": "ISO 8601 UTC", "expires_at": "ISO 8601 UTC, null while locked",
   "locked": false, "download_count": 0, "one_time": false,
@@ -45,6 +47,8 @@ Returned by every endpoint that returns a share.
   "text": "only for text shares, only from GET /shares/{token} and GET /codes/{code}"
 }
 ```
+
+`e2e` is true for shares made in the website, which are end-to-end encrypted: the browser encrypted them and the server cannot read them, so `filename`, `sha256`, `mime_type` and `text` are null and `download_url` returns ciphertext. Open those in a browser with their full link or code. Shares created through this API are not end-to-end encrypted (`e2e: false`): the server can read them. Tell users this if they ask about privacy.
 
 `owned` is true when the share was created with the current key. Only owned shares are listed by `GET /shares` and can be deleted.
 
@@ -88,12 +92,13 @@ Shares created with this key that are still valid, newest first. `limit` 1-1000.
 -> 204. 404 if not found, expired or not owned by this key. 409 if locked by the admin.
 
 ### GET /codes/{code}
-Find a share by its 4-digit code. -> Share (text shares include `text`).
+Find a share by its code (4 to 8 letters and digits, any case; spaces and dashes are ignored, O reads as 0 and I/L as 1). -> Share (text shares include `text`).
+Not a valid code -> 422. An end-to-end encrypted share -> 409 `{"detail": "end-to-end encrypted share: open it in a browser with its link or code"}`; give the user the code back and tell them to enter it on the website.
 Wrong code -> 404 `{"detail": "invalid code", "fail_count": n}`. Repeated wrong codes from one IP -> 429 `{"cooldown_until": "<ISO time>"}`, then the IP is blacklisted (403 on every request).
 
 ## Status codes
 
-200/201/204 success; 400 malformed request; 401 bad or missing key; 403 IP blacklisted; 404 not found / expired / not owned / wrong code; 409 offset mismatch or locked share; 413 file, text or chunk too large; 422 invalid parameters or checksum mismatch; 429 too many wrong codes; 507 server disk full.
+200/201/204 success; 400 malformed request; 401 bad or missing key; 403 IP blacklisted; 404 not found / expired / not owned / wrong code; 409 offset mismatch, locked share, or end-to-end encrypted share; 413 file, text or chunk too large; 422 invalid parameters or checksum mismatch; 429 too many wrong codes; 507 server disk full.
 
 ## Recipes
 
@@ -114,7 +119,7 @@ curl -H "Authorization: Bearer $KEY" -H "Content-Type: application/json" -d '{"t
 
 Get something a person shared with a code:
 ```
-curl -H "Authorization: Bearer $KEY" {base}/api/v1/codes/4821
+curl -H "Authorization: Bearer $KEY" {base}/api/v1/codes/K7M2QX9D
 curl -OJ "<download_url from the reply>"
 ```
 
@@ -132,7 +137,7 @@ def render() -> str:
     values = {
         "base": settings.public_base_url, "days": str(settings.retention_days),
         "max_file": _size(settings.max_upload_bytes), "max_text": _size(settings.max_text_bytes),
-        "max_chunk": _size(MAX_CHUNK_BYTES), "resume_hours": str(RESUME_HOURS),
+        "max_chunk": _size(MAX_CHUNK_BYTES), "resume_hours": str(RESUME_HOURS), "code_len": str(codes.length()),
     }
     doc = _DOC
     for k, v in values.items():

@@ -7,7 +7,7 @@
   <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
   <link rel="icon" href="/static/favicon-32.png" sizes="32x32" type="image/png">
   <link rel="apple-touch-icon" href="/static/apple-touch-icon.png">
-  <link rel="stylesheet" href="/static/css/app.css?v=20261213-17">
+  <link rel="stylesheet" href="/static/css/app.css?v=20261215-1">
   <script src="/static/js/prefs.js?v=20261213-2"></script>
 </head>
 <body>
@@ -227,6 +227,21 @@
             <div class="limit-info" id="evictInfo"></div>
             <div id="evictMsg" class="meta" style="margin-top:10px"></div>
           </section>
+
+          <section class="card">
+            <h2 data-i18n="admin.codeTitle">Share code length</h2>
+            <p class="meta" data-i18n="admin.codeDesc">Codes are made of letters and digits.</p>
+            <div class="limit-options" id="codeLenOptions" role="radiogroup">
+              <label class="limit-opt"><input type="radio" name="codelen" value="4"><span data-i18n="admin.codeChars" data-i18n-args='{"n":4}'>4 characters</span></label>
+              <label class="limit-opt"><input type="radio" name="codelen" value="6"><span data-i18n="admin.codeChars" data-i18n-args='{"n":6}'>6 characters</span></label>
+              <label class="limit-opt"><input type="radio" name="codelen" value="8"><span data-i18n="admin.codeChars" data-i18n-args='{"n":8}'>8 characters</span></label>
+            </div>
+            <div class="limit-info" id="codeLenInfo"></div>
+            <div class="row" style="margin-top:16px">
+              <button id="codeLenSave" class="primary accent" data-i18n="admin.save">Save</button>
+              <span id="codeLenMsg" class="meta"></span>
+            </div>
+          </section>
         </div>
 
         <!-- 外部 API: 密钥管理 + 使用说明 (说明文字中英文各一份, 按当前语言显示其一; 代码示例共用) -->
@@ -282,7 +297,7 @@ curl -H "Authorization: Bearer $SHAREWEB_KEY" $SHAREWEB_URL/api/v1/info</pre>
                 <tr><td><b class="m m-get">GET</b></td><td><code>/shares</code></td><td><span data-lang="en">Shares created with this key that are still valid, newest first. <code>?limit=</code> 1–1000 (default 100), <code>?offset=</code>.</span><span data-lang="zh">用这个密钥创建、仍然有效的分享，新的在前。<code>?limit=</code> 1–1000（默认 100），<code>?offset=</code> 分页。</span></td></tr>
                 <tr><td><b class="m m-get">GET</b></td><td><code>/shares/{token}</code></td><td><span data-lang="en">One share by its link token. Text shares include the text.</span><span data-lang="zh">按链接里的 token 查一个分享；文字分享会附上正文。</span></td></tr>
                 <tr><td><b class="m m-del">DELETE</b></td><td><code>/shares/{token}</code></td><td><span data-lang="en">Delete a share created with this key. Returns <code>204</code>.</span><span data-lang="zh">删除用这个密钥创建的分享。返回 <code>204</code>。</span></td></tr>
-                <tr><td><b class="m m-get">GET</b></td><td><code>/codes/{code}</code></td><td><span data-lang="en">Find a share by its 4-digit code. Wrong codes count toward the per-IP limit, as on the website.</span><span data-lang="zh">按 4 位提取码查分享。输错的次数与网页一样按 IP 计入限制。</span></td></tr>
+                <tr><td><b class="m m-get">GET</b></td><td><code>/codes/{code}</code></td><td><span data-lang="en">Find a share by its code (4 to 8 letters and digits, any case). Wrong codes count toward the per-IP limit, as on the website. End-to-end encrypted shares return <code>409</code>: they can only be opened in a browser.</span><span data-lang="zh">按提取码查分享（4 到 8 位字母和数字，不分大小写）。输错的次数与网页一样按 IP 计入限制。端到端加密的分享返回 <code>409</code>，只能在浏览器里打开。</span></td></tr>
                 <tr><td><b class="m m-get">GET</b></td><td><code>/llms.txt</code></td><td><span data-lang="en">This guide for AI agents, in Markdown (see "For AI agents / LLMs" above).</span><span data-lang="zh">给 AI agent 看的说明（Markdown，即上面「给 AI 看的版本」）。</span></td></tr>
                 <tr><td><b class="m m-get">GET</b></td><td><code>/download/{token}</code></td><td><span data-lang="en">Download the file. This is the share's <code>download_url</code>; it is not under <code>/api/v1</code> and needs no key.</span><span data-lang="zh">下载文件，即分享里的 <code>download_url</code>。不在 <code>/api/v1</code> 下，不需要密钥。</span></td></tr>
               </tbody>
@@ -293,7 +308,7 @@ curl -H "Authorization: Bearer $SHAREWEB_KEY" $SHAREWEB_URL/api/v1/info</pre>
 <pre class="api-code">curl -H "Authorization: Bearer $SHAREWEB_KEY" -F "file=@photo.jpg" $SHAREWEB_URL/api/v1/files</pre>
             <p data-lang="en">The reply is a share object (the same shape every endpoint returns):</p><p data-lang="zh">返回一个分享对象（所有接口返回的分享都是这个格式）：</p>
 <pre class="api-code">{
-  "token": "Qm9sZC1h…", "code": "4821", "type": "file",
+  "token": "Qm9sZC1h…", "code": "K7M2QX9D", "type": "file", "e2e": false,
   "filename": "photo.jpg", "size": 482113, "sha256": "9f2c…", "mime_type": "image/jpeg",
   "created_at": "2026-11-09T04:10:00+00:00", "expires_at": "2026-12-09T04:10:00+00:00",
   "locked": false, "download_count": 0, "owned": true,
@@ -304,7 +319,7 @@ curl -H "Authorization: Bearer $SHAREWEB_KEY" $SHAREWEB_URL/api/v1/info</pre>
 <pre class="api-code">curl -H "Authorization: Bearer $SHAREWEB_KEY" -H "Content-Type: application/json" \
      -d '{"text": "hello"}' $SHAREWEB_URL/api/v1/texts
 
-curl -H "Authorization: Bearer $SHAREWEB_KEY" $SHAREWEB_URL/api/v1/codes/4821
+curl -H "Authorization: Bearer $SHAREWEB_KEY" $SHAREWEB_URL/api/v1/codes/K7M2QX9D
 
 curl -OJ "$SHAREWEB_URL/download/&lt;token&gt;"</pre>
             <p data-lang="en">List and delete your shares:</p><p data-lang="zh">列出、删除自己的分享：</p>
@@ -369,7 +384,8 @@ print(share["code"], share["url"])</pre>
             <div class="api-table-wrap"><table class="api-table">
               <tbody>
                 <tr><td><code>token</code></td><td><span data-lang="en">ID in the share link; use it with <code>/shares/{token}</code> and <code>/download/{token}</code>.</span><span data-lang="zh">分享链接里的 ID，用于 <code>/shares/{token}</code> 和 <code>/download/{token}</code>。</span></td></tr>
-                <tr><td><code>code</code></td><td><span data-lang="en">4-digit share code.</span><span data-lang="zh">4 位提取码。</span></td></tr>
+                <tr><td><code>code</code></td><td><span data-lang="en">Share code: letters and digits, length set under Settings (older codes may differ). <code>null</code> for end-to-end encrypted shares, whose code only the sender's browser knows.</span><span data-lang="zh">提取码：字母和数字，位数在「高级设置」里设定（旧提取码可能不同）。端到端加密的分享为 <code>null</code>，它的提取码只有发送者的浏览器知道。</span></td></tr>
+                <tr><td><code>e2e</code></td><td><span data-lang="en"><code>true</code> for shares made in the website: the browser encrypted them, so the server can't read them and <code>filename</code>, <code>sha256</code>, <code>mime_type</code> and <code>text</code> are <code>null</code>. Shares made through this API are <b>not</b> end-to-end encrypted (<code>false</code>): the server can read them.</span><span data-lang="zh">网页上创建的分享为 <code>true</code>：由浏览器加密，服务器读不到，<code>filename</code>、<code>sha256</code>、<code>mime_type</code> 和 <code>text</code> 都是 <code>null</code>。通过 API 创建的分享<b>不是</b>端到端加密的（<code>false</code>），服务器能读取其内容。</span></td></tr>
                 <tr><td><code>type</code></td><td><span data-lang="en"><code>file</code> or <code>text</code>.</span><span data-lang="zh"><code>file</code>（文件）或 <code>text</code>（文字）。</span></td></tr>
                 <tr><td><code>filename</code>, <code>size</code>, <code>sha256</code>, <code>mime_type</code></td><td><span data-lang="en">File name, size in bytes, SHA-256, content type.</span><span data-lang="zh">文件名、大小（字节）、SHA-256、文件类型。</span></td></tr>
                 <tr><td><code>created_at</code>, <code>expires_at</code></td><td><span data-lang="en">ISO 8601 times in UTC. <code>expires_at</code> is <code>null</code> while the admin has locked the share.</span><span data-lang="zh">ISO 8601 格式的 UTC 时间。管理员锁定期间 <code>expires_at</code> 为 <code>null</code>（不过期）。</span></td></tr>
@@ -423,6 +439,6 @@ print(share["code"], share["url"])</pre>
     </div>
   </main>
   <div class="chart-tip hidden" id="chartTip" role="status"></div>
-  <script src="/static/js/admin.js?v=20261213-1"></script>
+  <script src="/static/js/admin.js?v=20261215-1"></script>
 </body>
 </html>

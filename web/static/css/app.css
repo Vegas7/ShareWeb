@@ -58,12 +58,12 @@
 }
 /* 切换主题时的渐变过渡 (prefs.js 的 fadeTheme): 切换的瞬间给所有元素临时加颜色过渡 */
 html.theme-fade,html.theme-fade *,html.theme-fade *::before,html.theme-fade *::after{transition:background-color .4s ease,color .4s ease,border-color .4s ease,box-shadow .4s ease,fill .4s ease,stroke .4s ease!important}
-/* 提取码数字字体: Tilt Neon (SIL OFL), 自托管, 仅含 0-9 子集 (约 2KB) */
+/* 提取码字体: Tilt Neon (SIL OFL), 自托管, 只含提取码用到的字符 (0-9 和去掉 I L O U 的大写字母, 约 6KB) */
 /* 界面字体: Apple 设备用系统的 San Francisco; 其它平台用自托管的 Inter (SIL OFL, 与 DisplayKit 相同, 仅拉丁字符) */
 @font-face{font-family:"Inter";font-style:normal;font-weight:400;font-display:swap;src:url(/static/fonts/Inter-Regular.woff2) format("woff2")}
 @font-face{font-family:"Inter";font-style:normal;font-weight:600;font-display:swap;src:url(/static/fonts/Inter-SemiBold.woff2) format("woff2")}
 @font-face{font-family:"Inter";font-style:normal;font-weight:700;font-display:swap;src:url(/static/fonts/Inter-Bold.woff2) format("woff2")}
-@font-face{font-family:"Tilt Neon";font-style:normal;font-weight:400;font-display:swap;src:url(/static/fonts/tilt-neon-digits.woff2) format("woff2");unicode-range:U+30-39}
+@font-face{font-family:"Tilt Neon";font-style:normal;font-weight:400;font-display:swap;src:url(/static/fonts/tilt-neon-code.woff2) format("woff2");unicode-range:U+30-39,U+41-48,U+4A-4B,U+4D-4E,U+50-54,U+56-5A}
 *{box-sizing:border-box}
 html,body{margin:0}
 body{
@@ -261,10 +261,21 @@ button,.button{font:inherit}
 #shareState > .result-box .copy-box,#shareState > .result-box .cbox,#shareState > .result-box .input{background:var(--fill)}
 .result-box code{word-break:break-all;background:color-mix(in srgb,var(--muted) 14%,transparent);padding:2px 6px;border-radius:6px;font-size:12.5px}
 /* 提取码输入框: 竖长方形 */
-.code-inputs{display:grid;grid-template-columns:repeat(4,var(--code-box-w));justify-content:center;gap:var(--code-gap);margin:4px auto 0}
+.code-inputs{display:flex;justify-content:center;gap:var(--cg);margin:4px auto 0;max-width:100%;--bw:var(--code-box-w);--bh:var(--code-box-h);--bf:var(--code-font);--cg:var(--code-gap);--split:0px}
+/* 6 / 8 位提取码: 格子按比例缩小 (仍跟随各处的 --code-box-* 设置), 8 位分成两组 4 位; 窄屏时格子再随宽度收窄 */
+.code-inputs[data-len="6"],.copy-code-group[data-len="6"]{--bw:calc(var(--code-box-w) * .8);--bh:calc(var(--code-box-h) * .84);--bf:calc(var(--code-font) * .8);--cg:calc(var(--code-gap) * .8)}
+.code-inputs[data-len="8"],.copy-code-group[data-len="8"]{--bw:calc(var(--code-box-w) * .7);--bh:calc(var(--code-box-h) * .78);--bf:calc(var(--code-font) * .68);--cg:calc(var(--code-gap) * .6);--split:8px}
+.code-inputs input{flex:0 1 var(--bw);min-width:0;width:auto!important}
+.copy-code-group[data-len="6"],.copy-code-group[data-len="8"]{gap:var(--cg)}
+.copy-code-group[data-len="6"] .cbox,.copy-code-group[data-len="8"] .cbox{width:var(--bw);height:var(--bh);font-size:var(--bf)}
+.code-inputs[data-len="8"] input:nth-child(5),.copy-code-group[data-len="8"] .cbox:nth-child(5){margin-left:var(--split)}
+/* 「提取」按钮与格子一样宽 */
+.code-inputs[data-len="6"] + #redeemBtn{width:calc(var(--code-box-w) * 4.8 + var(--code-gap) * 4)}
+.code-inputs[data-len="8"] + #redeemBtn{width:calc(var(--code-box-w) * 5.6 + var(--code-gap) * 4.2 + 8px)}
+.history-code-box[data-len="8"] span:nth-child(5){margin-left:6px}
 /* 首页的主要按钮: 与四个提取码框同宽并居中 */
 .narrow-btn{display:flex;width:calc(var(--code-box-w) * 4 + var(--code-gap) * 3);max-width:100%;margin:14px auto 0}
-.code-inputs input{width:100%;height:var(--code-box-h);padding:0;text-align:center;font-family:"Tilt Neon",system-ui,sans-serif;font-size:var(--code-font);font-weight:400;border:1px solid transparent;border-radius:12px;background:var(--field);color:var(--text)}
+.code-inputs input{height:var(--bh);padding:0;text-align:center;font-family:"Tilt Neon",system-ui,sans-serif;font-size:var(--bf);font-weight:400;border:1px solid transparent;border-radius:12px;background:var(--field);color:var(--text)}
 .code-inputs input:focus{outline:none;border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
 .history-share{display:flex;align-items:center;gap:14px;margin-top:5px}
 /* 分享页 GitHub 直链行 (输入框 + 打开按钮) */
@@ -743,4 +754,20 @@ html.lb-open{overflow:hidden}
   .lb-nav{display:none}
   .lb-actions .primary{flex:1;min-width:0;padding:12px 8px;font-size:14px;white-space:nowrap}
   .lb-bottom{padding-bottom:max(18px,env(safe-area-inset-bottom))}
+}
+/* 端到端加密: 标题旁的小标记和分享页的说明 */
+.e2e-badge{display:inline-flex;align-items:center;gap:5px;margin-left:10px;padding:3px 9px;border-radius:999px;font-size:12px;font-weight:600;line-height:1.4;vertical-align:middle;color:var(--accent);background:color-mix(in srgb,var(--accent) 12%,transparent);white-space:nowrap}
+.e2e-badge .btn-icon{width:13px;height:13px;margin:0}
+.e2e-note{display:flex;flex-wrap:wrap;align-items:center;gap:6px 0;margin:2px 0 12px;font-size:13px;color:var(--muted);line-height:1.5}
+.e2e-note .e2e-badge{margin:0 8px 0 0}
+#ghDecrypt{cursor:pointer;justify-content:center;gap:8px}
+#ghDecrypt.hidden{display:none}
+/* 8 位提取码在窄屏上: 格子随可用宽度收窄, 不超出卡片 */
+.copy-code-group[data-len="6"],.copy-code-group[data-len="8"]{max-width:100%}
+.copy-code-group[data-len="6"] .cbox,.copy-code-group[data-len="8"] .cbox{flex:0 1 var(--bw);min-width:0}
+/* 窄屏: 「端到端加密」标记放到标题下一行 */
+@media (max-width:520px){
+  .rp-title{flex-wrap:wrap;justify-content:center;row-gap:6px}
+  .rp-title::after{content:"";flex-basis:100%;order:2}
+  .rp-title .e2e-badge{order:3;margin-left:0}
 }

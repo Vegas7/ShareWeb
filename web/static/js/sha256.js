@@ -54,9 +54,10 @@
       return Array.from(out).map(b=>b.toString(16).padStart(2,'0')).join('');
     }
   }
+  global.SHA256 = SHA256;  // 增量计算 (端到端加密上传时边加密边算)
   global.sha256File = async function(file, onProgress){
     const h=new SHA256(); const chunkSize=4*1024*1024; let offset=0;
     while(offset<file.size){const chunk=await file.slice(offset,offset+chunkSize).arrayBuffer();h.update(chunk);offset+=chunk.byteLength;if(onProgress)onProgress(offset,file.size);await new Promise(r=>setTimeout(r,0));}
     return h.digest();
   };
-})(window);
+})(typeof self !== 'undefined' ? self : window);  // 页面和 service worker 都能用

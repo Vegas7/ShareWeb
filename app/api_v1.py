@@ -20,7 +20,7 @@ from .services import (SPECIAL_CODE, RedeemBlocked, create_share_text, delete_ke
                        get_share_by_token, list_key_shares, log_event, redeem_code)
 from .shareops import create_file_share, disk_full_handler, ensure_space, read_text_once, share_url
 from .storage import BadUpload, DiskFull, UploadTooLarge, save_text, save_upload_stream
-from . import apikeys, llm_doc, resumable
+from . import apikeys, codes, llm_doc, resumable
 
 logger = logging.getLogger(__name__)
 
@@ -65,9 +65,11 @@ class TextIn(BaseModel):
 def _share(row, caller: Caller, with_text: bool = False) -> dict:
     """统一的分享对象。with_text 时文本分享附上正文。"""
     is_file = row["type"] == "file"
+    e2e = bool(row["e2e"])
     d = {
-        "token": row["token"], "code": row["code"], "type": row["type"], "filename": row["original_name"],
-        "size": row["size"], "sha256": row["sha256"], "mime_type": row["mime_type"],
+        # 端到端加密分享 (在网页上创建的): 服务器只有密文, 不知道文件名、类型和提取码; size / sha256 是密文的
+        "token": row["token"], "code": row["code"] or None, "type": row["type"], "e2e": e2e, "filename": row["original_name"],
+        "size": row["size"], "sha256": None if e2e else row["sha256"], "mime_type": None if e2e else row["mime_type"],
         "created_at": row["created_at"], "expires_at": None if row["locked"] else row["expires_at"],
         "locked": bool(row["locked"]), "download_count": row["download_count"], "one_time": bool(row["one_time"]),
         "url": share_url(row["token"]),
@@ -75,8 +77,8 @@ def _share(row, caller: Caller, with_text: bool = False) -> dict:
         "owned": row["api_key_id"] == caller.key_id,
     }
     if with_text and not is_file:
-        # 一次性文字分享读出正文后即删除
-        d["text"] = read_text_once(row)[0]
+        # 一次性文字分享读出正文后即删除; 端到端加密的文字服务器读不懂, 不返回 (也不算被查看)
+        d["text"] = None if e2e else read_text_once(row)[0]
     return d
 
 
@@ -184,8 +186,8 @@ async def create_text(request: Request, payload: TextIn, caller: Caller = Depend
         rel_path, size, sha = save_text(payload.text, stored_name)
     except ValueError:
         raise HTTPException(413, "text too large")
-    _, token, _, _ = create_share_text(stored_name, rel_path, size, sha, caller.ip,
-                                       request.headers.get("user-agent", "-"), caller.key_id, payload.one_time)
+    _, token, _, _, _ = await run_in_threadpool(create_share_text, stored_name, rel_path, size, sha, caller.ip,
+                                                request.headers.get("user-agent", "-"), caller.key_id, payload.one_time)
     return _created(token, caller)
 
 
@@ -219,14 +221,16 @@ async def delete_share(token: str, caller: Caller = Depends(require_key)):
 
 @router.get("/codes/{code}")
 async def lookup_code(code: str, request: Request, caller: Caller = Depends(require_key)):
-    """按 4 位提取码查分享。输错次数与网页共用同一套限制 (按 IP: 连错冷却, 再错拉黑)。"""
-    if len(code) != 4 or not code.isdigit():
-        raise HTTPException(422, "code must be 4 digits")
+    """按提取码 (4–8 位字母和数字, 不分大小写, O 当 0, I / L 当 1) 查分享。
+    输错次数与网页共用同一套限制 (按 IP: 连错冷却, 再错拉黑)。"""
+    code = codes.normalize(code)
+    if not codes.valid(code):
+        raise HTTPException(422, "code must be 4 to 8 letters and digits")
     if code == SPECIAL_CODE:
         return JSONResponse({"detail": "invalid code"}, status_code=404)
     try:
         row, fail_count, blacklisted = await run_in_threadpool(
-            redeem_code, code, caller.ip, request.headers.get("user-agent", "-"))
+            lambda: redeem_code(codes.lookup(code), caller.ip, request.headers.get("user-agent", "-")))
     except RedeemBlocked as exc:
         if exc.cooldown_until:
             return JSONResponse({"detail": "too many wrong codes, try again later", "cooldown_until": exc.cooldown_until},
@@ -236,4 +240,7 @@ async def lookup_code(code: str, request: Request, caller: Caller = Depends(requ
         raise HTTPException(403, "IP blacklisted")
     if row is None:
         return JSONResponse({"detail": "invalid code", "fail_count": fail_count}, status_code=404)
+    if row["e2e"]:
+        # 网页上创建的分享是端到端加密的, 只能在浏览器里用链接或提取码打开
+        raise HTTPException(409, "end-to-end encrypted share: open it in a browser with its link or code")
     return _share(row, caller, with_text=True)

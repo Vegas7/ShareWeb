@@ -4,17 +4,17 @@ I18N.add({
   en: {
     'special.pageTitle': 'Instructions · ShareWeb',
     'sp.title': 'How to use ShareWeb',
-    'sp.lead': 'Send text and files with a link or a 4-digit code. No sign-up, nothing to install.',
+    'sp.lead': 'Send text and files with a link or a short code, end-to-end encrypted. No sign-up, nothing to install.',
     'sp.c.send.t': 'Send anything',
     'sp.c.send.d': 'Type or paste text, drop files on the box, or press <kbd>{mod}</kbd>+<kbd>V</kbd> anywhere on the page. Pick several files and they arrive as one zip (up to 50). <kbd>{mod}</kbd>+<kbd>Enter</kbd> shares the text.',
-    'sp.c.code.t': 'A link and a 4-digit code',
-    'sp.c.code.d': 'Every share gets both. Send either one: the recipient opens the link, or taps <b>Download</b> on the home page and enters the code. Too many wrong codes pause that network for a while.',
+    'sp.c.code.t': 'A link and a code',
+    'sp.c.code.d': 'Every share gets both. Send either one: the recipient opens the link, or taps <b>Download</b> on the home page and enters the code (letters and digits, any case). Too many wrong codes pause that network for a while.',
     'sp.c.once.t': 'One-time shares',
     'sp.c.once.d': 'Turn on <b>One-time</b> before you share. Files self-destruct after the first complete download, text after the first view. If a download breaks off, the share comes back; after a complete download, that browser can still retry for 10 minutes. To keep them private there are no previews, and several files can only be downloaded together.',
     'sp.c.view.t': 'Look before you download',
     'sp.c.view.d': 'Images show on the page and can be copied to the clipboard, videos and audio play right there, and text has a one-click copy. Several images open as a gallery: use the arrow keys or swipe, then save one image or all of them.',
     'sp.c.big.t': 'Big files, shaky networks',
-    'sp.c.big.d': 'Uploads go in pieces and retry by themselves. If one stops, choose the same file again within 24 hours and it continues where it left off. A file that is already on the server is shared instantly.',
+    'sp.c.big.d': 'Uploads go in pieces and retry by themselves. If one stops, choose the same file again in the same browser within 24 hours and it continues where it left off.',
     'sp.c.sha.t': 'Arrives intact',
     'sp.c.sha.d': 'Every share shows a SHA-256 checksum. If the checksum of the file you got matches, it is exactly the file that was sent.',
     'sp.c.hist.t': 'Local history',
@@ -24,10 +24,26 @@ I18N.add({
     'sp.c.limits.t': 'Limits',
     'sp.c.limits.d': 'Shares are kept for <b>{days} days</b>, then deleted. Files can be up to <b>{size}</b>, text up to <b>{text}</b>.',
     'sp.c.limits.dNoSize': 'Shares are kept for <b>{days} days</b>, then deleted. Text can be up to <b>{text}</b>.',
+    'sp.pv.t': 'Your files stay private',
+    'sp.pv.lead8': 'End-to-end encrypted. Only people with the link or code can open your files, not even us.',
+    'sp.pv.leadLink': 'End-to-end encrypted. Only people with the link can open your files, not even us.',
+    'sp.pv.enc.t': 'Encrypted before it leaves your device',
+    'sp.pv.enc.d': 'Your browser encrypts every file and text with a new random key (AES-256) before anything is uploaded. The server only ever stores scrambled data. File names and types are encrypted too.',
+    'sp.pv.key.t': 'The key is in the link',
+    'sp.pv.key.d': 'The key is the part of the link after <code>#</code>. Browsers never send that part to a server, so it never reaches us. Whoever has the full link can open the share; without it, no one can.',
+    'sp.pv.code.t': 'The code unlocks the key',
+    'sp.pv.code.d': 'The share code is also made in your browser. The server keeps only a scrambled fingerprint of it and a copy of the key locked with it, so entering the code unlocks the share in the recipient’s browser. Codes are protected by deliberately slow math (Argon2id), so every single guess costs real computing time.',
+    'sp.pv.code8': 'With 8 characters there are about a trillion possible codes, so a code is as private as a link.',
+    'sp.pv.codeShort': 'This site uses {n}-character codes. That keeps outsiders out, since wrong guesses are limited, but a code this short isn’t enough to keep the server itself out. If that matters, send the link instead of the code.',
+    'sp.pv.once.t': 'Self-destruct, checked',
+    'sp.pv.once.d': 'A one-time share is deleted from the server as soon as the recipient’s browser has decrypted it and checked its SHA-256. There’s nothing to wait for and nothing to click.',
+    'sp.pv.not.t': 'What isn’t end-to-end encrypted',
+    'sp.pv.not.d': 'Only shares marked <b>End-to-end encrypted</b> on their page work this way. Shares made through the API, shares of several files at once, and shares made before this feature arrived are stored so the server can read them.',
+    'sp.pv.lost': 'Because we can’t read your files, we also can’t recover them: if both the link and the code are lost, so is the share.',
     'sp.blockedTitle': 'Downloads blocked?',
     'sp.blockedLead': 'Some offices and schools block downloads or only allow certain sites. A file share page offers two ways around that.',
     'sp.gh.t': 'Download via GitHub',
-    'sp.gh.d': 'If the share page shows <b>Download via GitHub</b>, it gives you a short-lived link on github.com, which most networks allow. GitHub may drop non-English characters from the names of large files, so rename the file afterwards if needed.',
+    'sp.gh.d': 'If the share page shows <b>Download via GitHub</b>, it gives you a short-lived link on github.com, which most networks allow. GitHub may drop non-English characters from the names of large files, so rename the file afterwards if needed. Large end-to-end encrypted files come from GitHub still encrypted: download the file, then choose it under <b>Decrypt the downloaded file</b> on the share page.',
     'sp.enc.t': 'Encrypted text, no download',
     'sp.enc.d': 'This works even where nothing can be downloaded, because the file travels as text that you copy:',
     'sp.enc1': 'On the file page, click <b>Copy encrypted text</b> and copy the <b>key</b> shown there.',
@@ -43,17 +59,17 @@ I18N.add({
   zh: {
     'special.pageTitle': '使用说明 · ShareWeb',
     'sp.title': 'ShareWeb 使用说明',
-    'sp.lead': '用一个链接或 4 位提取码传文字和文件。不用注册，也不用安装任何东西。',
+    'sp.lead': '用一个链接或提取码传文字和文件，端到端加密。不用注册，也不用安装任何东西。',
     'sp.c.send.t': '什么都能发',
     'sp.c.send.d': '输入或粘贴文字、把文件拖进输入框，或在页面任意位置按 <kbd>{mod}</kbd>+<kbd>V</kbd>。一次选多个文件会打包成一个 zip（最多 50 个）。<kbd>{mod}</kbd>+<kbd>Enter</kbd> 直接分享文字。',
-    'sp.c.code.t': '一个链接 + 4 位提取码',
-    'sp.c.code.d': '每个分享都有这两样，发哪个都行：对方打开链接，或在首页点<b>下载</b>输入提取码。同一网络连续输错多次会被暂停一段时间。',
+    'sp.c.code.t': '一个链接 + 一个提取码',
+    'sp.c.code.d': '每个分享都有这两样，发哪个都行：对方打开链接，或在首页点<b>下载</b>输入提取码（字母和数字，不分大小写）。同一网络连续输错多次会被暂停一段时间。',
     'sp.c.once.t': '一次性分享',
     'sp.c.once.d': '分享前打开<b>一次性</b>：文件第一次完整下载后自毁，文字第一次被查看后自毁。下载中途断开会恢复分享；完整下载后，同一个浏览器 10 分钟内还能重试。为了保密，不提供在线预览，多个文件只能整包下载。',
     'sp.c.view.t': '先看再下载',
     'sp.c.view.d': '图片直接显示、可复制到剪贴板，音视频在页面里播放，文字一键复制。多张图片以图库展示，可用方向键或左右滑动浏览，单张保存或全部下载。',
     'sp.c.big.t': '大文件、网络差也不怕',
-    'sp.c.big.d': '上传分块进行，断网会自动重试。中断后 24 小时内重新选择同一个文件，会从断点继续。服务器上已有的相同文件会直接秒传。',
+    'sp.c.big.d': '上传分块进行，断网会自动重试。中断后 24 小时内在同一个浏览器里重新选择同一个文件，会从断点继续。',
     'sp.c.sha.t': '完整无损',
     'sp.c.sha.d': '每个分享都显示 SHA-256 校验码。收到的文件校验码一致，就说明和发出的文件完全相同。',
     'sp.c.hist.t': '本地历史',
@@ -63,10 +79,26 @@ I18N.add({
     'sp.c.limits.t': '限制',
     'sp.c.limits.d': '分享保留 <b>{days} 天</b>后自动删除。单个文件最大 <b>{size}</b>，文字最多 <b>{text}</b>。',
     'sp.c.limits.dNoSize': '分享保留 <b>{days} 天</b>后自动删除。文字最多 <b>{text}</b>。',
+    'sp.pv.t': '你的文件只有你能看',
+    'sp.pv.lead8': '端到端加密。只有持有链接或提取码的人能打开你的文件，我们也不能。',
+    'sp.pv.leadLink': '端到端加密。只有持有链接的人能打开你的文件，我们也不能。',
+    'sp.pv.enc.t': '离开你的设备前就已加密',
+    'sp.pv.enc.d': '上传之前，浏览器会用一把新的随机密钥（AES-256）加密每个文件和每段文字。服务器上存的始终是密文，连文件名和类型也是加密的。',
+    'sp.pv.key.t': '密钥在链接里',
+    'sp.pv.key.d': '密钥是链接里 <code>#</code> 后面的部分。浏览器从不把这部分发给服务器，所以我们拿不到它。有完整链接的人能打开分享，没有的人谁都打不开。',
+    'sp.pv.code.t': '提取码能解开密钥',
+    'sp.pv.code.d': '提取码同样由你的浏览器生成。服务器只保存它的一个打乱后的指纹，以及用它锁住的密钥副本；输入提取码，就能在收件人的浏览器里解开分享。提取码受刻意放慢的算法（Argon2id）保护，每猜一次都要花费实打实的计算时间。',
+    'sp.pv.code8': '8 位提取码约有 1 万亿种组合，所以提取码和链接一样私密。',
+    'sp.pv.codeShort': '本站使用 {n} 位提取码。输错次数有限制，足以挡住外人，但这么短的提取码不足以防住服务器本身。如果在意这一点，请发送链接而不是提取码。',
+    'sp.pv.once.t': '自毁，且经过校验',
+    'sp.pv.once.d': '一次性分享在收件人的浏览器解密并核对 SHA-256 之后，立即从服务器删除。不用等待，也不用点任何按钮。',
+    'sp.pv.not.t': '哪些不是端到端加密',
+    'sp.pv.not.d': '只有页面上标着<b>端到端加密</b>的分享才这样处理。通过 API 创建的分享、一次分享多个文件，以及这个功能上线前的分享，服务器能读取其内容。',
+    'sp.pv.lost': '正因为我们读不到你的文件，也就无法替你找回：链接和提取码都丢了，分享也就找不回来了。',
     'sp.blockedTitle': '下载被拦截？',
     'sp.blockedLead': '有些公司和学校会拦截下载，或只允许访问指定网站。文件分享页提供两种绕过的办法。',
     'sp.gh.t': '通过 GitHub 下载',
-    'sp.gh.d': '分享页如果有<b>通过 GitHub 下载</b>，会给你一个 github.com 上的短时效链接，大多数网络都能访问。GitHub 可能会去掉大文件名里的中文等字符，下载后按需改回原名。',
+    'sp.gh.d': '分享页如果有<b>通过 GitHub 下载</b>，会给你一个 github.com 上的短时效链接，大多数网络都能访问。GitHub 可能会去掉大文件名里的中文等字符，下载后按需改回原名。端到端加密的大文件从 GitHub 下载下来仍是加密的：下载后，在分享页的<b>解密下载好的文件</b>里选择它即可。',
     'sp.enc.t': '加密文本 · 免下载',
     'sp.enc.d': '即使完全不能下载也能用：文件以文字的形式复制出来。',
     'sp.enc1': '在文件页点<b>复制加密文本</b>，并复制页面上的<b>密钥</b>。',
@@ -211,6 +243,8 @@ const ICONS = {
   hist: ICON('<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/>'),
   prefs: ICON('<path d="M21 4h-7"/><path d="M10 4H3"/><path d="M21 12h-9"/><path d="M8 12H3"/><path d="M21 20h-5"/><path d="M12 20H3"/><path d="M14 2v4"/><path d="M8 10v4"/><path d="M16 18v4"/>'),
   limits: ICON('<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>'),
+  key: ICON('<path d="m15.5 7.5 2.3 2.3a1 1 0 0 0 1.4 0l2.1-2.1a1 1 0 0 0 0-1.4L19 4"/><path d="m21 2-9.6 9.6"/><circle cx="7.5" cy="15.5" r="5.5"/>'),
+  info: ICON('<circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/>'),
   lock: ICON('<rect width="18" height="11" x="3" y="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>'),
   file: ICON('<path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="m10 13-2 2 2 2"/><path d="m14 17 2-2-2-2"/>'),
   copy: ICON('<rect width="13" height="13" x="9" y="9" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/>'),
@@ -230,6 +264,9 @@ function render(cfg) {
       : cfg.max_upload_bytes ? H('sp.c.limits.d', { days, size: fmtLimit(cfg.max_upload_bytes), text }) : H('sp.c.limits.dNoSize', { days, text });
     return `<article class="sp-card${k === 'once' ? ' sp-once' : ''}"><div class="sp-ic">${ICONS[k]}</div><h3>${S(`sp.c.${k}.t`)}</h3><p>${d}</p></article>`;
   };
+  const codeLen = cfg.code_length || 8;
+  const PV_ICONS = { enc: ICONS.lock, key: ICONS.key, code: ICONS.code, once: ICONS.once, not: ICONS.info };
+  const pv = (k, d) => `<article class="sp-card"><div class="sp-ic">${PV_ICONS[k]}</div><h3>${S(`sp.pv.${k}.t`)}</h3><p>${d}</p></article>`;
   box.className = 'sp';
   box.innerHTML = `
     <header class="sp-head">
@@ -237,6 +274,18 @@ function render(cfg) {
       <p class="muted">${S('sp.lead')}</p>
     </header>
     <div class="sp-cards">${CARDS.map(card).join('')}</div>
+
+    <section class="sp-guide" id="privacy">
+      <h2>${S('sp.pv.t')}</h2>
+      <p class="muted">${S(codeLen === 8 ? 'sp.pv.lead8' : 'sp.pv.leadLink')}</p>
+      <div class="sp-ways">
+        ${pv('enc', H('sp.pv.enc.d'))}
+        ${pv('key', H('sp.pv.key.d'))}
+        ${pv('code', H('sp.pv.code.d') + ' ' + (codeLen === 8 ? S('sp.pv.code8') : S('sp.pv.codeShort', { n: codeLen })))}
+        ${pv('once', H('sp.pv.once.d'))}
+        ${pv('not', H('sp.pv.not.d') + '</p><p class="sp-tip">' + S('sp.pv.lost'))}
+      </div>
+    </section>
 
     <section class="sp-guide">
       <h2>${S('sp.blockedTitle')}</h2>
@@ -258,6 +307,8 @@ function render(cfg) {
     <a class="back" href="/">${S('common.backHome')}</a>`;
 
   $('#codeArea').value = decryptorBat;
+  // 从「了解原理」链接进来时滚到隐私说明 (内容是异步渲染的, 浏览器自己不会跳)
+  if (location.hash === '#privacy') document.getElementById('privacy')?.scrollIntoView();
   const btn = $('#copyCodeBtn'), label = btn.querySelector('span');
   btn.onclick = async () => {
     const ok = await copy(decryptorBat);

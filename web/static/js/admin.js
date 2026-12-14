@@ -14,6 +14,7 @@ I18N.add({
     'admin.deleteSelected': 'Delete selected', 'admin.confirmSelected': 'Delete the {n} selected files? This cannot be undone.',
     'admin.fileUploaded': 'Uploaded {d}', 'admin.fileExpires': 'expires {d}', 'admin.fileDownloads': '{n} downloads', 'admin.fileCode': 'code {c}',
     'admin.tagExpired': 'Expired', 'admin.tagGithub': 'GitHub', 'admin.tagOnce': 'One-time',
+    'admin.tagE2E': 'End-to-end encrypted', 'admin.e2eName': 'Encrypted share (name hidden)',
     'admin.sortBy': 'Sort by', 'admin.sortDate': 'Date', 'admin.sortSize': 'Size', 'admin.sortType': 'Type', 'admin.sortName': 'Name',
     'admin.sortAsc': 'Ascending (click for descending)', 'admin.sortDesc': 'Descending (click for ascending)',
     'admin.lock': 'Lock', 'admin.unlock': 'Unlock', 'admin.tagLocked': '🔒 Locked',
@@ -79,6 +80,14 @@ I18N.add({
     'admin.evictPool': 'Files that can be deleted automatically: {n} ({size}).',
     'admin.evictMax': 'With this on, the largest file the server can take is about {cap}.',
     'admin.evictOn': 'Turned on.', 'admin.evictOff': 'Turned off.',
+    'admin.codeTitle': 'Share code length',
+    'admin.codeDesc': 'Codes are made of letters and digits. Applies to new shares; codes already given out keep working until their shares expire.',
+    'admin.codeChars': '{n} characters',
+    'admin.code4': 'About 1 million possible codes. Wrong guesses on this site are rate-limited, but a 4-character code can be worked out in about a minute by anyone holding the server’s data, so it doesn’t keep files private from the server.',
+    'admin.code6': 'About 1 billion possible codes. Working one out from the server’s data takes roughly 15 hours on 1,000 processor cores. Better, but still not enough to keep files private from the server.',
+    'admin.code8': 'About 1 trillion possible codes (recommended). Working one out from the server’s data takes roughly 2 years on 1,000 processor cores, so the code is as private as the link.',
+    'admin.codeSaved': 'Saved. New shares get {n}-character codes.',
+    'admin.codeBoxes': 'The Retrieve box on the home page shows {n} boxes (the longest code still in use).',
     'admin.limitEvictNote': 'Anything beyond free disk space will be freed by deleting the oldest files during upload (up to about {cap} in total).',
   },
   zh: {
@@ -96,6 +105,7 @@ I18N.add({
     'admin.deleteSelected': '删除所选', 'admin.confirmSelected': '删除所选的 {n} 个文件？此操作不可恢复。',
     'admin.fileUploaded': '上传于 {d}', 'admin.fileExpires': '到期 {d}', 'admin.fileDownloads': '下载 {n} 次', 'admin.fileCode': '提取码 {c}',
     'admin.tagExpired': '已过期', 'admin.tagGithub': 'GitHub', 'admin.tagOnce': '一次性',
+    'admin.tagE2E': '端到端加密', 'admin.e2eName': '加密分享（名称不可见）',
     'admin.sortBy': '排序', 'admin.sortDate': '日期', 'admin.sortSize': '大小', 'admin.sortType': '类型', 'admin.sortName': '名称',
     'admin.sortAsc': '正序（点击切换为倒序）', 'admin.sortDesc': '倒序（点击切换为正序）',
     'admin.lock': '锁定', 'admin.unlock': '解锁', 'admin.tagLocked': '🔒 已锁定',
@@ -161,6 +171,14 @@ I18N.add({
     'admin.evictPool': '目前可被自动删除的文件：{n} 个，共 {size}。',
     'admin.evictMax': '开启后，服务器最多能接收约 {cap} 的单个文件。',
     'admin.evictOn': '已开启。', 'admin.evictOff': '已关闭。',
+    'admin.codeTitle': '提取码位数',
+    'admin.codeDesc': '提取码由字母和数字组成。只影响新分享；已发出的提取码在分享到期前照常可用。',
+    'admin.codeChars': '{n} 位',
+    'admin.code4': '约 100 万种组合。本站对输错有频率限制，但拿到服务器数据的人大约一分钟就能算出 4 位提取码，所以它不能让文件对服务器保密。',
+    'admin.code6': '约 10 亿种组合。从服务器数据算出一个提取码，用 1000 个处理器核心约需 15 小时。更好，但仍不足以让文件对服务器保密。',
+    'admin.code8': '约 1 万亿种组合（推荐）。从服务器数据算出一个提取码，用 1000 个处理器核心约需 2 年，提取码和链接一样私密。',
+    'admin.codeSaved': '已保存，新分享使用 {n} 位提取码。',
+    'admin.codeBoxes': '首页取件框显示 {n} 格（仍在使用的最长提取码）。',
     'admin.limitEvictNote': '超出磁盘剩余空间的部分，会在上传时自动删除最旧的文件来腾出（总共最多约 {cap}）。',
   },
 });
@@ -367,8 +385,8 @@ const extOf = n => { const i = n.lastIndexOf('.'); return i > 0 ? n.slice(i + 1)
 const SORTERS = {
   date: (a, b) => (a.created_at || '').localeCompare(b.created_at || ''),
   size: (a, b) => (a.size || 0) - (b.size || 0),
-  type: (a, b) => nameCompare(extOf(a.filename), extOf(b.filename)) || nameCompare(a.filename, b.filename),
-  name: (a, b) => nameCompare(a.filename, b.filename),
+  type: (a, b) => nameCompare(extOf(a.filename || ''), extOf(b.filename || '')) || nameCompare(a.filename || '', b.filename || ''),
+  name: (a, b) => nameCompare(a.filename || '', b.filename || ''),
 };
 function sortedItems() {
   const cmp = SORTERS[sortState.key] || SORTERS.date;
@@ -406,10 +424,10 @@ function renderFiles(items) {
   }
   box.innerHTML = items.map(x => `
     <div class="file-row">
-      <input type="checkbox" data-id="${x.id}" ${selected.has(String(x.id)) ? 'checked' : ''} aria-label="${esc(x.filename)}">
+      <input type="checkbox" data-id="${x.id}" ${selected.has(String(x.id)) ? 'checked' : ''} aria-label="${esc(x.filename || t('admin.e2eName'))}">
       <div class="file-main">
         <div class="file-top">
-          <span><a class="file-name" href="/share/${encodeURIComponent(x.token)}" target="_blank" rel="noopener">${esc(x.filename)}</a>${x.locked ? `<span class="tag lock">${S('admin.tagLocked')}</span>` : ''}${x.expired ? `<span class="tag warn">${S('admin.tagExpired')}</span>` : ''}${x.github ? `<span class="tag">${S('admin.tagGithub')}</span>` : ''}${x.one_time && !x.locked ? `<span class="tag warn">${S('admin.tagOnce')}</span>` : ''}</span>
+          <span><a class="file-name" href="/share/${encodeURIComponent(x.token)}" target="_blank" rel="noopener">${x.e2e ? S('admin.e2eName') : esc(x.filename)}</a>${x.e2e ? `<span class="tag">${S('admin.tagE2E')}</span>` : ''}${x.locked ? `<span class="tag lock">${S('admin.tagLocked')}</span>` : ''}${x.expired ? `<span class="tag warn">${S('admin.tagExpired')}</span>` : ''}${x.github ? `<span class="tag">${S('admin.tagGithub')}</span>` : ''}${x.one_time && !x.locked ? `<span class="tag warn">${S('admin.tagOnce')}</span>` : ''}</span>
           <span class="file-size">${fmtSize(x.size)}</span>
         </div>
         <div class="meta">${S('admin.fileUploaded', { d: { date: x.created_at } })} · ${x.locked ? S('admin.fileLockedExpiry', { d: { date: x.expires_at || '' } }) : S('admin.fileExpires', { d: { date: x.expires_at || '' } })} · ${S('admin.fileDownloads', { n: x.download_count })} · ${S('admin.fileCode', { c: x.code || '-' })}</div>
@@ -917,6 +935,7 @@ function renderSettings() {
   }
   renderLimitInfo();
   renderEvict();
+  renderCodeLen();
 }
 async function loadSettings() {
   try {
@@ -968,6 +987,30 @@ $('#limitSave').onclick = async () => {
   } catch (e) {
     setKey($('#limitMsg'), 'admin.lockFailed', { msg: e.message });
   }
+  btn.disabled = false;
+};
+
+// ---- 提取码位数 (4 / 6 / 8) ----
+function renderCodeLen() {
+  const n = adminSettings && adminSettings.code_length; if (!n) return;
+  document.querySelectorAll('#codeLenOptions input').forEach(r => { r.checked = Number(r.value) === n; });
+  renderCodeInfo();
+}
+function renderCodeInfo() {
+  const v = Number(document.querySelector('#codeLenOptions input:checked')?.value || 8);
+  $('#codeLenInfo').innerHTML = S('admin.code' + v) + (adminSettings && adminSettings.code_input_len > v ? '<br>' + S('admin.codeBoxes', { n: adminSettings.code_input_len }) : '');
+}
+$('#codeLenOptions').addEventListener('change', () => { setKey($('#codeLenMsg'), null); renderCodeInfo(); });
+document.addEventListener('langchange', () => { if (adminSettings) renderCodeInfo(); });
+$('#codeLenSave').onclick = async () => {
+  const n = Number(document.querySelector('#codeLenOptions input:checked')?.value);
+  if (adminSettings && n === adminSettings.code_length) { setKey($('#codeLenMsg'), 'admin.limitUnchanged'); return; }
+  const btn = $('#codeLenSave'); btn.disabled = true;
+  try {
+    adminSettings = await api('/api/admin/settings', { code_length: n }, 'PUT');
+    renderCodeLen(); setKey($('#codeLenMsg'), 'admin.codeSaved', { n });
+    loadApiLimits(); loadLlmDoc().catch(() => {});
+  } catch (e) { setKey($('#codeLenMsg'), 'admin.lockFailed', { msg: e.message }); }
   btn.disabled = false;
 };
 

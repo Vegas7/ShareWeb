@@ -7,7 +7,7 @@
   <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
   <link rel="icon" href="/static/favicon-32.png" sizes="32x32" type="image/png">
   <link rel="apple-touch-icon" href="/static/apple-touch-icon.png">
-  <link rel="stylesheet" href="/static/css/app.css?v=20261213-17">
+  <link rel="stylesheet" href="/static/css/app.css?v=20261215-1">
   <script src="/static/js/prefs.js?v=20261213-2"></script>
 </head>
 <body class="home">
@@ -53,12 +53,7 @@
         </div>
         <div class="mode-panel" id="panelDownload" role="tabpanel" aria-labelledby="tabDownload">
           <h2 class="redeem-title" data-i18n="index.redeemTitle">Retrieve a share</h2>
-          <div class="code-inputs" id="codeInputs">
-            <input maxlength="1" inputmode="numeric" autocomplete="one-time-code" aria-label="1">
-            <input maxlength="1" inputmode="numeric" aria-label="2">
-            <input maxlength="1" inputmode="numeric" aria-label="3">
-            <input maxlength="1" inputmode="numeric" aria-label="4">
-          </div>
+          <div class="code-inputs" id="codeInputs"></div>
           <button id="redeemBtn" class="primary accent narrow-btn" data-i18n="index.redeemBtn">Retrieve</button>
           <div id="redeemMsg" class="error"></div>
           <p class="meta redeem-hint" data-i18n-html="index.redeemHint">Enter code <b>0000</b> for instructions</p>
@@ -85,7 +80,8 @@
 
     <p class="center faint" style="font-size:12px" data-i18n="index.footer" data-i18n-args='{"days":30,"size":"1 GB"}'>Files are deleted automatically after 30 days · Max file size 1 GB</p>
   </main>
-  <script src="/static/js/sha256.js?v=20261017-4"></script>
-  <script src="/static/js/app.js?v=20261213-12"></script>
+  <script src="/static/js/sha256.js?v=20261215-1"></script>
+  <script src="/static/js/e2e.js?v=20261215-1"></script>
+  <script src="/static/js/app.js?v=20261215-1"></script>
 </body>
 </html>

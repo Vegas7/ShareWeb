@@ -9,7 +9,7 @@ from starlette.concurrency import run_in_threadpool
 
 from .config import settings
 
-from .services import (create_share_file, evict_for_space, mirror_to_github, is_one_time, claim_one_time, get_claimed_share,
+from .services import (purge_one_time, create_share_file, evict_for_space, mirror_to_github, is_one_time, claim_one_time, get_claimed_share,
                        finish_claim, get_share_by_token, ONCE_RETRY, _hash_secret)
 from . import app_settings, github_mirror
 
@@ -19,9 +19,9 @@ def share_url(token: str) -> str:
 
 
 def share_payload(row) -> dict:
-    return {"token": row["token"], "code": row["code"], "filename": row["original_name"], "size": row["size"],
+    return {"token": row["token"], "code": row["code"] or None, "filename": row["original_name"], "size": row["size"],
             "sha256": row["sha256"], "expires_at": None if row["locked"] else row["expires_at"],
-            "url": share_url(row["token"])}
+            "url": share_url(row["token"]), "e2e": bool(row["e2e"])}
 
 
 async def ensure_space(need: int, ip: str):
@@ -36,21 +36,26 @@ def disk_full_handler(ip: str):
 
 
 def create_file_share(request, background, filename, content_type, size, sha, stored_name, rel_path, ip,
-                      api_key_id=None, one_time=False) -> dict:
-    # 浏览器对 .mov 等常报空/通用 MIME，按扩展名补正，保证前端能识别为视频。
-    mime = content_type or ""
-    if not mime or mime == "application/octet-stream":
-        guessed, _ = mimetypes.guess_type(filename or "")
-        mime = guessed or "application/octet-stream"
-    filename = filename or "download.bin"
-    share_id, token, code, expires_at = create_share_file(
-        filename, mime, size, sha, stored_name, rel_path, ip, request.headers.get("user-agent", "-"), api_key_id, one_time)
+                      api_key_id=None, one_time=False, e2e=None) -> dict:
+    """e2e: 端到端加密上传的 {"meta", "lookup", "wrap"}; 这时文件是密文, 文件名和类型服务器不知道。"""
+    if e2e:
+        filename, mime = None, "application/octet-stream"
+    else:
+        # 浏览器对 .mov 等常报空/通用 MIME，按扩展名补正，保证前端能识别为视频。
+        mime = content_type or ""
+        if not mime or mime == "application/octet-stream":
+            guessed, _ = mimetypes.guess_type(filename or "")
+            mime = guessed or "application/octet-stream"
+        filename = filename or "download.bin"
+    share_id, token, code, expires_at, has_code = create_share_file(
+        filename, mime, size, sha, stored_name, rel_path, ip, request.headers.get("user-agent", "-"), api_key_id, one_time, e2e)
     # 一次性分享不镜像到 GitHub (GitHub 直链可以反复下载, 做不到「下载一次就删」)
     if github_mirror.enabled() and github_mirror.fits(size) and not one_time:
         # 后台镜像到 GitHub 私仓，不阻塞上传响应。
         background.add_task(mirror_to_github, share_id)
-    return {"ok": True, "id": share_id, "token": token, "code": code, "filename": filename, "size": size, "sha256": sha,
-            "expires_at": expires_at, "url": share_url(token), "one_time": bool(one_time)}
+    # code_ok: 端到端加密分享的提取码是否可用 (上传期间被别人占用时为 False, 只能用链接)
+    return {"ok": True, "id": share_id, "token": token, "code": code or None, "filename": filename, "size": size, "sha256": sha,
+            "expires_at": expires_at, "url": share_url(token), "one_time": bool(one_time), "e2e": bool(e2e), "code_ok": has_code}
 
 
 # ---- 一次性分享 ----
@@ -189,6 +194,15 @@ def read_text_once(row, owner_hash=None) -> tuple[str, str | None]:
         claim_hash, secret = claim(row, owner_hash)
         finish_claim(row["id"], claim_hash, "complete")
     return text, secret
+
+
+def confirm_once(row, owner_hash) -> bool:
+    """端到端加密的一次性分享: 收件人浏览器已拿到并校验了完整文件 (或文字), 立即删除, 不再等重试期。
+    只有认领者 (cookie) 能确认。返回是否删除。"""
+    if not is_one_time(row) or not owner_hash or row["claim_hash"] != owner_hash:
+        return False
+    purge_one_time(row["id"])
+    return True
 
 
 def resolve_share_path(row) -> Path:

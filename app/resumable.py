@@ -95,6 +95,13 @@ def stage_empty(upload_id: str):
     _complete(upload_id, staged=True)
 
 
+def set_e2e(upload_id: str, meta: str, lookup: str | None, wrap: str | None, code_len: int | None = None):
+    """端到端加密上传: 记下加密后的文件信息和提取码查找号, 收齐后建分享时用。"""
+    with connect() as conn:
+        conn.execute("UPDATE uploads SET e2e=1, e2e_meta=?, code_lookup=?, code_wrap=?, code_len=? WHERE id=?",
+                     (meta, lookup, wrap, code_len, upload_id))
+
+
 def open_session(sha256: str, size: int, filename: str, content_type: str | None, ip: str,
                  upload_id: str | None = None, api_key_id: int | None = None,
                  batch_id: str | None = None, seq: int | None = None) -> tuple[str, int]:

@@ -149,6 +149,15 @@ _ADDED_COLUMNS = {
         "claim_hash": "TEXT",
         "claim_done": "INTEGER NOT NULL DEFAULT 0",
         "claim_orig_expires": "TEXT",
+        # 端到端加密 (见 web/static/js/e2e.js): e2e=1 时文件/文字是浏览器加密好的密文, 服务器没有密钥;
+        # e2e_meta 是加密后的文件名等信息。这类分享的 code 为空 (服务器不知道提取码)。
+        "e2e": "INTEGER NOT NULL DEFAULT 0",
+        "e2e_meta": "TEXT",
+        # 提取码的 Argon2id 查找号 (hex, 见 codes.py), 所有分享都用它按提取码查找; code_wrap 是用提取码包装的内容密钥
+        "code_lookup": "TEXT",
+        "code_wrap": "TEXT",
+        # 提取码位数 (不算秘密: 位数设置本身是公开的); 取件框按仍有效的最长提取码显示格子数
+        "code_len": "INTEGER",
     },
     "uploads": {
         "api_key_id": "INTEGER",
@@ -157,6 +166,12 @@ _ADDED_COLUMNS = {
         "completed": "INTEGER NOT NULL DEFAULT 0",
         "stored_name": "TEXT",
         "rel_path": "TEXT",
+        # 端到端加密的上传: 收齐后建分享时用 (见 shares 的同名列)
+        "e2e": "INTEGER NOT NULL DEFAULT 0",
+        "e2e_meta": "TEXT",
+        "code_lookup": "TEXT",
+        "code_wrap": "TEXT",
+        "code_len": "INTEGER",
     },
 }
 
@@ -173,3 +188,4 @@ def init_db():
         conn.execute("CREATE INDEX IF NOT EXISTS idx_shares_api_key ON shares(api_key_id)")
         # 多文件上传: 按批次顺序取暂存文件 (列是后加的, 索引必须放在 ALTER 之后建)
         conn.execute("CREATE INDEX IF NOT EXISTS idx_uploads_batch ON uploads(batch_id, seq)")
+        conn.execute("CREATE INDEX IF NOT EXISTS idx_shares_code_lookup ON shares(code_lookup)")

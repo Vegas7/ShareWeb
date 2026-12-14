@@ -160,6 +160,62 @@ I18N.add({
   },
 });
 const ONCE_ICON = '<svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></svg>';
+// 端到端加密分享
+I18N.add({
+  en: {
+    'share.e2eBadge': 'End-to-end encrypted',
+    'share.e2eHow': 'How it works',
+    'share.e2eNote': 'Decrypted in this browser. Only people with this link or its code can open it, not even the site’s owner.',
+    'share.e2eNoteLink': 'Decrypted in this browser. Only people with this link can open it, not even the site’s owner.',
+    'share.e2eNoteShort': 'Decrypted in this browser. Only people with this link or its code can open it. The server keeps it encrypted, but a {n}-character code isn’t strong enough to keep the server itself out.',
+    'share.noKeyTitle': 'This link is missing its key',
+    'share.noKeyDesc': 'This share is end-to-end encrypted, and its key is the part of the link after “#”. Ask the sender for the complete link, or enter the share code on the home page.',
+    'share.badKeyTitle': 'This link’s key doesn’t fit',
+    'share.badKeyDesc': 'The key in this link (the part after “#”) can’t decrypt this share. The link may have been cut off or changed. Ask the sender for the complete link, or enter the share code on the home page.',
+    'e2e.decrypting': 'Decrypting in this browser {p}%',
+    'e2e.downloading': 'Decrypting into your downloads…',
+    'e2e.saved': 'Downloaded and verified ✓',
+    'e2e.failed': 'Download failed: {msg}',
+    'e2e.checksum': 'the file didn’t match its checksum',
+    'e2e.gone': 'this share is no longer available',
+    'e2e.tooBig': 'This file is too large to decrypt in this browser. Open the link in Chrome, Edge or Firefox on a computer.',
+    'e2e.saveAgain': 'Save again',
+    'e2e.noPlayer': 'Online playback isn’t available in this browser for encrypted files of this size. Download the file to play it.',
+    'once.destroyed': 'Saved and verified. This one-time share has now been deleted from the server.',
+    'once.destroyedMem': 'Decrypted and verified, and the share has been deleted from the server. If the file didn’t save, use “Save again”. Keep this page open until it’s saved.',
+    'once.textE2E': 'One-time share: this text has been deleted from the server. Copy it before you leave this page.',
+    'gh.e2eDirect': 'Downloading from GitHub and decrypting in this browser…',
+    'gh.e2eRelease': 'GitHub serves this file still encrypted. Download it with “Open download”, then choose the downloaded file here to decrypt it.',
+    'gh.e2eChoose': 'Decrypt the downloaded file',
+  },
+  zh: {
+    'share.e2eBadge': '端到端加密',
+    'share.e2eHow': '了解原理',
+    'share.e2eNote': '在这个浏览器里解密。只有持有这个链接或提取码的人能打开，网站的所有者也不能。',
+    'share.e2eNoteLink': '在这个浏览器里解密。只有持有这个链接的人能打开，网站的所有者也不能。',
+    'share.e2eNoteShort': '在这个浏览器里解密。只有持有这个链接或提取码的人能打开。服务器上存的是密文，但 {n} 位提取码不足以防住服务器本身。',
+    'share.noKeyTitle': '链接缺少密钥',
+    'share.noKeyDesc': '这个分享是端到端加密的，密钥是链接里“#”后面的部分。请向发送者要完整的链接，或在首页输入提取码。',
+    'share.badKeyTitle': '链接里的密钥对不上',
+    'share.badKeyDesc': '链接里“#”后面的密钥无法解密这个分享，链接可能被截断或改动了。请向发送者要完整的链接，或在首页输入提取码。',
+    'e2e.decrypting': '正在浏览器里解密 {p}%',
+    'e2e.downloading': '正在解密并下载…',
+    'e2e.saved': '已下载并校验 ✓',
+    'e2e.failed': '下载失败：{msg}',
+    'e2e.checksum': '文件与校验码不符',
+    'e2e.gone': '这个分享已不存在',
+    'e2e.tooBig': '文件太大，无法在这个浏览器里解密。请在电脑上用 Chrome、Edge 或 Firefox 打开链接。',
+    'e2e.saveAgain': '重新保存',
+    'e2e.noPlayer': '这个浏览器无法在线播放这么大的加密文件，请下载后播放。',
+    'once.destroyed': '已保存并校验。这个一次性分享已从服务器删除。',
+    'once.destroyedMem': '已解密并校验，分享已从服务器删除。如果文件没有保存成功，请点“重新保存”。保存好之前不要关闭这个页面。',
+    'once.textE2E': '一次性分享：这段文字已从服务器删除，离开本页前请先复制。',
+    'gh.e2eDirect': '正在从 GitHub 下载并在浏览器里解密…',
+    'gh.e2eRelease': 'GitHub 上的文件仍是加密的。请先点“打开下载”下载它，再在这里选择下载好的文件进行解密。',
+    'gh.e2eChoose': '解密下载好的文件',
+  },
+});
+const LOCK_ICON = '<svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>';
 const onceNote = (key, args) => `<p class="once-note" id="onceNote">${ONCE_ICON}<span>${S(key, args)}</span></p>`;
 const t = I18N.t, S = I18N.span, H = I18N.htmlSpan, setKey = I18N.setKey;
 
@@ -191,7 +247,7 @@ function shaBlock(sha) {
 function codeBlock(d) {
   if (!d.code) return '';
   const digits = String(d.code).split('').map(c => `<span class="cbox">${esc(c)}</span>`).join('');
-  return `<div class="copy-block share-code"><div class="copy-head"><span class="copy-label">${S('share.code')}</span><span class="copy-hint" data-i18n="share.clickToCopy">${esc(t('share.clickToCopy'))}</span></div><button type="button" class="copy-code-group" id="copyCodeBtn" aria-label="${esc(d.code)}">${digits}</button></div>`;
+  return `<div class="copy-block share-code"><div class="copy-head"><span class="copy-label">${S('share.code')}</span><span class="copy-hint" data-i18n="share.clickToCopy">${esc(t('share.clickToCopy'))}</span></div><button type="button" class="copy-code-group" id="copyCodeBtn" data-len="${String(d.code).length}" aria-label="${esc(d.code)}">${digits}</button></div>`;
 }
 // 点击复制: 元素变绿、标题行提示变成「已复制 ✓」, 2 秒后恢复 (提取码与 SHA-256 共用)
 function bindCopy(el, value) {
@@ -230,16 +286,18 @@ setKey(box, 'common.loading');
 
 fetch('/api/share/' + encodeURIComponent(token))
   .then(async r => { if (!r.ok) throw new Error('not_found'); return r.json(); })
-  .then(d => {
+  .then(async d => {
+    if (d.e2e && !await openE2E(d)) return;
     // 文本分享没有文件名时, 历史记录里存当前语言的 "文本内容"。
     const filename = d.filename || (d.type === 'text' ? t('share.textName') : 'download.bin');
     const isImage = d.type === 'file' && (d.mime_type || '').toLowerCase().startsWith('image/');
-    addHistory({ token: d.token, name: filename, filename, type: d.type || 'file', size: d.size || 0, role: 'receiver', code: d.code, url: d.url });
+    // 端到端加密分享的链接要带着 # 后面的密钥, 历史记录里存完整的地址
+    addHistory({ token: d.token, name: filename, filename, type: d.type || 'file', size: d.size || 0, role: 'receiver', code: d.code, url: d.e2e ? location.href : d.url });
     setKey(box, null);
     // 有效期作为 {date} 变量, 切换语言时按新语言重新格式化; 没有则显示 "永久有效"。
     const exp = { date: d.expires_at || '' };
     if (d.type === 'text') { renderText(d, exp); return; }
-    if (isImage && !d.one_time) { renderImage(d, filename, exp); return; }
+    if (isImage && !d.one_time && !(d.e2e && d.size > E2EDL.IMAGE_CAP)) { renderImage(d, filename, exp); return; }
     renderFile(d, filename, exp);
   })
   .catch(() => renderExpired());
@@ -261,7 +319,8 @@ function githubBlock(d) {
         <div id="ghLinkWrap" class="hidden" style="margin-top:8px">
           <div id="ghRenamed" class="note hidden" style="margin:0 0 8px"></div>
           <div class="history-url"><input class="input" id="ghLink" readonly><a class="primary" id="ghOpen" target="_blank" rel="noopener" data-i18n="gh.open">${esc(t('gh.open'))}</a></div>
-          <div class="meta" style="margin-top:6px">${S('gh.note')}</div>
+          <div class="meta" id="ghNote" style="margin-top:6px">${S('gh.note')}</div>
+          <label class="primary wide button hidden" id="ghDecrypt" style="margin-top:8px">${LOCK_ICON}<span data-i18n="gh.e2eChoose">${esc(t('gh.e2eChoose'))}</span><input type="file" id="ghFile" hidden></label>
         </div>
       </div>`;
 }
@@ -281,6 +340,13 @@ function bindGithub(d, filename, once) {
       const j = await r.json();
       if (!r.ok || !j.url) throw new Error(j.detail || t('gh.unavailable'));
       if (once && j.retry_minutes) once.retry(j.retry_minutes);
+      if (d.e2e && j.direct) {
+        // 端到端加密, 文件在 GitHub 仓库里: 网页可以直接取回密文并解密
+        clearTimeout(slow); setKey(ghLabel, 'gh.btn'); ghBtn.disabled = false;
+        setKey(msg, 'gh.e2eDirect');
+        e2eSave(d, { url: j.url, cross: true }, null);
+        return;
+      }
       const wrap = document.querySelector('#ghLinkWrap');
       document.querySelector('#ghLink').value = j.url;
       const open = document.querySelector('#ghOpen');
@@ -293,6 +359,16 @@ function bindGithub(d, filename, once) {
         renamed.classList.add('hidden');
       }
       wrap.classList.remove('hidden');
+      if (d.e2e) {
+        // GitHub 发布页的文件网页取不到 (没有跨域许可): 用户下载密文后, 选择它在这里解密
+        renamed.classList.add('hidden');
+        setKey(document.querySelector('#ghNote'), 'gh.e2eRelease');
+        const pick = document.querySelector('#ghDecrypt'); pick.classList.remove('hidden');
+        document.querySelector('#ghFile').onchange = ev => {
+          const f = ev.target.files[0]; ev.target.value = '';
+          if (f) e2eSave(d, { file: f }, once && once.ctl ? once.ctl(true) : null);
+        };
+      }
       window.open(j.url, '_blank', 'noopener');
       clearTimeout(slow);
       setKey(ghLabel, 'gh.done'); ghBtn.disabled = false;
@@ -302,6 +378,104 @@ function bindGithub(d, filename, once) {
       ghBtn.disabled = false; setKey(ghLabel, 'gh.btn');
     }
   };
+}
+
+// ---------------------------------------------------------------- 端到端加密 (见 e2e.js / e2e-dl.js)
+// 用链接 # 后面的密钥解开文件信息 (文件名、类型、大小、SHA-256) 和文字内容; 没有密钥或密钥不对时显示说明页
+async function openE2E(d) {
+  // 改了地址栏里 # 后面的部分 (比如补全了被截断的链接) 浏览器不会重新加载, 这里重新打开
+  addEventListener('hashchange', () => location.reload());
+  const frag = E2E.parseFragment(location.hash);
+  if (!frag.ck) { renderNoKey('noKey'); return false; }
+  try {
+    const k = await E2E.keys(frag.ck), m = await E2E.openMeta(k, d.e2e_meta);
+    Object.assign(d, { ck: frag.ck, code: frag.code, filename: m.name || null, mime_type: m.type || '', size: m.size, sha256: m.sha256 || '' });
+    if (d.type === 'text') {
+      const plain = await E2E.openBytes(k, E2E.unb64(d.text || ''), m.size);
+      if (m.sha256 && new SHA256().update(plain).digest() !== m.sha256) throw new E2E.E2EError('checksum');
+      d.text = new TextDecoder().decode(plain);
+      // 一次性文字: 已经解密并核对无误, 立即从服务器删除
+      if (d.one_time) d.destroyed = await confirmOnce();
+    }
+  } catch (e) { renderNoKey('badKey'); return false; }
+  return true;
+}
+function renderNoKey(kind) {
+  box.className = 'center';
+  box.innerHTML = `
+    <div style="padding:20px 0;">
+      <div class="drop-icon">🔒</div>
+      <h2 class="danger" style="margin-top:10px">${S('share.' + kind + 'Title')}</h2>
+      <p class="muted">${S('share.' + kind + 'Desc')}</p>
+      <a class="primary accent button" style="margin-top:12px;" href="/">${S('common.home')}</a>
+    </div>`;
+}
+// 「端到端加密」标记和说明: 提取码太短 (4 / 6 位) 时如实说明它挡不住服务器
+function e2eNote(d) {
+  if (!d.e2e) return '';
+  const n = d.code_len || (d.code ? d.code.length : 0);
+  const text = !d.has_code ? S('share.e2eNoteLink') : n && n < 8 ? S('share.e2eNoteShort', { n }) : S('share.e2eNote');
+  return `<p class="e2e-note"><span class="e2e-badge">${LOCK_ICON}${S('share.e2eBadge')}</span><span>${text} <a href="/special#privacy">${S('share.e2eHow')}</a></span></p>`;
+}
+async function confirmOnce() {
+  try { return (await fetch(`/api/share/${encodeURIComponent(token)}/confirm`, { method: 'POST' })).ok; } catch (e) { return false; }
+}
+const e2eInfo = d => ({ ck: d.ck, size: d.size, sha: d.sha256, name: d.filename || 'download.bin', type: d.mime_type || '' });
+const progressHtml = `<div id="dlProgress" class="hidden" style="margin-top:10px"><div class="progress"><span id="dlBar"></span></div><div class="meta" id="dlMsg" style="margin-top:6px"></div></div>`;
+function dlStatus(key, args, frac) {
+  const wrap = document.querySelector('#dlProgress'); if (!wrap) return;
+  wrap.classList.remove('hidden');
+  setKey(document.querySelector('#dlMsg'), key, args);
+  if (frac != null) document.querySelector('#dlBar').style.width = Math.round(frac * 100) + '%';
+}
+let saveAgainBlob = null;
+function showSaveAgain(name) {
+  if (document.querySelector('#saveAgainBtn')) return;
+  const b = document.createElement('button');
+  b.className = 'primary wide'; b.id = 'saveAgainBtn'; b.style.marginTop = '8px';
+  b.dataset.i18n = 'e2e.saveAgain'; b.textContent = t('e2e.saveAgain');
+  b.onclick = () => E2EDL.saveBlob(saveAgainBlob, name);
+  document.querySelector('#dlProgress').after(b);
+}
+const errMsg = e => e && e.code === 'checksum' ? t('e2e.checksum') : e && e.code === 'gone' ? t('e2e.gone') : (e && e.message) || String(e);
+// 保存端到端加密的文件。要在点击事件里直接调用 (Chrome 的「另存为」对话框必须在用户点击的当下打开)。
+// src: { url } 服务器 / GitHub 上的密文, 或 { file } 用户选的本地密文文件
+// once: 一次性分享 —— { claimed: 已认领 (通过 GitHub 拿过链接), claim(): 认领, setNote(key, args) } ;
+//   能确认文件完整保存时 (「另存为」写完, 或已在内存里解密并核对) 立即通知服务器删除
+async function e2eSave(d, src, once) {
+  const info = e2eInfo(d), total = E2E.layout(d.size).total;
+  const onBytes = n => dlStatus('e2e.decrypting', { p: Math.floor(total ? n / total * 100 : 100) }, total ? n / total : 1);
+  const claim = async () => !once || once.claimed || await once.claim();
+  const fail = e => { dlStatus('e2e.failed', { msg: errMsg(e) }); };
+  try {
+    if (E2EDL.canFSA && (once || (!await E2EDL.sw() && d.size > E2EDL.MEM_CAP))) {
+      let handle = null;
+      try { handle = await E2EDL.pickFile(info.name); } catch (e) { handle = undefined; }   // 没有点击激活等: 改用别的方式
+      if (handle === null) return;   // 用户取消
+      if (handle) {
+        if (!await claim()) return;
+        await E2EDL.writeTo(handle, src, info, onBytes);
+        if (once) { await confirmOnce(); dlStatus('once.destroyed', null, 1); once.done && once.done(); }
+        else dlStatus('e2e.saved', null, 1);
+        return;
+      }
+    }
+    if (once && d.size <= E2EDL.MEM_CAP || !once && !await E2EDL.sw()) {
+      if (d.size > E2EDL.MEM_CAP) { dlStatus('e2e.tooBig'); return; }
+      if (!await claim()) return;
+      saveAgainBlob = await E2EDL.toBlob(src, info, onBytes);
+      if (once) { await confirmOnce(); dlStatus('once.destroyedMem', null, 1); showSaveAgain(info.name); once.done && once.done(); }
+      else dlStatus('e2e.saved', null, 1);
+      E2EDL.saveBlob(saveAgainBlob, info.name);
+      return;
+    }
+    // service worker 边下边解密 (大的一次性分享也走这里: 服务器看到传输完成后, 这个浏览器还能在重试期内重新下载)
+    if (!await claim()) return;
+    dlStatus('e2e.downloading', null, 0);
+    const job = await E2EDL.viaSW(src, info);
+    if (job === null) { fail(new Error(t('e2e.tooBig'))); return; }
+    job.done.then(r => r.ok ? dlStatus('e2e.saved', null, 1) : fail({ code: r.error === 'checksum' ? 'checksum' : '', message: r.error }));
+  } catch (e) { fail(e); }
 }
 
 function renderExpired() {
@@ -321,8 +495,9 @@ function renderText(d, exp) {
     <div class="result-box" style="margin-top:0;">
       <h2>${S('share.textTitle')}</h2>
       <p><span class="meta">${S('share.validUntil', { d: exp })}</span></p>
+      ${e2eNote(d)}
       ${codeBlock(d)}
-      ${d.one_time ? onceNote('once.text', { d: exp }) : ''}
+      ${d.one_time ? (d.e2e ? onceNote('once.textE2E') : onceNote('once.text', { d: exp })) : ''}
       <div id="textContent" class="text-content">${esc(d.text || '')}</div>
       ${shaBlock(d.sha256)}
       <button class="primary accent wide" id="copyTextBtn" data-i18n="share.copyText">${esc(t('share.copyText'))}</button>
@@ -334,6 +509,8 @@ function renderText(d, exp) {
 function renderImage(d, filename, exp) {
   box.className = '';
   const url = `/download/${encodeURIComponent(token)}`;
+  // 端到端加密的图片: 解密进内存后用 blob 地址显示 (复制图片也用它)
+  let imgUrl = `${url}?inline=1`;
   box.innerHTML = `
     <div class="result-box" style="margin-top:0;">
       <h2 class="result-title">${S('share.imageTitle')}</h2>
@@ -341,19 +518,32 @@ function renderImage(d, filename, exp) {
         <strong style="font-size:18px;word-break:break-all;">${esc(filename)}</strong><br>
         <span class="meta">${S('share.fileMeta', { size: fmtSize(d.size), d: exp, n: d.download_count ?? 0 })}</span>
       </p>
+      ${e2eNote(d)}
       ${codeBlock(d)}
-      <img src="${url}?inline=1" alt="${esc(filename)}" style="max-width:100%;border-radius:12px;border:1px solid var(--card-border);display:block;margin:10px 0">
+      <img id="shareImg" ${d.e2e ? '' : `src="${imgUrl}"`} alt="${esc(filename)}" style="max-width:100%;border-radius:12px;border:1px solid var(--card-border);display:block;margin:10px 0">
       ${shaBlock(d.sha256)}
       <a class="primary accent wide button" id="dlBtn" href="${url}" download="${esc(filename)}" data-i18n="share.download">${esc(t('share.download'))}</a>
+      ${d.e2e ? progressHtml : ''}
       <button class="primary wide" id="copyImgBtn" data-i18n="share.copyImage">${esc(t('share.copyImage'))}</button>
       <div id="imgMsg" class="meta" style="margin-top:8px"></div>
       ${githubBlock(d)}
     </div>`;
   bindCodeAndSha(d);
   bindGithub(d, filename);
+  if (d.e2e) {
+    let blob = null;
+    const ready = E2EDL.toBlob({ url }, e2eInfo(d)).then(b => {
+      blob = b; imgUrl = URL.createObjectURL(b); document.querySelector('#shareImg').src = imgUrl; return b;
+    }).catch(e => { dlStatus('e2e.failed', { msg: errMsg(e) }); throw e; });
+    // 图片已经在内存里解密好了, 下载就直接保存它
+    document.querySelector('#dlBtn').addEventListener('click', async e => {
+      e.preventDefault();
+      try { E2EDL.saveBlob(blob || await ready, filename); } catch (_) {}
+    });
+  }
   document.querySelector('#copyImgBtn').onclick = async e => {
     const btn = e.currentTarget;
-    if (await copyImage(`${url}?inline=1`)) flash(btn, 'share.copiedImage', 'share.copyImage');
+    if (await copyImage(imgUrl)) flash(btn, 'share.copiedImage', 'share.copyImage');
     else setKey(document.querySelector('#imgMsg'), 'share.noImageClipboard');
   };
 }
@@ -414,11 +604,13 @@ function renderFile(d, filename, exp) {
         <strong style="font-size:18px;word-break:break-all;">${esc(filename)}</strong><br>
         <span class="meta">${S('share.fileMeta', { size: fmtSize(d.size), d: exp, n: d.download_count ?? 0 })}</span>
       </p>
+      ${e2eNote(d)}
       ${codeBlock(d)}
       ${playerHtml}
       ${shaBlock(d.sha256)}
       ${once ? (d.claimed ? onceNote('once.claimed', { d: exp }) : onceNote(bundle ? 'once.bundle' : 'once.file')) : ''}
       <a class="primary accent wide button" id="dlBtn" href="${downloadUrl}" download="${esc(filename)}" data-i18n="${dlKey}">${esc(t(dlKey))}</a>
+      ${d.e2e ? progressHtml : ''}
 
       <div class="enc-box">
         <div class="enc-head">
@@ -458,7 +650,15 @@ function renderFile(d, filename, exp) {
 
   const mediaEl = document.querySelector('#mediaEl');
   if (mediaEl) {
-    mediaEl.src = downloadUrl + '?inline=1';
+    if (!d.e2e) mediaEl.src = downloadUrl + '?inline=1';
+    // 端到端加密: 经 service worker 按播放进度解密; 不能用时, 不太大的文件整个解密后播放
+    else (async () => {
+      const src = await E2EDL.mediaUrl({ url: downloadUrl + '?inline=1' }, e2eInfo(d)).catch(() => null);
+      if (src) { mediaEl.src = src; return; }
+      if (d.size <= E2EDL.MEDIA_CAP) { mediaEl.src = URL.createObjectURL(await E2EDL.toBlob({ url: downloadUrl + '?inline=1' }, e2eInfo(d))); return; }
+      const fb = document.querySelector('#mediaFallback');
+      mediaEl.style.display = 'none'; fb.classList.remove('hidden'); setKey(fb, 'e2e.noPlayer');
+    })().catch(() => mediaEl.dispatchEvent(new Event('error')));
     mediaEl.addEventListener('error', () => {
       const fb = document.querySelector('#mediaFallback');
       mediaEl.style.display = 'none';
@@ -487,8 +687,22 @@ function renderFile(d, filename, exp) {
     } catch (e) {}   // 网络抖动: 照常下载, 下载请求本身也会认领
     return true;
   };
-  bindGithub(d, filename, once ? { taken, retry: m => setNote('once.retryGh', { m }) } : null);
-  if (once) document.querySelector('#dlBtn').addEventListener('click', async e => {
+  // 一次性的端到端加密分享: 能确认文件已完整保存时立即销毁, 页面上的按钮随之停用
+  let destroyed = false;
+  const destroyedUi = () => {
+    destroyed = true;
+    for (const sel of ['#dlBtn', '#encTextBtn', '#ghBtn']) { const el = document.querySelector(sel); if (el) { el.classList.add('disabled'); el.setAttribute('aria-disabled', 'true'); el.disabled = true; el.removeAttribute('href'); } }
+    const n = document.querySelector('#onceNote'); if (n) n.remove();
+    addEventListener('beforeunload', e => { if (saveAgainBlob) { e.preventDefault(); e.returnValue = ''; } });
+  };
+  const onceCtl = claimed => once ? { claimed, claim: claimOnce, done: destroyedUi } : null;
+  bindGithub(d, filename, once ? { taken, retry: m => setNote('once.retryGh', { m }), ctl: onceCtl } : null);
+  if (d.e2e) document.querySelector('#dlBtn').addEventListener('click', e => {
+    e.preventDefault();
+    if (destroyed || !e.currentTarget.getAttribute('href')) return;
+    e2eSave(d, { url: downloadUrl }, onceCtl(false));
+  });
+  else if (once) document.querySelector('#dlBtn').addEventListener('click', async e => {
     e.preventDefault();
     const dl = e.currentTarget;
     if (!dl.getAttribute('href') || !(await claimOnce())) return;
@@ -507,15 +721,26 @@ function renderFile(d, filename, exp) {
     if (once && !(await claimOnce())) return;
     prog.classList.remove('hidden'); bar.style.width = '10%'; setKey(msg, 'enc.fetching');
     try {
-      const resp = await fetch(encUrl);
-      if (!resp.ok) throw new Error(t('enc.fetchFailed'));
-      const buf = await resp.arrayBuffer();
+      let buf;
+      if (d.e2e) {
+        // 端到端加密: 在这里解密后, 用一把新的随机密钥重新打包成「加密文本」的格式 (解密工具不变)
+        if (d.size > E2EDL.MEM_CAP) throw new Error(t('e2e.tooBig'));
+        const plain = new Uint8Array(await (await E2EDL.toBlob({ url: downloadUrl }, e2eInfo(d), n => { bar.style.width = (10 + 60 * n / E2E.layout(d.size).total) + '%'; })).arrayBuffer());
+        const c = await E2E.legacyContainer(plain, filename, d.sha256);
+        document.querySelector('#keyBox').value = c.key; d.enc_key = c.key;
+        buf = c.bytes.buffer;
+      } else {
+        const resp = await fetch(encUrl);
+        if (!resp.ok) throw new Error(t('enc.fetchFailed'));
+        buf = await resp.arrayBuffer();
+      }
       bar.style.width = '70%'; setKey(msg, 'enc.encoding');
       const b64 = abToB64(buf);
       bar.style.width = '100%'; setKey(msg, 'enc.done');
       document.querySelector('#keyReveal').classList.remove('hidden');
       renderEncText(wrap, b64);
       setKey(btn, 'enc.generated');
+      if (d.e2e && once && await confirmOnce()) destroyedUi();   // 加密文本已生成, 一次性分享随即销毁
     } catch (e) {
       setKey(msg, 'enc.failed', { msg: e.message });
       btn.disabled = false; setKey(btn, 'enc.textBtn');
