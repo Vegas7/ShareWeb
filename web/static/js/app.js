@@ -14,15 +14,13 @@ I18N.add({
 I18N.add({
   en:{'index.dropTitle':'Drop files here','index.pick':'Choose files',
     'index.dropHint':'Or click to choose one or more files (multiple files are packed into one zip), or press <kbd>Ctrl</kbd>+<kbd>V</kbd> to paste text, an image or a file',
-    'upload.batchHash':'Packing {n} files · checksum {i}/{n} · {p}%','upload.batchUpload':'Uploading {i}/{n}: {name} · {p}%',
-    'upload.batchPacking':'Packing {n} files into one zip…','upload.batchTooLarge':'The selected files total more than the {size} limit',
-    'upload.batchHashFailed':'Could not compute checksums, please try again','upload.batchInterrupted':'Batch upload interrupted at {p}%. Choose the same files again to continue',
+    'upload.batchPrep':'Packing {n} files into one zip · {p}%','upload.batchThumbs':'Making previews {i}/{n}',
+    'upload.batchTooLarge':'The selected files total more than the {size} limit',
     'upload.batchTooMany':'At most {n} files at once'},
   zh:{'index.dropTitle':'拖放文件到这里','index.pick':'选择文件',
     'index.dropHint':'也可以点击选择一个或多个文件（多个文件会自动打包成一个 zip），或直接 <kbd>Ctrl</kbd>+<kbd>V</kbd> 粘贴文字、图片或文件',
-    'upload.batchHash':'准备打包 {n} 个文件 · 计算校验码 {i}/{n} · {p}%','upload.batchUpload':'上传 {i}/{n}：{name} · {p}%',
-    'upload.batchPacking':'正在把 {n} 个文件打包成 zip…','upload.batchTooLarge':'所选文件合计超过上限 {size}',
-    'upload.batchHashFailed':'无法计算校验码，请重试','upload.batchInterrupted':'批量上传中断（已完成 {p}%），重新选择同一批文件可继续',
+    'upload.batchPrep':'正在把 {n} 个文件打包成 zip · {p}%','upload.batchThumbs':'正在生成预览图 {i}/{n}',
+    'upload.batchTooLarge':'所选文件合计超过上限 {size}',
     'upload.batchTooMany':'一次最多选择 {n} 个文件'}
 });
 // 文字和文件合并成一个输入框后的文案 (触屏设备不能拖放, 提示里不提拖放)
@@ -32,9 +30,12 @@ I18N.add({
 });
 // 端到端加密
 I18N.add({
-  en:{'upload.encrypting':'Encrypting in your browser {p}%','upload.e2eFailed':'Could not encrypt this file in your browser: {msg}',
+  en:{'index.e2eNote8':'End-to-end encrypted. Only people with the link or code can open your files, not even us.',
+    'index.e2eNoteLink':'End-to-end encrypted. Only people with the link can open your files, not even us.','index.e2eHow':'How it works','upload.encrypting':'Encrypting in your browser {p}%','upload.e2eFailed':'Could not encrypt this file in your browser: {msg}',
     'result.e2e':'End-to-end encrypted','result.noCode':'No code this time (it was just taken). Share the link instead.'},
-  zh:{'upload.encrypting':'正在浏览器里加密 {p}%','upload.e2eFailed':'无法在浏览器里加密这个文件：{msg}',
+  zh:{'index.e2eNote8':'端到端加密。只有持有链接或提取码的人能打开你的文件，我们也不能。',
+    'index.e2eNoteLink':'端到端加密。只有持有链接的人能打开你的文件，我们也不能。','index.e2eHow':'了解原理',
+    'upload.encrypting':'正在浏览器里加密 {p}%','upload.e2eFailed':'无法在浏览器里加密这个文件：{msg}',
     'result.e2e':'端到端加密','result.noCode':'这次没能分配提取码（刚好被占用），请分享链接。'}
 });
 // 一次性分享 (下载一次后删除)
@@ -187,16 +188,22 @@ const cfgP=fetch('/api/config').then(r=>r.json()).catch(()=>null);
 async function siteCfg(){const c=await cfgP;if(!c||!c.code_salt)throw new Error(t('net.error'));return c}
 // 发送方的内容密钥和提取码存在本机: 上传中断后重新选择同一个文件, 用同一把密钥加密出相同的密文才能续传
 const e2eKey=f=>`shareweb.e2e.${f.size}.${f.lastModified}.${f.name}`;
-function loadSecret(f){try{const v=JSON.parse(lsGet(e2eKey(f))||'null');if(v&&v.ck&&v.code)return {ck:E2E.unb64(v.ck),code:v.code}}catch(e){}return null}
-const saveSecret=(f,x)=>lsSet(e2eKey(f),JSON.stringify({ck:E2E.b64(x.ck),code:x.code}));
+// 多文件: 按文件个数、各自大小、修改时间和名字识别「同一批文件」
+const e2eBatchKey=fs=>'shareweb.e2e.batch.'+fs.map(f=>`${f.size}.${f.lastModified}.${f.name}`).join('|').slice(0,1500);
+function loadSecret(key){try{const v=JSON.parse(lsGet(key)||'null');if(v&&v.ck&&v.code)return {ck:E2E.unb64(v.ck),code:v.code}}catch(e){}return null}
+const saveSecret=(key,x)=>lsSet(key,JSON.stringify({ck:E2E.b64(x.ck),code:x.code}));
 // 加密一遍算出密文的 SHA-256 (服务器用它校验和续传) 和明文的 SHA-256 (加密后放进文件信息, 收件人用来核对)
-async function prepE2E(file,seq){
-  const c=await siteCfg();let x=loadSecret(file);
-  if(!x||x.code.length!==c.code_length){x={ck:(x&&x.ck)||E2E.newKey(),code:E2E.randomCode(c.code_length)};saveSecret(file,x)}
+// o: 多文件分享时 { skey: 存密钥的 key, name, type, extra: 清单等写进文件信息的内容, thumbs: 缩略图包 }
+async function prepE2E(file,seq,o={}){
+  const skey=o.skey||e2eKey(file),c=await siteCfg();let x=loadSecret(skey);
+  if(!x||x.code.length!==c.code_length){x={ck:(x&&x.ck)||E2E.newKey(),code:E2E.randomCode(c.code_length)};saveSecret(skey,x)}
   const k=await E2E.keys(x.ck),L=E2E.layout(file.size),hp=new SHA256(),hc=new SHA256();let done=0;
   await E2E.eachRecord(k,file,L,async(p,rec)=>{if(seq!==uploadSeq)throw new Error('cancelled');hp.update(p);hc.update(rec);done+=p.length;setProgress(file.size?done/file.size*100:100,'upload.encrypting')});
-  const plainSha=hp.digest();
-  return {...x,k,L,plainSha,cipherSha:hc.digest(),meta:await E2E.sealMeta(k,{name:file.name||'download.bin',type:file.type||'',size:file.size,sha256:plainSha})};
+  const plainSha=hp.digest(),name=o.name||file.name||'download.bin',info={name,type:o.type||file.type||'',size:file.size,sha256:plainSha,...(o.extra||{})};
+  // 缩略图包用 CK 推出的另一把密钥加密 (与文件本身的记录互不重叠)
+  let thumbs=null;
+  if(o.thumbs){thumbs=E2E.b64(await E2E.sealBytes(await E2E.keys(await E2E.subKey(x.ck,'thumbs')),o.thumbs));info.thumbs_size=o.thumbs.length}
+  return {...x,k,L,skey,name,plainSha,thumbs,cipherSha:hc.digest(),meta:await E2E.sealMeta(k,info)};
 }
 // 提取码 -> 查找号和包装好的内容密钥 (Argon2id, 约半秒)
 async function codeFields(x){const c=await siteCfg(),d=await E2E.deriveCode(x.code,c.code_salt);return {lookup:d.lookup,wrap:await E2E.wrapKey(x.ck,d.key),code_len:x.code.length}}
@@ -225,76 +232,34 @@ function uploadFailed(status,msg){if(status===413)setKey($('#progressText'),'upl
 // 选一个文件走原来的单文件流程; 选多个时每个文件仍按断点续传上传 (逐个), 全部收齐后让服务器打包。
 function uploadAll(files){const list=[...(files||[])];if(!list.length)return;curOnce=onceOn();if(list.length===1){upload(list[0]);return}uploadBatch(list)}
 const MAX_BATCH=50;  // 与后端 app/batches.py 的 MAX_FILES 保持一致
-const postJSON=(url,body)=>fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}).then(async r=>({status:r.status,data:await r.json().catch(()=>({}))}));
-// 整批续传的 key: 用文件个数、总大小和第一个文件的哈希识别「同一批文件」
-const batchKey=metas=>`shareweb.batch.${metas.length}.${metas.reduce((a,m)=>a+m.size,0)}.${(metas[0]&&metas[0].sha256||'').slice(0,32)}`;
 // zip 文件名里的「等 N 个文件」按当前界面语言生成 (文件名会入库并用于下载, 不在渲染时翻译)
 const zipLang=()=>(document.documentElement.lang||'en').toLowerCase().startsWith('zh')?'zh':'en';
+// 多文件: 在这里打成一个 zip (不压缩) 并生成缩略图, 再像单个文件一样加密上传 (见 e2e-zip.js)
 async function uploadBatch(files){
   const seq=++uploadSeq;
   showCompose();$('#progressWrap').classList.remove('hidden');
   if(files.length>MAX_BATCH){setProgress(0,'upload.batchTooMany',{n:MAX_BATCH});return}
   const total=files.reduce((a,f)=>a+f.size,0);
   if(uploadLimit&&total>uploadLimit){setProgress(0,'upload.batchTooLarge',{size:fmtLimit(uploadLimit)});return}
-  const pct=n=>total?Math.min(100,n/total*100):100;
-  // 1) 逐个算 SHA-256 (服务器用它校验分块, 并在整批续传时认领已收到的数据)
-  const metas=[];let hashed=0;
-  for(let i=0;i<files.length;i++){
-    const f=files[i];
-    setProgress(pct(hashed),'upload.batchHash',{i:i+1,n:files.length,p:0});
-    let sha;
-    try{
-      sha=await sha256File(f,done=>{
-        if(seq!==uploadSeq)throw new Error('cancelled');
-        if(f.size)setProgress(pct(hashed+done),'upload.batchHash',{i:i+1,n:files.length,p:Math.floor(done/f.size*100)});
-      });
-    }catch(e){if(seq!==uploadSeq)return;setProgress(0,f.size?'upload.batchHashFailed':'upload.hashFailed');return}
-    hashed+=f.size;
-    metas.push({file:f,sha256:sha,size:f.size,filename:f.name||('file'+(i+1)),content_type:f.type||null});
-  }
-  if(seq!==uploadSeq)return;
-  // 2) 建立 (或找回) 批次会话
-  const key=batchKey(metas);
-  let r=await postJSON('/api/batch/init',{files:metas.map(m=>({sha256:m.sha256,size:m.size,filename:m.filename,content_type:m.content_type})),batch_id:lsGet(key)||undefined});
-  if(seq!==uploadSeq)return;
-  if(r.status!==200){uploadFailed(r.status,r.data.detail);return}
-  const batchId=r.data.batch_id;lsSet(key,batchId);
-  // 3) 逐个文件传分块; 服务器收齐后只暂存, 不建分享
-  let uploaded=0;
-  for(let i=0;i<metas.length;i++){
-    const m=metas[i],info=r.data.files[i];
-    if(!info){uploadFailed(500,'bad batch response');return}
-    m.id=info.upload_id;
-    let offset=info.offset;
-    if(info.done){uploaded+=m.size;continue}
-    let retries=0;
-    for(;;){
-      if(seq!==uploadSeq)return;
-      let res;
-      try{
-        res=await putChunk(m.id,offset,m.file.slice(offset,offset+CHUNK),n=>{
-          if(seq===uploadSeq)setProgress(pct(uploaded+offset+n),'upload.batchUpload',{i:i+1,n:metas.length,name:m.filename,p:m.size?Math.floor((offset+n)/m.size*100):100});
-        });
-      }catch(e){
-        if(++retries>MAX_RETRY){setProgress(pct(uploaded+offset),'upload.batchInterrupted',{p:Math.floor(pct(uploaded+offset))});return}
-        const s=Math.min(2**retries,30);setProgress(pct(uploaded+offset),'upload.retrying',{s,p:Math.floor(pct(uploaded+offset))});await sleep(s*1000);continue;
-      }
-      if(res.status===200){
-        if(res.data.done){uploaded+=m.size;break}
-        offset=res.data.offset;continue;
-      }
-      if(res.status===409){offset=res.data.offset;continue}
-      if(res.status===404){lsSet(key,null);setProgress(pct(uploaded),'upload.batchInterrupted',{p:Math.floor(pct(uploaded))});return}
-      lsSet(key,null);uploadFailed(res.status,r.data.detail);return;
+  const cancelled=()=>seq!==uploadSeq;
+  let x;
+  try{
+    // 1) 每个文件的 CRC-32 (zip 文件头里要用)
+    const crcs=[];let read=0;
+    for(const f of files){
+      crcs.push(await E2EZIP.crc32(f,n=>{if(cancelled())throw new Error('cancelled');setProgress(total?(read+n)/total*100:100,'upload.batchPrep',{n:files.length,p:Math.floor(total?(read+n)/total*100:100)})}));
+      read+=f.size;
     }
-  }
-  // 4) 全部收齐, 服务器打包成一个 zip 分享
-  setProgress(99,'upload.batchPacking',{n:metas.length});
-  r=await postJSON(`/api/batch/${batchId}/complete?lang=${zipLang()}${curOnce?'&one_time=1':''}`,{});
-  if(seq!==uploadSeq)return;
-  if(r.status!==200){uploadFailed(r.status,r.data.detail);return}
-  lsSet(key,null);setProgress(100,'upload.batchPacking',{n:metas.length});
-  const data=r.data;data.type='file';await showResult(data);
+    const z=E2EZIP.build(files,crcs);
+    if(uploadLimit&&z.size>uploadLimit){setProgress(0,'upload.batchTooLarge',{size:fmtLimit(uploadLimit)});return}
+    // 2) 缩略图 / 预览图
+    const pack=await E2EZIP.thumbs(files,z.entries,i=>{if(cancelled())throw new Error('cancelled');setProgress((i+1)/files.length*100,'upload.batchThumbs',{i:i+1,n:files.length})});
+    // 3) 加密一遍 (算哈希), 再续传式上传
+    const bundle=z.entries.map(e=>({name:e.name,size:e.size,type:e.type,off:e.off,view:e.view||null,...(e.thumb?{thumb:e.thumb}:{}),...(e.preview?{preview:e.preview}:{})}));
+    x=await prepE2E(z.blob,seq,{skey:e2eBatchKey(files),name:E2EZIP.zipName(files,zipLang()==='zh'),type:'application/zip',extra:{bundle},thumbs:pack});
+    x.blob=z.blob;
+  }catch(e){if(!cancelled())setProgress(0,'upload.e2eFailed',{msg:e.message||String(e)});return}
+  if(!cancelled())uploadResumable(x.blob,x,seq);
 }
 
 // ---- 断点续传 ----
@@ -306,7 +271,7 @@ const resumeKey=(sha,size)=>`shareweb.upload.${sha}.${size}`;
 function lsGet(k){try{return localStorage.getItem(k)}catch(e){return null}}
 function lsSet(k,v){try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}}
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
-async function initUpload(x,fields,uploadId){const res=await fetch('/api/upload/init',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({sha256:x.cipherSha,size:x.L.total,filename:'',content_type:null,upload_id:uploadId,one_time:curOnce,e2e:{meta:x.meta,...fields}})});return {status:res.status,data:await res.json().catch(()=>({}))}}
+async function initUpload(x,fields,uploadId){const res=await fetch('/api/upload/init',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({sha256:x.cipherSha,size:x.L.total,filename:'',content_type:null,upload_id:uploadId,one_time:curOnce,e2e:{meta:x.meta,...(x.thumbs?{thumbs:x.thumbs}:{}),...fields}})});return {status:res.status,data:await res.json().catch(()=>({}))}}
 function putChunk(id,offset,blob,onProgress){return new Promise((resolve,reject)=>{const xhr=new XMLHttpRequest();xhr.open('PUT',`/api/upload/${id}?offset=${offset}${curOnce?'&one_time=1':''}`);xhr.upload.onprogress=e=>onProgress(e.loaded);xhr.onload=()=>{let data={};try{data=JSON.parse(xhr.responseText)}catch(e){}resolve({status:xhr.status,data})};xhr.onerror=()=>reject(new Error('network'));xhr.send(blob)})}
 // x: prepE2E 的结果; 上传的是密文 (分块时现加密, 块边界不必与加密记录对齐)
 async function uploadResumable(file,x,seq){
@@ -319,11 +284,11 @@ async function uploadResumable(file,x,seq){
         fields=fields||await codeFields(x);
         r=await initUpload(x,fields,lsGet(key));
         // 随机提取码撞上了别的分享: 换一个 (内容密钥不变, 密文也不变)
-        if(r.status===409&&++retakes<5){x.code=E2E.randomCode((await siteCfg()).code_length);saveSecret(file,x);fields=null;continue}
+        if(r.status===409&&++retakes<5){x.code=E2E.randomCode((await siteCfg()).code_length);saveSecret(x.skey,x);fields=null;continue}
         if(r.status===200){id=r.data.upload_id;offset=r.data.offset;lsSet(key,id);if(offset)label='upload.resumePct';setProgress(pct(offset),label);continue}
       }else{
         r=await putChunk(id,offset,await E2E.cipherSlice(x.k,file,x.L,offset,CHUNK),n=>{if(seq===uploadSeq)setProgress(pct(offset+n),label)});
-        if(r.status===200){retries=0;if(!r.data.done){offset=r.data.offset;continue}lsSet(key,null);lsSet(e2eKey(file),null);setProgress(100,label);r.data.type='file';await showResult(e2eResult(r.data,x,file.name||'download.bin',file.size));return}
+        if(r.status===200){retries=0;if(!r.data.done){offset=r.data.offset;continue}lsSet(key,null);lsSet(x.skey,null);setProgress(100,label);r.data.type='file';await showResult(e2eResult(r.data,x,x.name,file.size));return}
         if(r.status===409){offset=r.data.offset;continue}  // 服务器实际收到的位置与这边不同 (重试时上一块其实已收到)
         // 会话过期被清理, 或其实已经传完只是没收到回应: 重新建立 (已传完的话服务器会直接返回那个文件)
         if(r.status===404&&!renewed){renewed=true;id=null;lsSet(key,null);continue}
@@ -450,7 +415,7 @@ renderHistory();
 let uploadLimit=null;
 // 上限展示为整数 GB/MB (1 GB 而不是 1.00 GB)
 const fmtLimit=n=>n%1024**3===0?n/1024**3+' GB':n%1024**2===0?n/1024**2+' MB':fmtSize(n);
-cfgP.then(c=>{if(!c)return;uploadLimit=c.max_upload_bytes||null;const el=document.querySelector('[data-i18n="index.footer"]');if(!el)return;const days=c.retention_days||30;if(uploadLimit)setKey(el,'index.footer',{days,size:fmtLimit(uploadLimit)});else setKey(el,'index.footerNoLimit',{days})}).catch(()=>{});
+cfgP.then(c=>{if(!c)return;setKey($('#e2eNoteText'),c.code_length===8?'index.e2eNote8':'index.e2eNoteLink');uploadLimit=c.max_upload_bytes||null;const el=document.querySelector('[data-i18n="index.footer"]');if(!el)return;const days=c.retention_days||30;if(uploadLimit)setKey(el,'index.footer',{days,size:fmtLimit(uploadLimit)});else setKey(el,'index.footerNoLimit',{days})}).catch(()=>{});
 
 // ---- 粘贴: 焦点不在输入框时接收剪贴板内容 ----
 // 文件 / 图片 (截图、复制的图片、在资源管理器或访达里复制的文件) 直接上传, 与拖放相同;

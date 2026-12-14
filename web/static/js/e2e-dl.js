@@ -107,5 +107,34 @@
     return `/__e2e/${id}/media`;
   }
 
-  g.E2EDL = { MEM_CAP, MEDIA_CAP, IMAGE_CAP, isSafari, isMobile, canFSA, sw, pickFile, writeTo, viaSW, toBlob, saveBlob, mediaUrl, plainStream };
+  // ---- 多文件分享 (zip 不压缩): 第几个文件就是明文里连续的一段 ----
+  // 交给 service worker 的图库任务: 之后 /__e2e/<id>/i/<序号>/<名字> 就是那个文件 (加 ?dl=1 为下载)。不能用时返回 null
+  async function galleryJob(src, info, items) {
+    if (!await controlled()) return null;
+    const id = await swJob({ url: new URL(src.url, location.href).href, inline: true, ck: info.ck, size: info.size,
+      items: items.map(e => ({ off: e.off, len: e.size, type: e.type || '', name: e.name })) });
+    if (!id) return null;
+    addEventListener('pagehide', () => { const w = navigator.serviceWorker.controller; if (w) w.postMessage({ type: 'drop', id }); });
+    return id;
+  }
+  // 没有 service worker 时: 在页面里取明文 [a, b] (含) 这一段解密 (只取覆盖它的那几条记录)
+  async function rangeBlob(src, info, a, b, type) {
+    if (b < a) return new Blob([], { type: type || '' });
+    const k = await E2E.keys(info.ck), L = E2E.layout(info.size);
+    const r0 = Math.floor(a / E2E.REC), r1 = Math.floor(b / E2E.REC), c0 = r0 * E2E.RS, c1 = r1 * E2E.RS + E2E.cipherLen(L, r1) - 1;
+    const r = await fetch(src.url, { headers: { Range: `bytes=${c0}-${c1}` }, cache: 'no-store' });
+    if (r.status !== 206 && !(r.status === 200 && c0 === 0)) throw new Error('HTTP ' + r.status);
+    const plain = new Uint8Array(await new Response(r.body.pipeThrough(E2E.decryptor(k, info.size, r0, null, r1 + 1))).arrayBuffer());
+    return new Blob([plain.subarray(a - r0 * E2E.REC, b - r0 * E2E.REC + 1)], { type: type || '' });
+  }
+  // 缩略图包: 用 CK 推出的另一把密钥解开, 每张缩略图 / 预览图是其中的一段
+  async function thumbPack(tok, ck, size) {
+    const r = await fetch(`/api/share/${encodeURIComponent(tok)}/thumbs`, { cache: 'no-store' });
+    if (!r.ok) return null;
+    const k = await E2E.keys(await E2E.subKey(ck, 'thumbs'));
+    return E2E.openBytes(k, E2E.unb64((await r.text()).trim()), size);
+  }
+
+  g.E2EDL = { MEM_CAP, MEDIA_CAP, IMAGE_CAP, isSafari, isMobile, canFSA, sw, pickFile, writeTo, viaSW, toBlob, saveBlob, mediaUrl, plainStream,
+    galleryJob, rangeBlob, thumbPack };
 })(window);

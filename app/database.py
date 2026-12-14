@@ -158,6 +158,8 @@ _ADDED_COLUMNS = {
         "code_wrap": "TEXT",
         # 提取码位数 (不算秘密: 位数设置本身是公开的); 取件框按仍有效的最长提取码显示格子数
         "code_len": "INTEGER",
+        # 端到端加密的多文件分享: 浏览器生成并加密的缩略图 / 预览图包 (base64), 分享页单独取 (见 /api/share/{token}/thumbs)
+        "e2e_thumbs": "TEXT",
     },
     "uploads": {
         "api_key_id": "INTEGER",
@@ -172,6 +174,7 @@ _ADDED_COLUMNS = {
         "code_lookup": "TEXT",
         "code_wrap": "TEXT",
         "code_len": "INTEGER",
+        "e2e_thumbs": "TEXT",
     },
 }
 

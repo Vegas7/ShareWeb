@@ -7,7 +7,7 @@
   <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
   <link rel="icon" href="/static/favicon-32.png" sizes="32x32" type="image/png">
   <link rel="apple-touch-icon" href="/static/apple-touch-icon.png">
-  <link rel="stylesheet" href="/static/css/app.css?v=20261215-1">
+  <link rel="stylesheet" href="/static/css/app.css?v=20261215-4">
   <script src="/static/js/prefs.js?v=20261213-2"></script>
 </head>
 <body class="home">
@@ -39,6 +39,8 @@
           <div class="compose-stage" id="composeStage">
           <div id="dropzone" class="compose">
             <textarea id="pasteArea" class="compose-text" placeholder="Type or paste text, or drop files here" data-i18n-placeholder="index.composePh"></textarea>
+            <!-- 端到端加密说明 (按提取码位数调整措辞, 见 app.js) -->
+            <p class="compose-e2e" id="e2eNote"><svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><span id="e2eNoteText" data-i18n="index.e2eNote8">End-to-end encrypted. Only people with the link or code can open your files, not even us.</span> <a href="/special#privacy" data-i18n="index.e2eHow">How it works</a></p>
             <div class="compose-bar">
               <input id="fileInput" type="file" hidden multiple>
               <button id="pickBtn" type="button" class="compose-pick" data-i18n-aria="index.pick" aria-label="Choose files"><svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg><span data-i18n="index.pick">Choose files</span></button>
@@ -81,7 +83,8 @@
     <p class="center faint" style="font-size:12px" data-i18n="index.footer" data-i18n-args='{"days":30,"size":"1 GB"}'>Files are deleted automatically after 30 days · Max file size 1 GB</p>
   </main>
   <script src="/static/js/sha256.js?v=20261215-1"></script>
-  <script src="/static/js/e2e.js?v=20261215-1"></script>
-  <script src="/static/js/app.js?v=20261215-1"></script>
+  <script src="/static/js/e2e.js?v=20261215-2"></script>
+  <script src="/static/js/e2e-zip.js?v=20261215-2"></script>
+  <script src="/static/js/app.js?v=20261215-2"></script>
 </body>
 </html>

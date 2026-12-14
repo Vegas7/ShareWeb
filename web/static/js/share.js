@@ -390,6 +390,7 @@ async function openE2E(d) {
   try {
     const k = await E2E.keys(frag.ck), m = await E2E.openMeta(k, d.e2e_meta);
     Object.assign(d, { ck: frag.ck, code: frag.code, filename: m.name || null, mime_type: m.type || '', size: m.size, sha256: m.sha256 || '' });
+    if (Array.isArray(m.bundle)) await openBundle(d, m);
     if (d.type === 'text') {
       const plain = await E2E.openBytes(k, E2E.unb64(d.text || ''), m.size);
       if (m.sha256 && new SHA256().update(plain).digest() !== m.sha256) throw new E2E.E2EError('checksum');
@@ -400,6 +401,40 @@ async function openE2E(d) {
   } catch (e) { renderNoKey('badKey'); return false; }
   return true;
 }
+// 端到端加密的多文件分享: 清单在加密的文件信息里, 缩略图在单独的加密包里, 单个文件经 service worker 按位置取出解密
+let E2EG = null;
+const IMG_TYPES = { jpg: 'image/jpeg', jpeg: 'image/jpeg', jfif: 'image/jpeg', pjpeg: 'image/jpeg', png: 'image/png', apng: 'image/apng', gif: 'image/gif',
+  webp: 'image/webp', avif: 'image/avif', bmp: 'image/bmp', ico: 'image/x-icon', svg: 'image/svg+xml' };
+async function openBundle(d, m) {
+  const items = m.bundle.map(e => ({ ...e, type: e.type || IMG_TYPES[(e.name.split('.').pop() || '').toLowerCase()] || '' }));
+  d.bundle = items.map(e => ({ name: e.name, size: e.size, mime: e.type, view: e.view || null, thumb: !!e.thumb }));
+  d.github_items = false;
+  const g = { id: null, items, thumbs: new Map(), previews: new Map(), cache: new Map(), ready: new Map(), info: e2eInfo(d) };
+  if (m.thumbs_size && d.e2e_thumbs) {
+    try {
+      const pack = await E2EDL.thumbPack(token, d.ck, m.thumbs_size);
+      const url = r => URL.createObjectURL(new Blob([pack.subarray(r[0], r[0] + r[1])], { type: 'image/jpeg' }));
+      if (pack) items.forEach((e, i) => { if (e.thumb) g.thumbs.set(i, url(e.thumb)); if (e.preview) g.previews.set(i, url(e.preview)); });
+    } catch (e) { /* 缩略图坏了: 图库显示原图或占位图标 */ }
+  }
+  // 一次性分享只显示缩略图, 不取单个文件
+  if (!d.one_time) g.id = await E2EDL.galleryJob({ url: `/download/${encodeURIComponent(token)}?inline=1` }, g.info, items).catch(() => null);
+  E2EG = g;
+}
+// 第 i 个文件的地址: 有 service worker 时同步可用; 否则在页面里解密进内存 (异步, 结果缓存)
+const swItem = i => `/__e2e/${E2EG.id}/i/${i}/${encodeURIComponent(E2EG.items[i].name)}`;
+async function e2eItem(i) {
+  if (E2EG.id) return swItem(i);
+  if (!E2EG.cache.has(i)) {
+    const e = E2EG.items[i];
+    if (e.size > E2EDL.MEM_CAP) throw new Error(t('e2e.tooBig'));
+    E2EG.cache.set(i, E2EDL.rangeBlob({ url: `/download/${encodeURIComponent(token)}?inline=1` }, E2EG.info, e.off, e.off + e.size - 1, e.type)
+      .then(b => { const u = URL.createObjectURL(b); E2EG.ready.set(i, u); return u; }).catch(err => { E2EG.cache.delete(i); throw err; }));
+  }
+  return E2EG.cache.get(i);
+}
+const e2eReady = i => E2EG.id ? swItem(i) : E2EG.ready.get(i) || '';
+
 function renderNoKey(kind) {
   box.className = 'center';
   box.innerHTML = `
@@ -773,9 +808,11 @@ function renderEncText(wrap, b64) {
 // 图片另有 /thumb 缩略图, HEIC/TIFF 等浏览器不能直接显示的有 /preview 预览图。
 const DL_ICON = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11"/><path d="m7 10 5 5 5-5"/><path d="M5 20h14"/></svg>';
 const itemUrl = i => `/download/${encodeURIComponent(token)}/item/${i}`;
-const thumbUrl = (e, i) => e.thumb ? itemUrl(i) + '/thumb' : e.view === 'orig' ? itemUrl(i) : '';
-const viewUrl = (e, i) => e.view === 'preview' ? itemUrl(i) + '/preview' : itemUrl(i);
-const dlUrl = i => itemUrl(i) + '?dl=1';
+const thumbUrl = (e, i) => E2EG ? E2EG.thumbs.get(i) || (e.view === 'orig' && E2EG.id ? swItem(i) : '')
+  : e.thumb ? itemUrl(i) + '/thumb' : e.view === 'orig' ? itemUrl(i) : '';
+const viewUrl = (e, i) => E2EG ? (e.view === 'preview' ? E2EG.previews.get(i) || '' : e2eReady(i) || thumbUrl(e, i))
+  : e.view === 'preview' ? itemUrl(i) + '/preview' : itemUrl(i);
+const dlUrl = i => E2EG ? (E2EG.id ? swItem(i) + '?dl=1' : '#') : itemUrl(i) + '?dl=1';
 const FILE_ICONS = [[/^video\//, '🎬'], [/^audio\//, '🎵'], [/^text\/|json|xml/, '📝'], [/pdf/, '📕'],
   [/zip|rar|7z|tar|gzip|compressed/, '🗜️'], [/sheet|excel|csv/, '📊'], [/presentation|powerpoint/, '📽️'], [/word|document/, '📄']];
 const fileIcon = mime => (FILE_ICONS.find(([re]) => re.test(mime || '')) || [0, '📄'])[1];
@@ -787,13 +824,13 @@ function bundleHtml(bundle, once = false) {
   let html = '';
   if (images.length) {
     const tiles = images.map(([e, i], k) => {
-      const src = once ? (e.thumb ? itemUrl(i) + '/thumb' : '') : thumbUrl(e, i);
+      const src = once ? (E2EG ? E2EG.thumbs.get(i) || '' : e.thumb ? itemUrl(i) + '/thumb' : '') : thumbUrl(e, i);
       return `<div class="g-tile" data-k="${k}">
         <button type="button" class="g-open" data-k="${k}" aria-label="${esc(e.name)}"${once ? ' disabled' : ''}>${src
           ? `<img src="${esc(src)}" alt="${esc(e.name)}" loading="lazy" decoding="async" data-i="${i}">`
           : `<span class="g-ph">🖼️</span>`}</button>
         <span class="g-name">${esc(e.name)}</span>
-        ${once ? '' : `<a class="g-dl" href="${dlUrl(i)}" download="${esc(e.name)}" data-i18n-title="bundle.downloadOne" title="${esc(t('bundle.downloadOne'))}">${DL_ICON}</a>`}
+        ${once ? '' : `<a class="g-dl" data-i="${i}" href="${dlUrl(i)}" download="${esc(e.name)}" data-i18n-title="bundle.downloadOne" title="${esc(t('bundle.downloadOne'))}">${DL_ICON}</a>`}
       </div>`;
     }).join('');
     html += `
@@ -807,7 +844,7 @@ function bundleHtml(bundle, once = false) {
         <span class="bl-icon" aria-hidden="true">${fileIcon(e.mime)}</span>
         <span class="bl-name">${esc(e.name)}</span>
         <span class="bl-size meta">${esc(fmtSize(e.size))}</span>
-        ${once ? '' : `<a class="bl-dl" href="${dlUrl(i)}" download="${esc(e.name)}" data-i18n-title="bundle.downloadOne" title="${esc(t('bundle.downloadOne'))}">${DL_ICON}</a>`}
+        ${once ? '' : `<a class="bl-dl" data-i="${i}" href="${dlUrl(i)}" download="${esc(e.name)}" data-i18n-title="bundle.downloadOne" title="${esc(t('bundle.downloadOne'))}">${DL_ICON}</a>`}
       </li>`).join('');
     html += `
       ${images.length ? `<div class="bundle-head"><span class="copy-label">${S('bundle.files', { n: files.length })}</span></div>` : ''}
@@ -818,6 +855,21 @@ function bundleHtml(bundle, once = false) {
 
 function bindBundle(bundle, d) {
   ghItems = !!d.github_items;
+  // 端到端加密时单个文件的下载: 有 service worker 时用隐藏的 iframe 打开它的下载地址 (Chrome 会取消 <a download> 指向 service worker 的下载),
+  // 没有时在页面里解密后保存
+  if (E2EG && !d.one_time && !bindBundle.bound) {
+    bindBundle.bound = true;
+    document.addEventListener('click', async ev => {
+      const a = ev.target.closest('.g-dl, .bl-dl, #lbDl'); if (!a || a.dataset.i == null) return;
+      ev.preventDefault();
+      const i = Number(a.dataset.i), e = E2EG.items[i];
+      if (E2EG.id) {
+        const f = document.createElement('iframe'); f.hidden = true; f.src = swItem(i) + '?dl=1';
+        document.body.append(f); setTimeout(() => f.remove(), 120000); return;
+      }
+      try { const u = await e2eItem(i); const b = await (await fetch(u)).blob(); E2EDL.saveBlob(b, e.name); } catch (err) { dlStatus('e2e.failed', { msg: errMsg(err) }); }
+    });
+  }
   const images = bundle.map((e, i) => ({ ...e, i })).filter(e => e.view);
   const gallery = document.querySelector('#gallery');
   if (!gallery) return;
@@ -825,12 +877,19 @@ function bindBundle(bundle, d) {
   gallery.querySelectorAll('img[data-i]').forEach(img => {
     img.addEventListener('error', () => {
       const e = bundle[Number(img.dataset.i)];
-      const orig = itemUrl(img.dataset.i);
+      const orig = E2EG ? (E2EG.id ? swItem(Number(img.dataset.i)) : '') : itemUrl(img.dataset.i);
+      if (!orig) { img.replaceWith(Object.assign(document.createElement('span'), { className: 'g-ph', textContent: '🖼️' })); return; }
       if (e.view === 'orig' && !d.one_time && !img.src.endsWith(orig)) { img.src = orig; return; }
       img.replaceWith(Object.assign(document.createElement('span'), { className: 'g-ph', textContent: '🖼️' }));
     });
   });
   if (d.one_time) return;
+  // 没有 service worker 时 (Safari): 没有缩略图的原图在页面里解密后显示
+  if (E2EG && !E2EG.id) gallery.querySelectorAll('.g-tile').forEach(tile => {
+    const k = Number(tile.dataset.k), x = images[k];
+    if (x.view !== 'orig' || E2EG.thumbs.has(x.i)) return;
+    e2eItem(x.i).then(u => { const ph = tile.querySelector('.g-ph'); if (ph) ph.replaceWith(Object.assign(document.createElement('img'), { src: u, alt: x.name })); }).catch(() => {});
+  });
   gallery.querySelectorAll('.g-open').forEach(b => { b.onclick = () => openLightbox(images, Number(b.dataset.k)); });
 }
 
@@ -862,7 +921,7 @@ function showSlide(k, dir = 0) {
   const full = viewUrl(e, e.i), thumb = thumbUrl(e, e.i);
   lb.count.textContent = `${k + 1} / ${n}`;
   lb.name.textContent = e.name;
-  lb.dl.href = dlUrl(e.i); lb.dl.setAttribute('download', e.name);
+  lb.dl.href = dlUrl(e.i); lb.dl.setAttribute('download', e.name); lb.dl.dataset.i = e.i;
   lb.root.classList.toggle('single', n === 1);
   setKey(lb.msg, null);
   lb.ghBtn.disabled = false; setKey(lb.ghLabel, 'bundle.github');
@@ -876,6 +935,8 @@ function showSlide(k, dir = 0) {
   lb.full = full;
   slideIn(dir);
   if (!ready && thumb && thumb !== full) pre.onload = () => { if (lb.k === k) lb.img.src = full; };
+  // 端到端加密且没有 service worker: 原图在页面里解密好再换上
+  if (E2EG && !E2EG.id && e.view === 'orig' && !e2eReady(e.i)) e2eItem(e.i).then(u => { if (lb.k === k) { lb.full = u; lb.img.src = u; } }).catch(() => {});
   // 预取前后两张
   [k - 1, k + 1].forEach(j => { const x = lb.images[(j + n) % n]; if (x) new Image().src = viewUrl(x, x.i); });
 }

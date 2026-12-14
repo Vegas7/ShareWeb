@@ -44,6 +44,8 @@
     const k = await subtle.importKey('raw', keyRaw, { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
     return new Uint8Array(await subtle.sign('HMAC', k, data));
   }
+  // 由 CK 推出另一把独立的内容密钥 (多文件分享的缩略图包用 label "thumbs", 与文件本身的记录互不相干)
+  const subKey = (ck, label) => hmacRaw(ck, te.encode('shareweb e2e ' + label));
   // CK (32 字节) -> 三把子密钥
   async function keys(ck) {
     const [e, m, v] = await Promise.all(['enc', 'mac', 'iv'].map(l => hmacRaw(ck, te.encode('shareweb e2e ' + l))));
@@ -198,6 +200,6 @@
 
   g.E2E = { REC, RS, TAG, ALPHABET, ARGON, E2EError, keys, seal, open, layout, plainLen, cipherLen, cipherSlice, eachRecord,
     sealBytes, openBytes, decryptor, sealMeta, openMeta, normalizeCode, validCode, randomCode, fmtCode, deriveCode,
-    wrapKey, unwrapKey, parseFragment, fragment, legacyContainer, b64, unb64, b64url, unb64url, hex, cat,
+    wrapKey, unwrapKey, parseFragment, fragment, legacyContainer, subKey, b64, unb64, b64url, unb64url, hex, cat,
     newKey: () => g.crypto.getRandomValues(new Uint8Array(32)) };
 })(typeof self !== 'undefined' ? self : this);

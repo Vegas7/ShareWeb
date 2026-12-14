@@ -66,10 +66,11 @@ def _create_share(kind, original_name, mime_type, size, sha256, storage_name, st
     with connect() as conn:
         cur = conn.execute(
             "INSERT INTO shares(token,code,type,original_name,storage_name,storage_path,size,mime_type,sha256,enc_key,created_at,expires_at,api_key_id,one_time,"
-            "e2e,e2e_meta,code_lookup,code_wrap,code_len) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+            "e2e,e2e_meta,code_lookup,code_wrap,code_len,e2e_thumbs) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
             (token, code, kind, original_name, storage_name, storage_path, size, mime_type, sha256,
              None if e2e else new_key_b64(), iso(now), iso(exp), api_key_id, 1 if one_time else 0,
-             1 if e2e else 0, e2e.get("meta") if e2e else None, lookup, wrap, code_len if lookup else None))
+             1 if e2e else 0, e2e.get("meta") if e2e else None, lookup, wrap, code_len if lookup else None,
+             e2e.get("thumbs") if e2e else None))
     return cur.lastrowid, token, code, iso(exp), bool(lookup)
 
 def _via(api_key_id, one_time=False):

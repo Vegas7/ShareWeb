@@ -141,10 +141,13 @@ class RedeemRequest(BaseModel):
 
 class E2EFields(BaseModel):
     """端到端加密分享: 浏览器加密好的文件信息, 以及提取码的查找号和用提取码包装的内容密钥 (见 web/static/js/e2e.js)。"""
-    meta: str = Field(min_length=1, max_length=8192)
+    # 多文件分享的文件清单也在这里 (最多 50 个文件名)
+    meta: str = Field(min_length=1, max_length=65536)
     lookup: Optional[str] = Field(default=None, pattern=r"^[0-9a-f]{32}$")
     wrap: Optional[str] = Field(default=None, max_length=200)
     code_len: Optional[int] = Field(default=None, ge=4, le=8)
+    # 多文件分享: 浏览器生成的缩略图 / 预览图, 加密后 base64 (上限约 4 MB 密文)
+    thumbs: Optional[str] = Field(default=None, max_length=6_000_000, pattern=r"^[A-Za-z0-9+/=]*$")
 
 class ShareStatusRequest(BaseModel):
     tokens: list[str] = Field(max_length=200)
@@ -268,7 +271,7 @@ async def upload_init(request: Request, payload: UploadInitRequest):
         resumable.open_session, sha, payload.size, None if e2e else (payload.filename or None),
         None if e2e else payload.content_type, ip, payload.upload_id)
     if e2e:
-        await run_in_threadpool(resumable.set_e2e, upload_id, e2e.meta, e2e.lookup, e2e.wrap, e2e.code_len)
+        await run_in_threadpool(resumable.set_e2e, upload_id, e2e.meta, e2e.lookup, e2e.wrap, e2e.code_len, e2e.thumbs)
     await _ensure_space(payload.size - offset, ip)
     if offset:
         log_event(ip, "UPLOAD_RESUME", "SUCCESS", detail=f"ID={upload_id} OFFSET={offset} SIZE={payload.size} SHA256={sha}")
@@ -303,7 +306,8 @@ async def upload_chunk(upload_id: str, offset: int, request: Request, background
         # 多文件上传: 文件先暂存, 等整批收齐后由 /api/batch/{id}/complete 统一打包
         return {"done": True, "staged": True}
     stored_name, rel_path = done
-    e2e = ({"meta": row["e2e_meta"], "lookup": row["code_lookup"], "wrap": row["code_wrap"], "code_len": row["code_len"]}
+    e2e = ({"meta": row["e2e_meta"], "lookup": row["code_lookup"], "wrap": row["code_wrap"], "code_len": row["code_len"],
+            "thumbs": row["e2e_thumbs"]}
            if row["e2e"] else None)
     return {"done": True, **await run_in_threadpool(_create_file_share, request, background, row["filename"], row["content_type"],
                                                     received, row["sha256"], stored_name, rel_path, ip, None, bool(one_time), e2e)}
@@ -417,7 +421,18 @@ async def share_meta(token: str, request: Request):
     return set_claim_cookie(JSONResponse({"one_time": once, "claimed": claimed, "retry_minutes": int(ONCE_RETRY.total_seconds() // 60), "bundle": bundle, "github_items": bool(bundle) and github_mirror.enabled() and not once, "token": row["token"], "code": row["code"] or None, "url": f"{settings.public_base_url}/share/{row['token']}", "type": row["type"],
         # 端到端加密分享: 文件名 / 类型 / 明文 SHA-256 都在 e2e_meta 里 (只有持有密钥的浏览器能解开); size 和 sha256 是密文的
         "e2e": e2e, "e2e_meta": row["e2e_meta"], "has_code": bool(row["code_lookup"]), "code_len": (row["code_len"] if "code_len" in row.keys() else None),
+        "e2e_thumbs": bool(row["e2e_thumbs"]),
         "filename": row["original_name"], "size": row["size"], "sha256": None if e2e else row["sha256"], "mime_type": None if e2e else row["mime_type"], "text": text, "created_at": row["created_at"], "expires_at": None if row["locked"] else row["expires_at"], "download_count": row["download_count"], "enc_key": enc_key, "github": github_available}), row["token"], secret)
+
+
+@app.get("/api/share/{token}/thumbs")
+async def share_thumbs(token: str, request: Request):
+    """端到端加密的多文件分享: 加密的缩略图 / 预览图包 (只有持有密钥的浏览器能解开)。只是看缩略图, 不认领一次性分享。"""
+    ensure_not_blacklisted(request)
+    row, _ = find_share(token, request)
+    if not row or not row["e2e"] or not row["e2e_thumbs"]:
+        raise HTTPException(404, "no thumbnails")
+    return PlainTextResponse(row["e2e_thumbs"], headers={"Cache-Control": "private, max-age=3600"})
 
 
 @app.post("/api/share/{token}/claim")
