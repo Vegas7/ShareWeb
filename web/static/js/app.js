@@ -155,7 +155,8 @@ function renderResult(){if(!lastResult)return;const {data,duplicate}=lastResult;
   const name=data.type==='text'?S('history.text'):`<b>${esc(data.filename)}</b>`;
   // 一次性分享: 说明代替有效期 (到期前多半已经自毁)
   const tail=data.one_time?`<span class="rp-once">${ONCE_ICON}${S(data.type==='text'?'once.resultTextShort':'once.resultFileShort')}</span>`:S('result.validUntil',{d:{date:data.expires_at}});
-  r.innerHTML=`<div class="rp-head"><h2 class="rp-title">${CHECK_SVG}${S(duplicate?'result.duplicate':'result.created')}${lock}</h2><p class="rp-meta" title="${esc(data.filename||'')}">${name} · ${fmtSize(data.size)} · ${tail}</p></div>`+
+  // 四行居中: 标题 / 端到端加密标记 / 文件名 · 大小 / 一次性说明或有效期
+  r.innerHTML=`<div class="rp-head"><h2 class="rp-title">${CHECK_SVG}${S(duplicate?'result.duplicate':'result.created')}</h2>${lock?`<div class="rp-badge">${lock}</div>`:''}<p class="rp-meta" title="${esc(data.filename||'')}">${name} · ${fmtSize(data.size)}</p><p class="rp-meta rp-tail">${tail}</p></div>`+
     `<div class="copy-block rp-copy">`+(data.code?`<button type="button" class="copy-code-group" data-len="${String(data.code).length}" data-copy="${esc(data.code)}" aria-label="${esc(data.code)}">${digits}</button>`:`<p class="meta">${S('result.noCode')}</p>`)+
     `<p class="copy-hint rp-hint" data-i18n="result.tapToCopy">${esc(t('result.tapToCopy'))}</p>`+
     `<div class="rp-row"><div class="copy-box copy-link rp-link" role="button" tabindex="0" title="${esc(data.url)}" data-copy="${esc(data.url)}">${esc(data.url)}</div>`+
@@ -306,25 +307,50 @@ async function uploadResumable(file,x,seq){
 // ---- 取件: 提取码由字母和数字组成, 4 / 6 / 8 位 (不分大小写; O 当 0, I / L 当 1) ----
 // 格子数按服务器给的 code_input_len (新提取码的位数, 或仍有效的更长的旧提取码); 填了前 4 或 6 格也能直接按「提取」。
 // 提取码本身不发给服务器: 这里先用 Argon2id 算出查找号, 端到端加密的分享再用提取码解开内容密钥, 带在链接 # 后面打开。
-const codeBox=$('#codeInputs');let codeInputs=[],lastBox=0;
+const codeBox=$('#codeInputs');let codeInputs=[],lastBox=0,codeMax=8;
 const CODE_CHAR=/^[0-9A-HJKMNP-TV-Z]$/;
 const normChar=ch=>E2E.normalizeCode(ch).slice(-1);
-function buildCodeInputs(n){
-  const old=codeInputs.map(x=>x.value);
-  codeBox.innerHTML='';codeBox.dataset.len=n;
-  codeInputs=Array.from({length:n},(_,i)=>{const el=document.createElement('input');el.maxLength=1;el.autocapitalize='characters';el.autocomplete=i?'off':'one-time-code';el.spellcheck=false;el.inputMode='text';el.setAttribute('aria-label',String(i+1));el.value=old[i]||'';codeBox.append(el);return el});
-  lastBox=n-1;codeInputs.forEach(bindCodeBox);
+// 格子数随输入增长: 空着时 4 格, 输入第 5 位时变 6 格, 第 7 位时变 8 格 (只出现合法的位数);
+// 上限是服务器上仍有效的最长提取码 (code_input_len)。删回去时格子也收回。
+const stepLen=n=>Math.min(codeMax,n<=4?4:n<=6?6:8);
+function setBoxes(n){
+  n=Math.max(4,Math.min(codeMax,n));
+  while(codeInputs.length<n){
+    const i=codeInputs.length,el=document.createElement('input');
+    el.maxLength=1;el.autocapitalize='characters';el.autocomplete=i?'off':'one-time-code';el.spellcheck=false;el.inputMode='text';el.setAttribute('aria-label',String(i+1));
+    if(i>=4)el.classList.add('grow');   // 新出现的格子淡入
+    codeBox.append(el);codeInputs.push(el);bindCodeBox(el);
+  }
+  const lost=codeInputs.length>n&&codeInputs.slice(n).includes(document.activeElement);
+  while(codeInputs.length>n)codeInputs.pop().remove();
+  codeBox.dataset.len=n;lastBox=n-1;
+  if(lost)focusBox(lastBox);
 }
+// 删到只剩前几位时收回多余的格子
+function shrinkBoxes(){let f=0;codeInputs.forEach((el,i)=>{if(el.value)f=i+1});if(stepLen(f)<codeInputs.length)setBoxes(stepLen(f))}
 function focusBox(i){const el=codeInputs[i];if(el){el.focus();el.select()}}
-function fillCode(str){const c=E2E.normalizeCode(str).split('').filter(ch=>CODE_CHAR.test(ch)).slice(0,codeInputs.length);codeInputs.forEach((el,j)=>el.value=c[j]||'');return c.length}
-function bindCodeBox(el,i){
+function fillCode(str){const c=E2E.normalizeCode(str).split('').filter(ch=>CODE_CHAR.test(ch)).slice(0,codeMax);setBoxes(stepLen(c.length));codeInputs.forEach((el,j)=>el.value=c[j]||'');return c.length}
+// 输入一位: 在最后一格接着打字 (而不是点回这一格修改) 时先加两格
+function typeChar(el,ch){
+  const i=codeInputs.indexOf(el);
+  if(i===lastBox&&el.value&&el._adv&&codeInputs.length<codeMax){
+    el._adv=false;setBoxes(codeInputs.length+2);
+    const nx=codeInputs[i+1];nx.value=ch;
+    if(i+2<=lastBox)focusBox(i+2);else{focusBox(i+1);nx._adv=true}
+    return;
+  }
+  el.value=ch;
+  if(i<lastBox)focusBox(i+1);else{el.select();el._adv=true}
+}
+function bindCodeBox(el){
+  const idx=()=>codeInputs.indexOf(el);
   // 点击或切换到任意一格都会选中其中的字符, 直接输入即替换这一位并跳到下一格
-  const selectAll=()=>el.select();
+  const selectAll=()=>{el.select();el._adv=false};
   el.addEventListener('focus',selectAll);el.addEventListener('click',selectAll);
   el.addEventListener('keydown',e=>{
-    const plain=!e.ctrlKey&&!e.metaKey&&!e.altKey;
-    if(e.key.length===1&&plain){e.preventDefault();const ch=normChar(e.key);if(CODE_CHAR.test(ch)){el.value=ch;focusBox(Math.min(i+1,lastBox))}return}
-    if(e.key==='Backspace'&&!el.value&&i>0){e.preventDefault();codeInputs[i-1].value='';focusBox(i-1);return}
+    const plain=!e.ctrlKey&&!e.metaKey&&!e.altKey,i=idx();
+    if(e.key.length===1&&plain){e.preventDefault();const ch=normChar(e.key);if(CODE_CHAR.test(ch))typeChar(el,ch);return}
+    if(e.key==='Backspace'&&!el.value&&i>0){e.preventDefault();codeInputs[i-1].value='';focusBox(i-1);shrinkBoxes();return}
     if(e.key==='ArrowLeft'&&i>0){e.preventDefault();focusBox(i-1)}
     else if(e.key==='ArrowRight'&&i<lastBox){e.preventDefault();focusBox(i+1)}
     else if(e.key==='Enter')redeemCode();
@@ -333,17 +359,17 @@ function bindCodeBox(el,i){
   let before='';
   el.addEventListener('beforeinput',()=>{before=el.value});
   el.addEventListener('input',e=>{
-    if((e.inputType||'').startsWith('delete')){el.value='';return}
+    if((e.inputType||'').startsWith('delete')){el.value='';shrinkBoxes();return}
     const typed=e.data||el.value;
     if(typed&&typed.length>1){const n=fillCode(typed);focusBox(Math.min(n,lastBox));return}   // 输入法一次给了整串 (自动填充)
     const ch=normChar(typed||'');
     if(!CODE_CHAR.test(ch)){el.value=before;el.select();return}
-    el.value=ch;focusBox(Math.min(i+1,lastBox));
+    el.value=before;typeChar(el,ch);
   });
   el.addEventListener('paste',e=>{e.preventDefault();const n=fillCode(e.clipboardData?.getData('text')||'');if(n)focusBox(Math.min(n,lastBox));if([4,6,8].includes(n))redeemCode()});
 }
-buildCodeInputs(Number(lsGet('shareweb.codeLen'))||8);
-cfgP.then(c=>{const n=c&&[4,6,8].includes(c.code_input_len)?c.code_input_len:8;lsSet('shareweb.codeLen',String(n));if(n!==codeInputs.length)buildCodeInputs(n)});
+setBoxes(4);
+cfgP.then(c=>{codeMax=c&&[4,6,8].includes(c.code_input_len)?c.code_input_len:8;if(codeInputs.length>codeMax)setBoxes(codeMax)});
 async function redeemCode(){
   const msg=$('#redeemMsg'),btn=$('#redeemBtn');if(btn.disabled)return;
   // 取从第一格开始连续填好的部分

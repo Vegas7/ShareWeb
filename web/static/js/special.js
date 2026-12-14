@@ -266,7 +266,7 @@ function render(cfg) {
   };
   const codeLen = cfg.code_length || 8;
   const PV_ICONS = { enc: ICONS.lock, key: ICONS.key, code: ICONS.code, once: ICONS.once, not: ICONS.info };
-  const pv = (k, d) => `<article class="sp-card"><div class="sp-ic">${PV_ICONS[k]}</div><h3>${S(`sp.pv.${k}.t`)}</h3><p>${d}</p></article>`;
+  const pv = (k, d) => `<article class="sp-card${k === 'not' ? ' sp-wide' : ''}"><div class="sp-ic">${PV_ICONS[k]}</div><h3>${S(`sp.pv.${k}.t`)}</h3><p>${d}</p></article>`;
   box.className = 'sp';
   box.innerHTML = `
     <header class="sp-head">
@@ -278,7 +278,7 @@ function render(cfg) {
     <section class="sp-guide" id="privacy">
       <h2>${S('sp.pv.t')}</h2>
       <p class="muted">${S(codeLen === 8 ? 'sp.pv.lead8' : 'sp.pv.leadLink')}</p>
-      <div class="sp-ways">
+      <div class="sp-ways sp-pv">
         ${pv('enc', H('sp.pv.enc.d'))}
         ${pv('key', H('sp.pv.key.d'))}
         ${pv('code', H('sp.pv.code.d') + ' ' + (codeLen === 8 ? S('sp.pv.code8') : S('sp.pv.codeShort', { n: codeLen })))}

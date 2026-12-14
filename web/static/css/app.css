@@ -225,6 +225,9 @@ button,.button{font:inherit}
 .rp-meta b{font-weight:600;color:var(--text)}
 .rp-meta .rp-once{color:var(--warn);font-weight:500}
 .rp-meta .rp-once svg{width:13px;height:13px;vertical-align:-2px;margin-right:3px}
+.rp-badge{margin:4px 0 3px}
+.rp-meta.rp-tail{white-space:normal;overflow:visible}
+.rp-badge .e2e-badge{margin-left:0}
 .result-pane .copy-block.rp-copy{width:100%;margin:0;align-items:center;gap:inherit;text-align:center}
 .result-pane .copy-code-group{margin:0;align-self:center}
 /* 链接和两个按钮一行, 宽度不够时按钮换到下一行 (居中) */
@@ -265,7 +268,11 @@ button,.button{font:inherit}
 /* 6 / 8 位提取码: 格子按比例缩小 (仍跟随各处的 --code-box-* 设置), 8 位分成两组 4 位; 窄屏时格子再随宽度收窄 */
 .code-inputs[data-len="6"],.copy-code-group[data-len="6"]{--bw:calc(var(--code-box-w) * .8);--bh:calc(var(--code-box-h) * .84);--bf:calc(var(--code-font) * .8);--cg:calc(var(--code-gap) * .8)}
 .code-inputs[data-len="8"],.copy-code-group[data-len="8"]{--bw:calc(var(--code-box-w) * .7);--bh:calc(var(--code-box-h) * .78);--bf:calc(var(--code-font) * .68);--cg:calc(var(--code-gap) * .6);--split:8px}
-.code-inputs input{flex:0 1 var(--bw);min-width:0;width:auto!important}
+.code-inputs input{flex:0 1 var(--bw);min-width:0;width:auto!important;transition:flex-basis .22s ease,height .22s ease,font-size .22s ease,margin .22s ease,border-color .15s ease}
+.code-inputs input.grow{animation:code-grow .22s ease}
+@keyframes code-grow{from{opacity:0;transform:scale(.6)}to{opacity:1;transform:none}}
+#redeemBtn{transition:width .22s ease}
+@media (prefers-reduced-motion:reduce){.code-inputs input,#redeemBtn{transition:none}.code-inputs input.grow{animation:none}}
 .copy-code-group[data-len="6"],.copy-code-group[data-len="8"]{gap:var(--cg)}
 .copy-code-group[data-len="6"] .cbox,.copy-code-group[data-len="8"] .cbox{width:var(--bw);height:var(--bh);font-size:var(--bf)}
 .code-inputs[data-len="8"] input:nth-child(5),.copy-code-group[data-len="8"] .cbox:nth-child(5){margin-left:var(--split)}
@@ -477,7 +484,11 @@ kbd{background:var(--field);border:1px solid var(--field-border);border-bottom-w
 .sp-guide{margin-top:32px}
 .sp-guide > h2{margin-bottom:4px}
 .sp-guide > p{margin:0 0 14px;font-size:14px}
-.sp-ways{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px;align-items:start}
+.sp-ways{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px;align-items:stretch}
+/* 隐私说明的五张卡片: 固定列数, 同一行等高; 「哪些不是端到端加密」补满最后一行, 不留空位 */
+.sp-ways.sp-pv{grid-template-columns:1fr}
+@media (min-width:700px){.sp-ways.sp-pv{grid-template-columns:repeat(2,1fr)}.sp-pv .sp-wide{grid-column:1/-1}}
+@media (min-width:1000px){.sp-ways.sp-pv{grid-template-columns:repeat(3,1fr)}.sp-pv .sp-wide{grid-column:span 2}}
 .sp-ways .steps{margin:10px 0 0;font-size:13.5px;line-height:1.5;color:var(--text)}
 .sp-ways .steps li{margin:5px 0}
 .sp-tip{margin-top:10px!important;font-size:12.5px!important}
@@ -765,12 +776,6 @@ html.lb-open{overflow:hidden}
 /* 8 位提取码在窄屏上: 格子随可用宽度收窄, 不超出卡片 */
 .copy-code-group[data-len="6"],.copy-code-group[data-len="8"]{max-width:100%}
 .copy-code-group[data-len="6"] .cbox,.copy-code-group[data-len="8"] .cbox{flex:0 1 var(--bw);min-width:0}
-/* 窄屏: 「端到端加密」标记放到标题下一行 */
-@media (max-width:520px){
-  .rp-title{flex-wrap:wrap;justify-content:center;row-gap:6px}
-  .rp-title::after{content:"";flex-basis:100%;order:2}
-  .rp-title .e2e-badge{order:3;margin-left:0}
-}
 /* 上传框里的端到端加密说明 (按钮上方) */
 .compose-e2e{display:block;margin:0;padding:0 18px 10px;font-size:12.5px;line-height:1.45;color:var(--muted)}
 .compose-e2e .btn-icon{display:inline-block;width:13px;height:13px;margin:0 5px 0 0;vertical-align:-2px;color:var(--accent)}
