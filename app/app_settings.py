@@ -64,6 +64,19 @@ def _get(key: str) -> str | None:
     return row["value"] if row else None
 
 
+# GitHub 镜像仓库: 上次压缩历史以来新增的内容字节数 (见 github_mirror.squash)
+def github_hist_bytes() -> int | None:
+    v = _get("github_hist_bytes")
+    try:
+        return int(v) if v is not None else None
+    except ValueError:
+        return None
+
+
+def set_github_hist_bytes(n: int):
+    _save("github_hist_bytes", str(max(0, int(n))))
+
+
 def admin_password_changed() -> bool:
     return _get(_ADMIN_PW_KEY) is not None
 

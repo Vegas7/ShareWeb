@@ -53,6 +53,7 @@
   async function cipherStream(src, onBytes) {
     let body;
     if (src.file) body = src.file.stream();
+    else if (src.pieces) body = E2E.piecesStream({ ...src.pieces, first: src.url });   // GitHub 上切块存放的
     else {
       const r = await fetch(src.url, { credentials: src.cross ? 'omit' : 'same-origin', cache: 'no-store' });
       if (r.status === 404) throw Object.assign(new Error('gone'), { code: 'gone' });
@@ -100,7 +101,9 @@
   }
   // 交给 service worker 下载: 打开一个隐藏的 iframe; 返回 { done }: 下载结束 (或失败) 时兑现的 Promise
   async function viaSW(src, info) {
-    const id = await swJob({ url: src.url && new URL(src.url, location.href).href, file: src.file || null, cross: !!src.cross,
+    const abs = u => u && new URL(u, location.href).href;
+    const id = await swJob({ url: abs(src.url), file: src.file || null, cross: !!src.cross,
+      pieces: src.pieces ? { n: src.pieces.n, api: abs(src.pieces.api), first: abs(src.url) } : null,
       ck: info.ck, size: info.size, sha: info.sha || '', name: info.name, mime: info.type || '' });
     if (!id) return null;
     return swDownload(`/__e2e/${id}/${encodeURIComponent(info.name || 'download.bin')}`, id);

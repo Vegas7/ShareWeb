@@ -356,7 +356,9 @@ function bindGithub(d, filename, once) {
         // 端到端加密, 文件在 GitHub 仓库里: 网页可以直接取回密文并解密
         clearTimeout(slow); setKey(ghLabel, 'gh.btn'); ghBtn.disabled = false;
         setKey(msg, 'gh.e2eDirect');
-        e2eSave(d, { url: j.url, cross: true }, null, { anchor: msg });
+        // 大文件在 GitHub 上切成了几块: 逐块取回 (每块的直链取之前再向服务器要)
+        const src = j.pieces ? { url: j.url, cross: true, pieces: { n: j.pieces, api: `/api/share/${encodeURIComponent(token)}/github/piece/` } } : { url: j.url, cross: true };
+        e2eSave(d, src, once && once.ctl ? once.ctl(true) : null, { anchor: msg });
         return;
       }
       const wrap = document.querySelector('#ghLinkWrap');

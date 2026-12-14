@@ -5,7 +5,7 @@
 //   - 多文件分享 (zip 不压缩, 每个文件是明文里连续的一段): /__e2e/<任务号>/i/<序号>/<文件名> 取出第几个文件
 //     (图库看图、播放; 加 ?dl=1 是下载这个文件)。
 // 任务也存进 IndexedDB: 浏览器闲置时会停掉 service worker, 视频播到一半再来请求时还能找回密钥。任务最多保留一天。
-importScripts('/static/js/sha256.js?v=20261215-1', '/static/js/e2e.js?v=20261215-2');
+importScripts('/static/js/sha256.js?v=20261215-1', '/static/js/e2e.js?v=20261216-1');
 
 const DB = 'shareweb-sw', STORE = 'jobs', MAX_AGE = 86400000, STREAM_RECORDS = 8;
 const mem = new Map();
@@ -78,6 +78,7 @@ function watched(body, nid) {
 // 密文: 用户选的本地文件, 或服务器 / GitHub 上的地址; range 为 [起, 止] (含) 时只取这一段
 async function source(job, range) {
   if (job.file) return (range ? job.file.slice(range[0], range[1] + 1) : job.file).stream();
+  if (job.pieces) return E2E.piecesStream(job.pieces);   // GitHub 上切块存放的 (只用于整个下载)
   const headers = range ? { Range: `bytes=${range[0]}-${range[1]}` } : undefined;
   const r = await fetch(job.url, { headers, credentials: job.cross ? 'omit' : 'same-origin', cache: 'no-store' });
   if (!r.ok && r.status !== 206) throw new Error('HTTP ' + r.status);

@@ -24,7 +24,7 @@ from .deps import client_ip, ensure_not_blacklisted
 from .logging_config import setup_logging
 from .security import (utcnow, iso, require_admin_session, admin_locked_until, record_admin_failure,
                        clear_admin_failures)
-from .services import (lookup_taken, SPECIAL_CODE, RedeemBlocked, cleanup_expired, sweep_github_orphans, sweep_one_time_claims, ONCE_RETRY, once_github_window, finish_claim, cleanup_old_files, create_share_file, create_share_text,
+from .services import (get_github_piece_url, squash_github_history, lookup_taken, SPECIAL_CODE, RedeemBlocked, cleanup_expired, sweep_github_orphans, sweep_one_time_claims, ONCE_RETRY, once_github_window, finish_claim, cleanup_old_files, create_share_file, create_share_text,
                        delete_files, evict_for_space, evictable_files, get_active_file_by_sha256, get_github_download_url,
                        get_github_item_url, get_share_by_token, list_files, log_event, mirror_to_github, redeem_code, set_bundle, set_files_locked,
                        share_status, touch_download, is_one_time)
@@ -64,6 +64,7 @@ async def cleanup_loop():
             logger.exception("stale upload cleanup failed")
         try:
             await run_in_threadpool(sweep_github_orphans)
+            await run_in_threadpool(squash_github_history)
         except Exception:
             logger.exception("github sweep failed")
         await asyncio.sleep(3600)
@@ -482,12 +483,29 @@ async def share_github_url(token: str, request: Request):
     log_event(ip, "GITHUB_LINK", "SUCCESS", row["id"], "", request.headers.get("user-agent", "-"))
     # direct: 网页能直接读取这个链接 (仓库文件, 允许跨域); Release 文件不允许, 端到端加密分享只能下载后在分享页解密
     body = {"url": link["url"], "filename": link["filename"], "direct": not link["release"]}
+    if link.get("pieces"):
+        # 切块镜像: url 是第一块; 其余各块在取之前用 /github/piece/<i> 要 (直链临时有效)
+        body["pieces"] = link["pieces"]
     if once:
         window = once_github_window(row["size"])
         await run_in_threadpool(finish_claim, row["id"], once[0], "complete", window)
         body["retry_minutes"] = int(window.total_seconds() // 60)
     # filename: 通过该链接下载后的实际文件名 (大文件走 Release 时 GitHub 会去掉中文等字符)。
     return set_claim_cookie(JSONResponse(body), token, once[1] if once else None)
+
+@app.get("/api/share/{token}/github/piece/{i}")
+async def share_github_piece(token: str, i: int, request: Request):
+    """切块镜像的第 i 块的短时效直链。一次性分享只给已认领的浏览器 (先请求过 /github, 带着认领 cookie)。"""
+    ensure_not_blacklisted(request)
+    if not github_mirror.enabled():
+        raise HTTPException(404, "github mirror not configured")
+    row, owner = find_share(token, request)
+    if not row or row["type"] != "file" or (is_one_time(row) and not owner):
+        raise HTTPException(404, "file not found or expired")
+    url = await run_in_threadpool(get_github_piece_url, row, i)
+    if not url:
+        raise HTTPException(503, "github mirror not ready, please retry")
+    return {"url": url}
 
 @app.get("/api/share/{token}/item/{idx}/github")
 async def share_item_github_url(token: str, idx: int, request: Request):

@@ -198,7 +198,48 @@
     return { bytes: cat(te.encode('SWE1'), iv, body), key: b64(key) };
   }
 
-  g.E2E = { REC, RS, TAG, ALPHABET, ARGON, E2EError, keys, seal, open, layout, plainLen, cipherLen, cipherSlice, eachRecord,
+  // GitHub 上切块存放的密文 (每块 39 MiB): 依次取各块拼成一个流。直链临时有效, 所以每块取之前才向服务器要
+  // p: { n: 块数, api: 取第 i 块直链的地址前缀 (api + i -> { url }), first: 第一块的直链 (可选) }
+  function piecesStream(p) {
+    let i = 0, reader = null;
+    async function openPiece(i) {
+      let err;
+      for (let attempt = 0; attempt < 3; attempt++) {   // 网络抖动: 每块最多试 3 次 (只在开始取这一块时重试)
+        try {
+          let url = i === 0 && attempt === 0 && p.first;
+          if (!url) {
+            const r = await fetch(p.api + i, { credentials: 'same-origin', cache: 'no-store' });
+            if (r.status === 404) throw Object.assign(new Error('gone'), { code: 'gone' });
+            if (!r.ok) throw new Error('HTTP ' + r.status);
+            url = (await r.json()).url;
+          }
+          const r = await fetch(url, { credentials: 'omit', cache: 'no-store' });
+          if (!r.ok) throw new Error('HTTP ' + r.status);
+          return r.body.getReader();
+        } catch (e) {
+          if (e.code === 'gone') throw e;
+          err = e; await new Promise(res => setTimeout(res, 1000 * (attempt + 1)));
+        }
+      }
+      throw err;
+    }
+    return new ReadableStream({
+      async pull(ctl) {
+        for (;;) {
+          if (!reader) {
+            if (i >= p.n) { ctl.close(); return; }
+            reader = await openPiece(i); i++;
+          }
+          const { done, value } = await reader.read();
+          if (done) { reader = null; continue; }
+          ctl.enqueue(value); return;
+        }
+      },
+      cancel(reason) { if (reader) return reader.cancel(reason); },
+    });
+  }
+
+  g.E2E = { piecesStream, REC, RS, TAG, ALPHABET, ARGON, E2EError, keys, seal, open, layout, plainLen, cipherLen, cipherSlice, eachRecord,
     sealBytes, openBytes, decryptor, sealMeta, openMeta, normalizeCode, validCode, randomCode, fmtCode, deriveCode,
     wrapKey, unwrapKey, parseFragment, fragment, legacyContainer, subKey, b64, unb64, b64url, unb64url, hex, cat,
     newKey: () => g.crypto.getRandomValues(new Uint8Array(32)) };

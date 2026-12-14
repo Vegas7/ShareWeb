@@ -12,7 +12,7 @@ from . import codes
 from .storage import safe_delete
 from . import bundles
 from .crypto import new_key_b64
-from . import github_mirror
+from . import github_mirror, app_settings
 
 logger = logging.getLogger(__name__)
 
@@ -354,17 +354,25 @@ def mirror_to_github(share_id) -> bool:
         abs_path = settings.data_dir / row["storage_path"]
         if not abs_path.is_file():
             return False
+        size = abs_path.stat().st_size
         try:
-            # 一次性分享只用草稿 Release: 分享删除时连同 Release 一起删掉, 不在仓库历史里留副本
-            # 端到端加密分享: GitHub 上放的也是密文, 文件名不透露原名
-            name = "shareweb-encrypted.bin" if row["e2e"] else (row["original_name"] or "download.bin")
-            result = github_mirror.mirror(row["token"], name, str(abs_path), release_only=bool(row["one_time"]))
+            if row["e2e"] and github_mirror.pieces_fit(size) and _github_room(size):
+                # 端到端加密分享 (只有密文, 一次性分享也一样): 切块放进仓库, 分享页能直接取回并解密, 不用手动解密
+                result = github_mirror.mirror_pieces(row["token"], str(abs_path), size)
+            else:
+                # 未加密的旧分享: 一次性的只用草稿 Release (删掉就彻底没了, 不在仓库历史里留副本)
+                # 端到端加密但太大 (或仓库已满) 的: Release, 文件名不透露原名
+                name = "shareweb-encrypted.bin" if row["e2e"] else (row["original_name"] or "download.bin")
+                # 端到端加密的一律放 Release: 仓库放不下了, 小文件也不能再往里放
+                result = github_mirror.mirror(row["token"], name, str(abs_path), release_only=bool(row["one_time"] or row["e2e"]))
         except Exception:
             logger.exception("github mirror upload error")
             return False
         if not result:
             return False
         remote, sha = result
+        if not remote.startswith("release:"):
+            _add_github_hist(size)
         with connect() as conn:
             updated = conn.execute("UPDATE shares SET github_path=?, github_sha=? WHERE id=?", (remote, sha, share_id)).rowcount
         if not updated:
@@ -373,6 +381,54 @@ def mirror_to_github(share_id) -> bool:
             return False
         log_event("system", "GITHUB_MIRROR", "SUCCESS", share_id, f"PATH={remote}")
         return True
+
+
+def _github_hist() -> int:
+    """上次压缩以来仓库新增的内容 (第一次用时以 GitHub 报告的仓库大小为准)。"""
+    v = app_settings.github_hist_bytes()
+    if v is None:
+        v = github_mirror.repo_size_bytes() or 0
+        app_settings.set_github_hist_bytes(v)
+    return v
+
+
+def _add_github_hist(n: int):
+    app_settings.set_github_hist_bytes(_github_hist() + int(n))
+
+
+def _github_active_bytes() -> int:
+    with connect() as conn:
+        return int(conn.execute("SELECT COALESCE(SUM(size),0) FROM shares WHERE github_path LIKE 'parts/%' OR github_path LIKE 'files/%'").fetchone()[0])
+
+
+def _github_room(size: int) -> bool:
+    """仓库还能不能放下 size 字节: 历史太长就先压缩; 仍在用的内容太多 (压缩也省不下来) 就不放。"""
+    if _github_hist() + size > github_mirror.SQUASH_AT:
+        squash_github_history(force=True)
+    return _github_active_bytes() + size <= github_mirror.ACTIVE_MAX
+
+
+def _mirror_owner(tokens):
+    def owned(key):
+        if key in tokens:
+            return True
+        base, sep, idx = key.rpartition("-")   # 多文件分享里单独镜像的文件: <token>-<序号>
+        return bool(sep) and idx.isdigit() and base in tokens
+    return owned
+
+
+def squash_github_history(force: bool = False) -> bool:
+    """GitHub 镜像仓库的「轮换」: 上次压缩以来新增内容超过 SQUASH_AT 时, 把分支换成只含仍有效分享的新根提交。"""
+    if not github_mirror.enabled() or (not force and _github_hist() <= github_mirror.SQUASH_AT):
+        return False
+    with connect() as conn:
+        tokens = {r[0] for r in conn.execute("SELECT token FROM shares")}
+    kept = github_mirror.squash(_mirror_owner(tokens))
+    if kept is None:
+        return False
+    app_settings.set_github_hist_bytes(kept)
+    log_event("system", "GITHUB_SQUASH", "SUCCESS", detail=f"KEPT_BYTES={kept}")
+    return True
 
 
 def get_github_download_url(share_id):
@@ -389,8 +445,10 @@ def get_github_download_url(share_id):
             row = conn.execute(query, (share_id,)).fetchone()
     if not row or not row["github_path"]:
         return None
+    pieces = github_mirror.pieces_of(row["github_path"], row["github_sha"])
     try:
-        url = github_mirror.temp_download_url(row["github_path"])
+        # 切块的: 先给第一块的直链, 之后每块由网页取之前再要 (直链临时有效)
+        url = github_mirror.piece_url(row["github_path"], 0) if pieces else github_mirror.temp_download_url(row["github_path"])
     except Exception:
         logger.exception("github temp url error")
         return None
@@ -398,7 +456,19 @@ def get_github_download_url(share_id):
         return None
     name = "shareweb-encrypted.bin" if row["e2e"] else row["original_name"]
     return {"url": url, "filename": github_mirror.download_filename(row["github_path"], row["github_sha"], name),
-            "release": github_mirror._parse_release(row["github_path"]) is not None}
+            "release": github_mirror._parse_release(row["github_path"]) is not None, "pieces": pieces[0] if pieces else 0}
+
+
+def get_github_piece_url(row, i: int) -> str | None:
+    """切块镜像的第 i 块的短时效直链。"""
+    pieces = github_mirror.pieces_of(row["github_path"], row["github_sha"])
+    if not github_mirror.enabled() or not pieces or not 0 <= i < pieces[0]:
+        return None
+    try:
+        return github_mirror.piece_url(row["github_path"], i)
+    except Exception:
+        logger.exception("github piece url error")
+        return None
 
 
 def _github_items(row) -> dict:
@@ -436,13 +506,7 @@ def sweep_github_orphans() -> int:
         return 0
     with connect() as conn:
         tokens = {r[0] for r in conn.execute("SELECT token FROM shares")}
-
-    def owned(key):
-        if key in tokens:
-            return True
-        base, sep, idx = key.rpartition("-")   # 多文件分享里单独镜像的文件: <token>-<序号>
-        return bool(sep) and idx.isdigit() and base in tokens
-
+    owned = _mirror_owner(tokens)
     orphans = [e for e in entries if not owned(e["key"])]
     # 防误删: 连错数据库 (比如本地测试时用了正式的 token) 会让几乎所有镜像看起来都没有主人
     if len(orphans) > 3 and len(orphans) * 2 > len(entries):
