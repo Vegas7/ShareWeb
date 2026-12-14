@@ -352,7 +352,7 @@ function bindGithub(d, filename, once) {
         // 端到端加密, 文件在 GitHub 仓库里: 网页可以直接取回密文并解密
         clearTimeout(slow); setKey(ghLabel, 'gh.btn'); ghBtn.disabled = false;
         setKey(msg, 'gh.e2eDirect');
-        e2eSave(d, { url: j.url, cross: true }, null);
+        e2eSave(d, { url: j.url, cross: true }, null, { anchor: msg });
         return;
       }
       const wrap = document.querySelector('#ghLinkWrap');
@@ -374,7 +374,7 @@ function bindGithub(d, filename, once) {
         const pick = document.querySelector('#ghDecrypt'); pick.classList.remove('hidden');
         document.querySelector('#ghFile').onchange = ev => {
           const f = ev.target.files[0]; ev.target.value = '';
-          if (f) e2eSave(d, { file: f }, once && once.ctl ? once.ctl(true) : null);
+          if (f) e2eSave(d, { file: f }, once && once.ctl ? once.ctl(true) : null, { anchor: document.querySelector('#ghDecrypt') });
         };
       }
       window.open(j.url, '_blank', 'noopener');
@@ -471,6 +471,12 @@ function dlStatus(key, args, frac) {
   setKey(document.querySelector('#dlMsg'), key, args);
   if (frac != null) document.querySelector('#dlBar').style.width = Math.round(frac * 100) + '%';
 }
+// 进度条放到发起这次下载的按钮下面 (直接下载 / 经 GitHub 下载), 「改为在这里保存」等按钮跟着它
+function placeProgress(anchor) {
+  const p = document.querySelector('#dlProgress'); if (!p || !anchor || anchor.nextElementSibling === p) return;
+  const extra = ['#saveHereBtn', '#saveAgainBtn'].map(sel => document.querySelector(sel)).filter(Boolean);
+  anchor.after(p); p.after(...extra);
+}
 let saveAgainBlob = null;
 function showSaveAgain(name) {
   if (document.querySelector('#saveAgainBtn')) return;
@@ -498,6 +504,7 @@ const errMsg = e => e && e.code === 'checksum' ? t('e2e.checksum') : e && e.code
 // once: 一次性分享 —— { claimed: 已认领 (通过 GitHub 拿过链接), claim(): 认领, setNote(key, args) } ;
 //   能确认文件完整保存时 (「另存为」写完, 或已在内存里解密并核对) 立即通知服务器删除
 async function e2eSave(d, src, once, opt = {}) {
+  if (opt.anchor) placeProgress(opt.anchor);
   const info = e2eInfo(d), total = E2E.layout(d.size).total;
   const onBytes = n => dlStatus('e2e.decrypting', { p: Math.floor(total ? n / total * 100 : 100) }, total ? n / total : 1);
   const claim = async () => !once || once.claimed || await once.claim();
@@ -533,7 +540,7 @@ async function e2eSave(d, src, once, opt = {}) {
     const job = await E2EDL.viaSW(src, info);
     if (job === null) { fail(new Error(t('e2e.tooBig'))); return; }
     job.done.then(r => r.ok ? dlStatus('e2e.saved', null, 1)
-      : r.error === 'cancelled' ? takenOver(() => e2eSave(d, src, once && { ...once, claimed: true }, { noSW: true }))
+      : r.error === 'cancelled' ? takenOver(() => e2eSave(d, src, once && { ...once, claimed: true }, { noSW: true, anchor: opt.anchor }))
       : fail({ code: r.error === 'checksum' ? 'checksum' : '', message: r.error }));
   } catch (e) { fail(e); }
 }
@@ -760,7 +767,7 @@ function renderFile(d, filename, exp) {
   if (d.e2e) document.querySelector('#dlBtn').addEventListener('click', e => {
     e.preventDefault();
     if (destroyed || !e.currentTarget.getAttribute('href')) return;
-    e2eSave(d, { url: downloadUrl }, onceCtl(false));
+    e2eSave(d, { url: downloadUrl }, onceCtl(false), { anchor: e.currentTarget });
   });
   else if (once) document.querySelector('#dlBtn').addEventListener('click', async e => {
     e.preventDefault();
