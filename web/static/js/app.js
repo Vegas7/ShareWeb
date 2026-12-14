@@ -31,10 +31,10 @@ I18N.add({
 // 端到端加密
 I18N.add({
   en:{'index.e2eNote8':'End-to-end encrypted. Only people with the link or code can open your files, not even us.',
-    'index.e2eNoteLink':'End-to-end encrypted. Only people with the link can open your files, not even us.','index.e2eHow':'How it works','upload.encrypting':'Encrypting in your browser {p}%','upload.e2eFailed':'Could not encrypt this file in your browser: {msg}',
+    'index.e2eNoteLink':'End-to-end encrypted. Only people with the link or code can open your files.','index.e2eHow':'How it works','upload.encrypting':'Encrypting in your browser {p}%','upload.e2eFailed':'Could not encrypt this file in your browser: {msg}',
     'result.e2e':'End-to-end encrypted','result.noCode':'No code this time (it was just taken). Share the link instead.'},
   zh:{'index.e2eNote8':'端到端加密。只有持有链接或提取码的人能打开你的文件，我们也不能。',
-    'index.e2eNoteLink':'端到端加密。只有持有链接的人能打开你的文件，我们也不能。','index.e2eHow':'了解原理',
+    'index.e2eNoteLink':'端到端加密。只有持有链接或提取码的人能打开你的文件。','index.e2eHow':'了解原理',
     'upload.encrypting':'正在浏览器里加密 {p}%','upload.e2eFailed':'无法在浏览器里加密这个文件：{msg}',
     'result.e2e':'端到端加密','result.noCode':'这次没能分配提取码（刚好被占用），请分享链接。'}
 });
