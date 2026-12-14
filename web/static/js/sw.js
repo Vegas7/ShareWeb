@@ -52,6 +52,29 @@ self.addEventListener('fetch', e => {
 async function notify(id, ok, error) {
   for (const c of await self.clients.matchAll({ includeUncontrolled: true })) c.postMessage({ type: 'e2e-done', id, ok, error });
 }
+// 下载的数据流: 读完、出错或被取消时通知页面 (nid 为空时不通知)。
+// 「被取消」多半是 IDM 等下载管理器接管了这次下载: 它们停掉浏览器的下载, 自己再向服务器要这个地址,
+// 但这个地址只存在于本浏览器 (服务器上没有明文), 所以页面要提示改用「在这里保存」。
+// 小文件可能在下载管理器停掉它之前就传完了: 结束前至少等到开始后 HOLD 毫秒, 这样接管也能被发现。
+const HOLD = 2000;
+function watched(body, nid) {
+  const r = body.getReader(), t0 = Date.now(); let sent = false;
+  const tell = (ok, err) => { if (!sent && nid) { sent = true; notify(nid, ok, err); } };
+  return new ReadableStream({
+    async pull(ctl) {
+      try {
+        const { done, value } = await r.read();
+        if (!done) { ctl.enqueue(value); return; }
+        const wait = HOLD - (Date.now() - t0);
+        if (wait > 0) await new Promise(res => setTimeout(res, wait));
+        if (sent) return;   // 等待期间被取消了
+        ctl.close(); tell(true);
+      }
+      catch (e) { tell(false, (e && e.code) || String((e && e.message) || e)); ctl.error(e); }
+    },
+    cancel(reason) { tell(false, 'cancelled'); return r.cancel(reason).catch(() => {}); },
+  });
+}
 // 密文: 用户选的本地文件, 或服务器 / GitHub 上的地址; range 为 [起, 止] (含) 时只取这一段
 async function source(job, range) {
   if (job.file) return (range ? job.file.slice(range[0], range[1] + 1) : job.file).stream();
@@ -72,8 +95,8 @@ async function handle(request, u, event) {
     if (u.searchParams.get('dl') === '1') {
       // 下载 zip 里的一个文件: 整段边取边解密 (每条记录都有校验, 被改动会中断下载)
       try {
-        const body = it.len ? await plainRange(job, k, L, it.off, it.off + it.len - 1) : new Uint8Array(0);
-        return new Response(body, { headers: { 'Content-Type': 'application/octet-stream', 'Content-Length': String(it.len), 'Content-Disposition': attachment(it.name || 'download.bin') } });
+        const body = it.len ? await plainRange(job, k, L, it.off, it.off + it.len - 1) : new Blob([]).stream();
+        return new Response(watched(body, u.searchParams.get('n')), { headers: { 'Content-Type': 'application/octet-stream', 'Content-Length': String(it.len), 'Content-Disposition': attachment(it.name || 'download.bin') } });
       } catch (err) { return new Response('Download failed: ' + (err.message || err), { status: 502 }); }
     }
     return stream(request, job, k, L, it.off, it.len, it.type);
@@ -84,12 +107,9 @@ async function handle(request, u, event) {
   let body;
   try { body = await source(job); } catch (err) { notify(id, false, String(err.message || err)); return new Response('Download failed: ' + (err.message || err), { status: 502 }); }
   const h = new SHA256();
-  const out = body.pipeThrough(E2E.decryptor(k, job.size, 0, p => h.update(p))).pipeThrough(new TransformStream({
-    flush(ctl) {
-      if (job.sha && h.digest() !== job.sha) { notify(id, false, 'checksum'); ctl.error(new Error('checksum mismatch')); }
-      else notify(id, true);
-    },
-  }));
+  const out = watched(body.pipeThrough(E2E.decryptor(k, job.size, 0, p => h.update(p))).pipeThrough(new TransformStream({
+    flush() { if (job.sha && h.digest() !== job.sha) throw new E2E.E2EError('checksum'); },
+  })), id);
   const name = job.name || 'download.bin';
   return new Response(out, { headers: {
     'Content-Type': 'application/octet-stream', 'Content-Length': String(job.size),

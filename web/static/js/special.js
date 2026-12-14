@@ -40,6 +40,7 @@ I18N.add({
     'sp.pv.not.t': 'What isn’t end-to-end encrypted',
     'sp.pv.not.d': 'Only shares marked <b>End-to-end encrypted</b> on their page work this way. Shares made through the API and shares made before this feature arrived are stored so the server can read them.',
     'sp.pv.lost': 'Because we can’t read your files, we also can’t recover them: if both the link and the code are lost, so is the share.',
+    'sp.pv.dm': 'Download managers such as IDM can’t fetch these files, because only your browser can decrypt them. On Chrome and Edge the page asks where to save the file, so download managers don’t get in the way.',
     'sp.blockedTitle': 'Downloads blocked?',
     'sp.blockedLead': 'Some offices and schools block downloads or only allow certain sites. A file share page offers two ways around that.',
     'sp.gh.t': 'Download via GitHub',
@@ -95,6 +96,7 @@ I18N.add({
     'sp.pv.not.t': '哪些不是端到端加密',
     'sp.pv.not.d': '只有页面上标着<b>端到端加密</b>的分享才这样处理。通过 API 创建的分享，以及这个功能上线前的分享，服务器能读取其内容。',
     'sp.pv.lost': '正因为我们读不到你的文件，也就无法替你找回：链接和提取码都丢了，分享也就找不回来了。',
+    'sp.pv.dm': 'IDM 等下载管理器取不到这些文件，因为只有你的浏览器能解密它们。在 Chrome 和 Edge 上，页面会询问保存位置，下载管理器不会接管。',
     'sp.blockedTitle': '下载被拦截？',
     'sp.blockedLead': '有些公司和学校会拦截下载，或只允许访问指定网站。文件分享页提供两种绕过的办法。',
     'sp.gh.t': '通过 GitHub 下载',
@@ -283,7 +285,7 @@ function render(cfg) {
         ${pv('key', H('sp.pv.key.d'))}
         ${pv('code', H('sp.pv.code.d') + ' ' + (codeLen === 8 ? S('sp.pv.code8') : S('sp.pv.codeShort', { n: codeLen })))}
         ${pv('once', H('sp.pv.once.d'))}
-        ${pv('not', H('sp.pv.not.d') + '</p><p class="sp-tip">' + S('sp.pv.lost'))}
+        ${pv('not', H('sp.pv.not.d') + '</p><p class="sp-tip">' + S('sp.pv.dm') + '</p><p class="sp-tip">' + S('sp.pv.lost'))}
       </div>
     </section>
 

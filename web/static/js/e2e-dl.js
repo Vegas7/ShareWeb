@@ -1,9 +1,10 @@
 // 分享页: 端到端加密分享的下载、预览和「一次性分享」的销毁确认 (解密都在浏览器里完成, 见 e2e.js / sw.js)。
 //
 // 保存文件有三种方式, 按浏览器能力选:
-//   sw     service worker 边下边解密, 交给浏览器的下载管理器 (任意大小; Chrome / Edge / Firefox)
-//   fsa    「另存为」对话框, 网页自己把解密后的数据写进用户选的文件 (Chrome / Edge 电脑版);
+//   fsa    「另存为」对话框, 网页自己把解密后的数据写进用户选的文件 (Chrome / Edge 电脑版, 优先用它);
+//          不是浏览器下载, IDM 等下载管理器不会接管 (它们向服务器重新请求, 只能拿到密文)。
 //          写完、关闭文件成功就说明文件确实存好了, 一次性分享据此立即销毁
+//   sw     service worker 边下边解密, 交给浏览器的下载 (任意大小; Firefox 等); 被下载管理器接管时页面会知道
 //   memory 整个解密进内存再保存 (不能用 service worker 时, 比如 Safari 和 Firefox 隐私窗口; 有大小上限)
 (function (g) {
   'use strict';
@@ -82,21 +83,27 @@
     try { return await g.showSaveFilePicker({ suggestedName: name || 'download.bin' }); }
     catch (e) { if (e && e.name === 'AbortError') return null; throw e; }
   }
-  async function writeTo(handle, src, info, onBytes) {
+  async function writeStream(handle, makeStream) {
     const w = await handle.createWritable();
-    try { await (await plainStream(src, info, onBytes)).pipeTo(w); }   // 出错时 pipeTo 会中止写入, 不留下半个文件
+    try { await (await makeStream()).pipeTo(w); }   // 出错时 pipeTo 会中止写入, 不留下半个文件
     catch (e) { try { await w.abort(); } catch (_) {} throw e; }
+  }
+  const writeTo = (handle, src, info, onBytes) => writeStream(handle, () => plainStream(src, info, onBytes));
+  // service worker 生成的下载 (隐藏 iframe 打开 path); 返回 { done }: 读完、出错或被取消时兑现
+  function swDownload(path, id) {
+    id = id || newId();
+    const done = new Promise(res => waiters.set(id, res));
+    const f = document.createElement('iframe'); f.hidden = true;
+    f.src = path + (path.includes('?') ? '&' : '?') + 'n=' + id;
+    document.body.append(f); setTimeout(() => f.remove(), 120000);
+    return { done };
   }
   // 交给 service worker 下载: 打开一个隐藏的 iframe; 返回 { done }: 下载结束 (或失败) 时兑现的 Promise
   async function viaSW(src, info) {
     const id = await swJob({ url: src.url && new URL(src.url, location.href).href, file: src.file || null, cross: !!src.cross,
       ck: info.ck, size: info.size, sha: info.sha || '', name: info.name, mime: info.type || '' });
     if (!id) return null;
-    const done = new Promise(res => waiters.set(id, res));
-    const f = document.createElement('iframe'); f.hidden = true;
-    f.src = `/__e2e/${id}/${encodeURIComponent(info.name || 'download.bin')}`;
-    document.body.append(f); setTimeout(() => f.remove(), 120000);
-    return { done };
+    return swDownload(`/__e2e/${id}/${encodeURIComponent(info.name || 'download.bin')}`, id);
   }
   // 在线播放 / 预览用的地址 (经 service worker 按需解密); 不能用时返回 null
   async function mediaUrl(src, info) {
@@ -127,6 +134,24 @@
     const plain = new Uint8Array(await new Response(r.body.pipeThrough(E2E.decryptor(k, info.size, r0, null, r1 + 1))).arrayBuffer());
     return new Blob([plain.subarray(a - r0 * E2E.REC, b - r0 * E2E.REC + 1)], { type: type || '' });
   }
+  // 同上, 但边取边解密成流 (用「另存为」保存多文件分享里的一个文件, 不占内存)
+  async function rangeStream(src, info, a, b) {
+    if (b < a) return new Blob([]).stream();
+    const k = await E2E.keys(info.ck), L = E2E.layout(info.size);
+    const r0 = Math.floor(a / E2E.REC), r1 = Math.floor(b / E2E.REC), c0 = r0 * E2E.RS, c1 = r1 * E2E.RS + E2E.cipherLen(L, r1) - 1;
+    const r = await fetch(src.url, { headers: { Range: `bytes=${c0}-${c1}` }, cache: 'no-store' });
+    if (r.status !== 206) throw new Error('HTTP ' + r.status);
+    let skip = a - r0 * E2E.REC, take = b - a + 1;
+    return r.body.pipeThrough(E2E.decryptor(k, info.size, r0, null, r1 + 1)).pipeThrough(new TransformStream({
+      transform(c, ctl) {
+        if (take <= 0) return;
+        if (skip >= c.length) { skip -= c.length; return; }
+        c = c.subarray(skip); skip = 0;
+        if (c.length > take) c = c.subarray(0, take);
+        take -= c.length; ctl.enqueue(c);
+      },
+    }));
+  }
   // 缩略图包: 用 CK 推出的另一把密钥解开, 每张缩略图 / 预览图是其中的一段
   async function thumbPack(tok, ck, size) {
     const r = await fetch(`/api/share/${encodeURIComponent(tok)}/thumbs`, { cache: 'no-store' });
@@ -135,6 +160,6 @@
     return E2E.openBytes(k, E2E.unb64((await r.text()).trim()), size);
   }
 
-  g.E2EDL = { MEM_CAP, MEDIA_CAP, IMAGE_CAP, isSafari, isMobile, canFSA, sw, pickFile, writeTo, viaSW, toBlob, saveBlob, mediaUrl, plainStream,
+  g.E2EDL = { MEM_CAP, MEDIA_CAP, IMAGE_CAP, isSafari, isMobile, canFSA, sw, pickFile, writeTo, writeStream, viaSW, swDownload, rangeStream, toBlob, saveBlob, mediaUrl, plainStream,
     galleryJob, rangeBlob, thumbPack };
 })(window);

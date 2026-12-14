@@ -175,6 +175,10 @@ I18N.add({
     'e2e.decrypting': 'Decrypting in this browser {p}%',
     'e2e.downloading': 'Decrypting into your downloads…',
     'e2e.saved': 'Downloaded and verified ✓',
+    'e2e.saving': 'Decrypting and saving…',
+    'e2e.takenOver': 'The download stopped. If a download manager such as IDM took it over, it can’t open this file, because the file is decrypted only in this browser.',
+    'e2e.saveHere': 'Save it here instead',
+    'e2e.takenOverBig': 'This file is too large to save without the browser’s own download. Turn off your download manager’s browser integration for this site and try again, or open the link in Chrome or Edge on a computer.',
     'e2e.failed': 'Download failed: {msg}',
     'e2e.checksum': 'the file didn’t match its checksum',
     'e2e.gone': 'this share is no longer available',
@@ -201,6 +205,10 @@ I18N.add({
     'e2e.decrypting': '正在浏览器里解密 {p}%',
     'e2e.downloading': '正在解密并下载…',
     'e2e.saved': '已下载并校验 ✓',
+    'e2e.saving': '正在解密并保存…',
+    'e2e.takenOver': '下载停止了。如果是 IDM 等下载管理器接管了下载，它打不开这个文件：文件只在这个浏览器里解密。',
+    'e2e.saveHere': '改为在这里保存',
+    'e2e.takenOverBig': '文件太大，只能用浏览器自己的下载来保存。请在下载管理器里关闭对本站的浏览器集成后重试，或在电脑上用 Chrome 或 Edge 打开链接。',
     'e2e.failed': '下载失败：{msg}',
     'e2e.checksum': '文件与校验码不符',
     'e2e.gone': '这个分享已不存在',
@@ -472,18 +480,31 @@ function showSaveAgain(name) {
   b.onclick = () => E2EDL.saveBlob(saveAgainBlob, name);
   document.querySelector('#dlProgress').after(b);
 }
+// 下载被停掉 (多半是下载管理器接管了): 提示, 并给一个「改为在这里保存」按钮 (点击时重新保存, 不再交给浏览器下载)
+function takenOver(retry) {
+  dlStatus('e2e.takenOver', null, 0);
+  let b = document.querySelector('#saveHereBtn');
+  if (!b) {
+    b = document.createElement('button');
+    b.className = 'primary accent wide'; b.id = 'saveHereBtn'; b.style.marginTop = '8px';
+    b.dataset.i18n = 'e2e.saveHere'; b.textContent = t('e2e.saveHere');
+    document.querySelector('#dlProgress').after(b);
+  }
+  b.onclick = () => { b.remove(); retry(); };
+}
 const errMsg = e => e && e.code === 'checksum' ? t('e2e.checksum') : e && e.code === 'gone' ? t('e2e.gone') : (e && e.message) || String(e);
 // 保存端到端加密的文件。要在点击事件里直接调用 (Chrome 的「另存为」对话框必须在用户点击的当下打开)。
 // src: { url } 服务器 / GitHub 上的密文, 或 { file } 用户选的本地密文文件
 // once: 一次性分享 —— { claimed: 已认领 (通过 GitHub 拿过链接), claim(): 认领, setNote(key, args) } ;
 //   能确认文件完整保存时 (「另存为」写完, 或已在内存里解密并核对) 立即通知服务器删除
-async function e2eSave(d, src, once) {
+async function e2eSave(d, src, once, opt = {}) {
   const info = e2eInfo(d), total = E2E.layout(d.size).total;
   const onBytes = n => dlStatus('e2e.decrypting', { p: Math.floor(total ? n / total * 100 : 100) }, total ? n / total : 1);
   const claim = async () => !once || once.claimed || await once.claim();
   const fail = e => { dlStatus('e2e.failed', { msg: errMsg(e) }); };
   try {
-    if (E2EDL.canFSA && (once || (!await E2EDL.sw() && d.size > E2EDL.MEM_CAP))) {
+    // 电脑版 Chrome / Edge: 一律用「另存为」, 由网页自己写文件。这不是浏览器下载, IDM 等下载管理器不会接管
+    if (E2EDL.canFSA) {
       let handle = null;
       try { handle = await E2EDL.pickFile(info.name); } catch (e) { handle = undefined; }   // 没有点击激活等: 改用别的方式
       if (handle === null) return;   // 用户取消
@@ -495,8 +516,10 @@ async function e2eSave(d, src, once) {
         return;
       }
     }
-    if (once && d.size <= E2EDL.MEM_CAP || !once && !await E2EDL.sw()) {
-      if (d.size > E2EDL.MEM_CAP) { dlStatus('e2e.tooBig'); return; }
+    // opt.noSW: 浏览器下载刚被下载管理器接管过, 这次不再交给浏览器下载
+    const useSW = !opt.noSW && (!once || d.size > E2EDL.MEM_CAP) && await E2EDL.sw();
+    if (!useSW) {
+      if (d.size > E2EDL.MEM_CAP) { dlStatus(opt.noSW ? 'e2e.takenOverBig' : 'e2e.tooBig'); return; }
       if (!await claim()) return;
       saveAgainBlob = await E2EDL.toBlob(src, info, onBytes);
       if (once) { await confirmOnce(); dlStatus('once.destroyedMem', null, 1); showSaveAgain(info.name); once.done && once.done(); }
@@ -509,7 +532,9 @@ async function e2eSave(d, src, once) {
     dlStatus('e2e.downloading', null, 0);
     const job = await E2EDL.viaSW(src, info);
     if (job === null) { fail(new Error(t('e2e.tooBig'))); return; }
-    job.done.then(r => r.ok ? dlStatus('e2e.saved', null, 1) : fail({ code: r.error === 'checksum' ? 'checksum' : '', message: r.error }));
+    job.done.then(r => r.ok ? dlStatus('e2e.saved', null, 1)
+      : r.error === 'cancelled' ? takenOver(() => e2eSave(d, src, once && { ...once, claimed: true }, { noSW: true }))
+      : fail({ code: r.error === 'checksum' ? 'checksum' : '', message: r.error }));
   } catch (e) { fail(e); }
 }
 
@@ -862,12 +887,33 @@ function bindBundle(bundle, d) {
     document.addEventListener('click', async ev => {
       const a = ev.target.closest('.g-dl, .bl-dl, #lbDl'); if (!a || a.dataset.i == null) return;
       ev.preventDefault();
-      const i = Number(a.dataset.i), e = E2EG.items[i];
-      if (E2EG.id) {
-        const f = document.createElement('iframe'); f.hidden = true; f.src = swItem(i) + '?dl=1';
-        document.body.append(f); setTimeout(() => f.remove(), 120000); return;
-      }
-      try { const u = await e2eItem(i); const b = await (await fetch(u)).blob(); E2EDL.saveBlob(b, e.name); } catch (err) { dlStatus('e2e.failed', { msg: errMsg(err) }); }
+      const i = Number(a.dataset.i), e = E2EG.items[i], src = { url: `/download/${encodeURIComponent(token)}?inline=1` };
+      const failed = err => dlStatus('e2e.failed', { msg: errMsg(err) });
+      const inMemory = async () => {
+        if (e.size > E2EDL.MEM_CAP) throw new Error(t('e2e.takenOverBig'));
+        E2EDL.saveBlob(await E2EDL.rangeBlob(src, E2EG.info, e.off, e.off + e.size - 1, e.type), e.name);
+      };
+      try {
+        // 电脑版 Chrome / Edge: 「另存为」, 网页自己写文件 (下载管理器不会接管)
+        if (E2EDL.canFSA) {
+          let h; try { h = await E2EDL.pickFile(e.name); } catch (_) { h = undefined; }
+          if (h === null) return;
+          if (h) {
+            dlStatus('e2e.saving', null, 0);
+            await E2EDL.writeStream(h, () => E2EDL.rangeStream(src, E2EG.info, e.off, e.off + e.size - 1));
+            dlStatus('e2e.saved', null, 1); return;
+          }
+        }
+        if (E2EG.id) {
+          E2EDL.swDownload(swItem(i) + '?dl=1').done.then(r => {
+            if (r.ok) return;
+            if (r.error === 'cancelled') takenOver(() => inMemory().catch(failed));
+            else failed({ code: r.error === 'checksum' ? 'checksum' : '', message: r.error });
+          });
+          return;
+        }
+        await inMemory();
+      } catch (err) { failed(err); }
     });
   }
   const images = bundle.map((e, i) => ({ ...e, i })).filter(e => e.view);
