@@ -843,7 +843,8 @@ def _settings_payload():
         "evictable_count": len(evictable),
         "evictable_bytes": sum(int(r["size"] or 0) for r in evictable),
         "default_max_upload_mb": app_settings.default_max_upload_mb(),
-        "max_upload_mb_cap": app_settings.MAX_UPLOAD_MB_CAP,
+        "max_upload_choices": list(app_settings.MAX_UPLOAD_CHOICES),
+        "github_enabled": github_mirror.enabled(),
         "capacity_bytes": app_settings.upload_capacity_bytes(),
         "disk_reserve_bytes": app_settings.DISK_RESERVE_BYTES,
         "disk": {"total": total, "used": used, "free": free},
@@ -860,6 +861,8 @@ async def admin_get_settings():
 @admin_api.put("/settings")
 async def admin_put_settings(request: Request, payload: AdminSettingsRequest):
     changes = []
+    if payload.max_upload_mb is not None and payload.max_upload_mb not in app_settings.MAX_UPLOAD_CHOICES:
+        raise HTTPException(400, "max_upload_mb must be one of 1024, 2048, 4096 or 0 (unlimited)")
     if payload.max_upload_mb is not None and payload.max_upload_mb != settings.max_upload_mb:
         changes.append(f"MAX_UPLOAD_MB={settings.max_upload_mb}->{payload.max_upload_mb}")
         await run_in_threadpool(app_settings.set_max_upload_mb, payload.max_upload_mb)

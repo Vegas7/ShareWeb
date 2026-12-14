@@ -17,6 +17,8 @@ from .security import utcnow, iso
 DISK_RESERVE_BYTES = 1024 ** 3
 # 自定义上限允许的最大值 (1 TB); 再大也没有意义, 实际受磁盘剩余空间约束。
 MAX_UPLOAD_MB_CAP = 1024 * 1024
+# 后台可选的单文件上限 (MB): 1 GB / 2 GB / 4 GB / 不限制 (0)
+MAX_UPLOAD_CHOICES = (1024, 2048, 4096, 0)
 
 _DEFAULT_MAX_UPLOAD_MB = settings.max_upload_mb
 

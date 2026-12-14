@@ -620,9 +620,6 @@ html.admin-page{scrollbar-gutter:stable}
 .limit-opt:hover span{border-color:var(--accent)}
 .limit-opt input:checked + span{border-color:transparent;background:var(--accent-soft);color:var(--accent)}
 .limit-opt input:focus-visible + span{outline:2px solid var(--accent);outline-offset:2px}
-.limit-custom{margin-top:10px;max-width:320px}
-.limit-custom .input{flex:1}
-.limit-custom select.input{flex:0 0 auto;width:auto;padding:11px 30px 11px 12px}
 .limit-info{margin-top:14px;padding:12px 14px;border-radius:12px;background:var(--fill);font-size:13.5px;color:var(--muted);display:grid;gap:4px}
 .limit-info b{color:var(--text);font-variant-numeric:tabular-nums}
 .limit-info .warn{color:var(--warn)}

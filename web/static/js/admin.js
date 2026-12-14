@@ -68,11 +68,12 @@ I18N.add({
     'admin.geoTitle': 'Visitors by country', 'admin.geoSub': 'Unique IPs recorded in the visitor log', 'admin.geoEmpty': 'No visitors recorded yet',
     'admin.geoIps': '{n} IPs', 'admin.geoUnknown': 'Unknown', 'admin.geoOther': 'Other countries',
     'admin.limitTitle': 'Max file size', 'admin.limitDesc': 'The largest single file visitors can upload. Takes effect immediately; files already stored are not affected.',
-    'admin.limitNone': 'No limit', 'admin.limitCustom': 'Custom', 'admin.save': 'Save',
+    'admin.limitNone': 'Unlimited', 'admin.save': 'Save',
     'admin.limitCurrent': 'Currently in effect: {v}', 'admin.limitCapacity': 'Free disk space is {free}, so the largest file the server can actually take right now is about {cap} ({reserve} is always kept free).',
     'admin.limitNoneNote': 'With no limit, file size is only bounded by free disk space.',
     'admin.limitOverCap': 'This is more than the disk can currently hold; uploads larger than about {cap} will still fail.',
-    'admin.limitInvalid': 'Enter a whole number between 1 MB and 1 TB.', 'admin.limitSaved': 'Saved. New uploads use this limit now.',
+    'admin.limitInvalid': 'Choose one of the options.', 'admin.limitSaved': 'Saved. New uploads use this limit now.',
+    'admin.limitGithub': 'Download via GitHub: files up to 1 GB are decrypted in one step, files from 1 GB to 2 GB need an extra decrypt step, and larger files can only be downloaded directly.',
     'admin.limitUnchanged': 'No changes to save.',
     'admin.evictTitle': 'Free up space automatically',
     'admin.evictDesc': 'When the disk doesn\'t have room for a file being uploaded, delete the oldest files first until there is enough space. Locked files and text shares are never deleted.',
@@ -159,11 +160,12 @@ I18N.add({
     'admin.geoTitle': '访客来源', 'admin.geoSub': '访客记录中的独立 IP 数，按国家/地区', 'admin.geoEmpty': '暂无访客记录',
     'admin.geoIps': '{n} 个 IP', 'admin.geoUnknown': '未知', 'admin.geoOther': '其他国家/地区',
     'admin.limitTitle': '单文件大小上限', 'admin.limitDesc': '访客可上传的单个文件最大大小。保存后立即生效，已保存的文件不受影响。',
-    'admin.limitNone': '不限制', 'admin.limitCustom': '自定义', 'admin.save': '保存',
+    'admin.limitNone': '不限制', 'admin.save': '保存',
     'admin.limitCurrent': '当前生效：{v}', 'admin.limitCapacity': '磁盘剩余 {free}，服务器目前实际能接收的单个文件最大约 {cap}（始终保留 {reserve} 不写满）。',
     'admin.limitNoneNote': '不限制时，单个文件大小只受磁盘剩余空间约束。',
     'admin.limitOverCap': '所选上限超过了磁盘当前能容纳的大小，超过约 {cap} 的文件仍会上传失败。',
-    'admin.limitInvalid': '请输入 1 MB 到 1 TB 之间的整数。', 'admin.limitSaved': '已保存，新上传立即按此上限执行。',
+    'admin.limitInvalid': '请选择一个选项。', 'admin.limitSaved': '已保存，新上传立即按此上限执行。',
+    'admin.limitGithub': '通过 GitHub 下载：1 GB 以内的文件一步完成解密，1 GB 到 2 GB 的文件需要多一步手动解密，更大的文件只能直接下载。',
     'admin.limitUnchanged': '没有需要保存的修改。',
     'admin.evictTitle': '空间不足时自动清理',
     'admin.evictDesc': '上传文件时如果磁盘剩余空间不够，按上传时间从最旧的文件开始删除，直到腾出足够的空间。已锁定的文件和文本共享不会被删除。',
@@ -892,25 +894,24 @@ let resizeTimer;
 new ResizeObserver(() => { clearTimeout(resizeTimer); resizeTimer = setTimeout(() => { if (overview) { renderTrend(); renderTypes(); renderGeo(); } }, 60); }).observe($('#trendChart'));
 
 // ---- 高级设置: 单文件大小上限 ----
-const PRESETS = ['500', '1024', '4096', '0'];
+// 可选的单文件上限 (MB, 0 = 不限制); 服务器只接受这几个值
+const PRESETS = ['1024', '2048', '4096', '0'];
 let adminSettings = null;
 const fmtLimit = mb => mb === 0 ? t('admin.limitNone') : mb % 1024 === 0 ? `${mb / 1024} GB` : `${mb} MB`;
 function chosenLimitMb() {
   const v = document.querySelector('#limitOptions input:checked')?.value;
-  if (v !== 'custom') return Number(v);
-  const n = Number($('#limitValue').value);
-  if (!Number.isInteger(n) || n < 1) return NaN;
-  return n * Number($('#limitUnit').value);
+  return v == null ? NaN : Number(v);
 }
 function renderLimitInfo() {
   if (!adminSettings) return;
   const s = adminSettings, mb = chosenLimitMb();
-  $('#limitCustom').classList.toggle('hidden', document.querySelector('#limitOptions input:checked')?.value !== 'custom');
   const lines = [`<div>${S('admin.limitCurrent', { v: fmtLimit(s.max_upload_mb) })}</div>`,
     `<div>${S('admin.limitCapacity', { free: fmtSize(s.disk.free), cap: fmtSize(s.capacity_bytes), reserve: fmtLimit(s.disk_reserve_bytes / 1048576) })}</div>`];
   // 开启自动清理时, 可腾出的空间也算进最大可接收大小
   const maxCap = s.capacity_bytes + (s.auto_evict ? s.evictable_bytes : 0);
   if (mb === 0) lines.push(`<div>${S('admin.limitNoneNote')}</div>`);
+  // 超过 1 GB 的文件, 「通过 GitHub 下载」不再一步完成 (超过 2 GB 则没有)
+  if (s.github_enabled && (mb === 0 || mb > 1024)) lines.push(`<div>${S('admin.limitGithub')}</div>`);
   if (mb >= 0 && (mb === 0 ? Infinity : mb * 1024 * 1024) > s.capacity_bytes) {
     if (mb > 0 && mb * 1024 * 1024 > maxCap) lines.push(`<div class="warn">⚠ ${S('admin.limitOverCap', { cap: fmtSize(maxCap) })}</div>`);
     else if (s.auto_evict) lines.push(`<div>${S('admin.limitEvictNote', { cap: fmtSize(maxCap) })}</div>`);
@@ -926,13 +927,9 @@ function renderEvict() {
   $('#evictInfo').innerHTML = lines.join('');
 }
 function renderSettings() {
-  const mb = adminSettings.max_upload_mb, preset = PRESETS.includes(String(mb));
-  document.querySelectorAll('#limitOptions input').forEach(r => { r.checked = preset ? r.value === String(mb) : r.value === 'custom'; });
-  if (!preset) {
-    const gb = mb % 1024 === 0;
-    $('#limitUnit').value = gb ? '1024' : '1';
-    $('#limitValue').value = gb ? mb / 1024 : mb;
-  }
+  // 以前设过的其它值 (如 500 MB) 照常生效, 「当前生效」里会显示; 这时哪个选项都不选中
+  const mb = String(adminSettings.max_upload_mb);
+  document.querySelectorAll('#limitOptions input').forEach(r => { r.checked = r.value === mb; });
   renderLimitInfo();
   renderEvict();
   renderCodeLen();
@@ -946,15 +943,8 @@ async function loadSettings() {
     setKey($('#limitMsg'), 'admin.lockFailed', { msg: e.message });
   }
 }
-$('#limitOptions').addEventListener('change', () => {
-  if (document.querySelector('#limitOptions input:checked')?.value === 'custom' && !$('#limitValue').value) $('#limitValue').focus();
-  setKey($('#limitMsg'), null);
-  renderLimitInfo();
-});
-$('#limitValue').addEventListener('input', () => { setKey($('#limitMsg'), null); renderLimitInfo(); });
-$('#limitUnit').addEventListener('change', renderLimitInfo);
+$('#limitOptions').addEventListener('change', () => { setKey($('#limitMsg'), null); renderLimitInfo(); });
 document.addEventListener('langchange', renderLimitInfo);
-$('#limitValue').addEventListener('keydown', e => { if (e.key === 'Enter') $('#limitSave').click(); });
 $('#autoEvict').addEventListener('change', async e => {
   const on = e.target.checked;
   if (on && !confirm(t('admin.evictConfirm'))) { e.target.checked = false; return; }
@@ -974,7 +964,7 @@ document.addEventListener('langchange', renderEvict);
 
 $('#limitSave').onclick = async () => {
   const mb = chosenLimitMb();
-  if (!Number.isInteger(mb) || mb < 0 || mb > (adminSettings?.max_upload_mb_cap || 1048576)) { setKey($('#limitMsg'), 'admin.limitInvalid'); return; }
+  if (!PRESETS.includes(String(mb))) { setKey($('#limitMsg'), 'admin.limitInvalid'); return; }
   if (adminSettings && mb === adminSettings.max_upload_mb) { setKey($('#limitMsg'), 'admin.limitUnchanged'); return; }
   const btn = $('#limitSave');
   btn.disabled = true;

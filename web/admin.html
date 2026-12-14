@@ -7,7 +7,7 @@
   <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
   <link rel="icon" href="/static/favicon-32.png" sizes="32x32" type="image/png">
   <link rel="apple-touch-icon" href="/static/apple-touch-icon.png">
-  <link rel="stylesheet" href="/static/css/app.css?v=20261216-4">
+  <link rel="stylesheet" href="/static/css/app.css?v=20261217-1">
   <script src="/static/js/prefs.js?v=20261213-2"></script>
 </head>
 <body>
@@ -196,18 +196,10 @@
             <h2 data-i18n="admin.limitTitle">Max file size</h2>
             <p class="meta" data-i18n="admin.limitDesc">The largest single file visitors can upload. Takes effect immediately; files already stored are not affected.</p>
             <div class="limit-options" id="limitOptions" role="radiogroup">
-              <label class="limit-opt"><input type="radio" name="limit" value="500"><span>500 MB</span></label>
               <label class="limit-opt"><input type="radio" name="limit" value="1024"><span>1 GB</span></label>
+              <label class="limit-opt"><input type="radio" name="limit" value="2048"><span>2 GB</span></label>
               <label class="limit-opt"><input type="radio" name="limit" value="4096"><span>4 GB</span></label>
-              <label class="limit-opt"><input type="radio" name="limit" value="0"><span data-i18n="admin.limitNone">No limit</span></label>
-              <label class="limit-opt"><input type="radio" name="limit" value="custom"><span data-i18n="admin.limitCustom">Custom</span></label>
-            </div>
-            <div class="row limit-custom hidden" id="limitCustom">
-              <input id="limitValue" class="input" type="number" min="1" step="1" inputmode="numeric" aria-label="Size">
-              <select id="limitUnit" class="input sort-select" aria-label="Unit">
-                <option value="1">MB</option>
-                <option value="1024" selected>GB</option>
-              </select>
+              <label class="limit-opt"><input type="radio" name="limit" value="0"><span data-i18n="admin.limitNone">Unlimited</span></label>
             </div>
             <div class="limit-info" id="limitInfo"></div>
             <div class="row" style="margin-top:16px">
@@ -439,6 +431,6 @@ print(share["code"], share["url"])</pre>
     </div>
   </main>
   <div class="chart-tip hidden" id="chartTip" role="status"></div>
-  <script src="/static/js/admin.js?v=20261215-1"></script>
+  <script src="/static/js/admin.js?v=20261217-1"></script>
 </body>
 </html>
