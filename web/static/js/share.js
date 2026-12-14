@@ -189,6 +189,8 @@ I18N.add({
     'e2e.noPlayer': 'Online playback isn’t available in this browser for encrypted files of this size. Download the file to play it.',
     'once.destroyed': 'Saved and verified. This one-time share has now been deleted from the server.',
     'once.destroyedMem': 'Decrypted and verified, and the share has been deleted from the server. If the file didn’t save, use “Save again”. Keep this page open until it’s saved.',
+    'once.destroyedText': 'The encrypted text is ready and this one-time share has been deleted from the server. Copy the text below before you leave this page.',
+    'once.goneTitle': 'This one-time share is gone',
     'once.textE2E': 'One-time share: this text has been deleted from the server. Copy it before you leave this page.',
     'gh.e2eDirect': 'Downloading from GitHub and decrypting in this browser…',
     'gh.e2eRelease': 'GitHub serves this file still encrypted. Download it with “Open download”, then choose the downloaded file here to decrypt it.',
@@ -221,6 +223,8 @@ I18N.add({
     'e2e.noPlayer': '这个浏览器无法在线播放这么大的加密文件，请下载后播放。',
     'once.destroyed': '已保存并校验。这个一次性分享已从服务器删除。',
     'once.destroyedMem': '已解密并校验，分享已从服务器删除。如果文件没有保存成功，请点“重新保存”。保存好之前不要关闭这个页面。',
+    'once.destroyedText': '加密文本已生成，这个一次性分享已从服务器删除。离开页面前请先复制下面的文本。',
+    'once.goneTitle': '这个一次性分享已销毁',
     'once.textE2E': '一次性分享：这段文字已从服务器删除，离开本页前请先复制。',
     'gh.e2eDirect': '正在从 GitHub 下载并在浏览器里解密…',
     'gh.e2eRelease': 'GitHub 上的文件仍是加密的。请先点“打开下载”下载它，再在这里选择下载好的文件进行解密。',
@@ -484,6 +488,42 @@ function placeProgress(anchor) {
   anchor.after(p); p.after(...extra);
 }
 let saveAgainBlob = null;
+// 一次性分享销毁后: 文件信息和下载入口「化为尘土」(snap.js, 用到时才加载), 卡片收成一条确认信息。
+// 留下的: 标题、「重新保存」按钮; 生成加密文本时整个加密文本区 (文字还要复制)。
+let snapLoad = null;
+function loadSnap() {
+  return snapLoad || (snapLoad = new Promise((res, rej) => {
+    const sc = document.createElement('script'); sc.src = '/static/js/snap.js?v=20261216-1';
+    sc.onload = res; sc.onerror = rej; document.head.append(sc);
+  }));
+}
+async function snapAway(msgKey) {
+  const card = document.querySelector('#shareState > .result-box'); if (!card) return;
+  const keepText = msgKey === 'once.destroyedText';
+  const again = document.querySelector('#saveAgainBtn');
+  if (again) again.remove();   // 它可能跟着进度条在 GitHub 区里; 先拿出来, 最后放进确认信息
+  const gone = [...card.children].filter(el => !el.matches('.result-title') && !(keepText && el.matches('.enc-box')));
+  const panel = document.createElement('div');
+  panel.className = 'once-gone'; panel.setAttribute('role', 'status');
+  panel.innerHTML = `<div class="once-gone-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>
+    <div class="once-gone-title" data-i18n="once.goneTitle">${esc(t('once.goneTitle'))}</div>
+    <p class="meta" data-i18n="${msgKey}">${esc(t(msgKey))}</p>`;
+  try { await loadSnap(); await Snap.dust(gone); }
+  catch (e) { for (const el of gone) el.style.visibility = 'hidden'; }
+  // 卡片高度平滑收起: 先量好前后高度再过渡
+  const h0 = card.offsetHeight;
+  for (const el of gone) el.remove();
+  card.querySelector('.result-title').after(panel);
+  if (again) panel.append(again);
+  const h1 = card.offsetHeight;
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches || Math.abs(h0 - h1) < 2) { panel.classList.add('show'); return; }
+  Object.assign(card.style, { height: h0 + 'px', overflow: 'hidden' });
+  card.offsetHeight;
+  card.style.transition = 'height .5s cubic-bezier(.4,0,.2,1)'; card.style.height = h1 + 'px';
+  setTimeout(() => panel.classList.add('show'), 200);
+  setTimeout(() => Object.assign(card.style, { height: '', overflow: '', transition: '' }), 560);
+}
+
 function showSaveAgain(name) {
   if (document.querySelector('#saveAgainBtn')) return;
   const b = document.createElement('button');
@@ -532,7 +572,7 @@ async function e2eSave(d, src, once, opt = {}) {
       if (handle) {
         if (!await claim()) return;
         await E2EDL.writeTo(handle, src, info, onBytes);
-        if (once) { await confirmOnce(); dlStatus('once.destroyed', null, 1); once.done && once.done(); }
+        if (once) { await confirmOnce(); dlStatus('once.destroyed', null, 1); once.done && once.done('once.destroyed'); }
         else dlStatus('e2e.saved', null, 1);
         return;
       }
@@ -543,7 +583,7 @@ async function e2eSave(d, src, once, opt = {}) {
       if (d.size > E2EDL.MEM_CAP) { dlStatus(opt.noSW ? 'e2e.takenOverBig' : 'e2e.tooBig'); return; }
       if (!await claim()) return;
       saveAgainBlob = await E2EDL.toBlob(src, info, onBytes);
-      if (once) { await confirmOnce(); dlStatus('once.destroyedMem', null, 1); showSaveAgain(info.name); once.done && once.done(); }
+      if (once) { await confirmOnce(); dlStatus('once.destroyedMem', null, 1); showSaveAgain(info.name); once.done && once.done('once.destroyedMem'); }
       else dlStatus('e2e.saved', null, 1);
       E2EDL.saveBlob(saveAgainBlob, info.name);
       return;
@@ -770,11 +810,13 @@ function renderFile(d, filename, exp) {
   };
   // 一次性的端到端加密分享: 能确认文件已完整保存时立即销毁, 页面上的按钮随之停用
   let destroyed = false;
-  const destroyedUi = () => {
+  const destroyedUi = (msgKey = 'once.destroyed') => {
+    if (destroyed) return;
     destroyed = true;
     for (const sel of ['#dlBtn', '#encTextBtn', '#ghBtn']) { const el = document.querySelector(sel); if (el) { el.classList.add('disabled'); el.setAttribute('aria-disabled', 'true'); el.disabled = true; el.removeAttribute('href'); } }
     const n = document.querySelector('#onceNote'); if (n) n.remove();
     addEventListener('beforeunload', e => { if (saveAgainBlob) { e.preventDefault(); e.returnValue = ''; } });
+    snapAway(msgKey);
   };
   const onceCtl = claimed => once ? { claimed, claim: claimOnce, done: destroyedUi } : null;
   bindGithub(d, filename, once ? { taken, retry: m => setNote('once.retryGh', { m }), ctl: onceCtl } : null);
@@ -821,7 +863,7 @@ function renderFile(d, filename, exp) {
       document.querySelector('#keyReveal').classList.remove('hidden');
       renderEncText(wrap, b64);
       setKey(btn, 'enc.generated');
-      if (d.e2e && once && await confirmOnce()) destroyedUi();   // 加密文本已生成, 一次性分享随即销毁
+      if (d.e2e && once && await confirmOnce()) destroyedUi('once.destroyedText');   // 加密文本已生成, 一次性分享随即销毁
     } catch (e) {
       setKey(msg, 'enc.failed', { msg: e.message });
       btn.disabled = false; setKey(btn, 'enc.textBtn');
