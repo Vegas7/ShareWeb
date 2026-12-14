@@ -489,7 +489,7 @@ function placeProgress(anchor) {
 }
 let saveAgainBlob = null;
 // 一次性分享销毁后: 文件信息和下载入口「化为尘土」(snap.js, 用到时才加载), 卡片收成一条确认信息。
-// 留下的: 标题、「重新保存」按钮; 生成加密文本时整个加密文本区 (文字还要复制)。
+// 标题也一起消失。留下的: 「重新保存」按钮; 生成加密文本时整个加密文本区 (文字还要复制)。
 let snapLoad = null;
 function loadSnap() {
   return snapLoad || (snapLoad = new Promise((res, rej) => {
@@ -502,7 +502,7 @@ async function snapAway(msgKey) {
   const keepText = msgKey === 'once.destroyedText';
   const again = document.querySelector('#saveAgainBtn');
   if (again) again.remove();   // 它可能跟着进度条在 GitHub 区里; 先拿出来, 最后放进确认信息
-  const gone = [...card.children].filter(el => !el.matches('.result-title') && !(keepText && el.matches('.enc-box')));
+  const gone = [...card.children].filter(el => !(keepText && el.matches('.enc-box')));
   const panel = document.createElement('div');
   panel.className = 'once-gone'; panel.setAttribute('role', 'status');
   panel.innerHTML = `<div class="once-gone-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>
@@ -513,7 +513,7 @@ async function snapAway(msgKey) {
   // 卡片高度平滑收起: 先量好前后高度再过渡
   const h0 = card.offsetHeight;
   for (const el of gone) el.remove();
-  card.querySelector('.result-title').after(panel);
+  card.prepend(panel);
   if (again) panel.append(again);
   const h1 = card.offsetHeight;
   if (matchMedia('(prefers-reduced-motion: reduce)').matches || Math.abs(h0 - h1) < 2) { panel.classList.add('show'); return; }

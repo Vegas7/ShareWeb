@@ -435,7 +435,7 @@ kbd{background:var(--field);border:1px solid var(--field-border);border-bottom-w
 /* 一次性分享的提示 (首页结果 / 分享页) */
 .once-note{display:flex;gap:8px;align-items:flex-start;font-size:13px;line-height:1.45;color:var(--warn);background:var(--warn-soft);border-radius:12px;padding:10px 12px;margin:12px 0;text-align:left}
 .once-note svg{flex:none;margin-top:1px}
-.once-gone{text-align:center;padding:10px 0 4px;opacity:0;transform:translateY(6px);transition:opacity .45s,transform .45s}
+.once-gone{text-align:center;padding:6px 0 4px;opacity:0;transform:translateY(6px);transition:opacity .45s,transform .45s}
 .once-gone.show{opacity:1;transform:none}
 .once-gone-icon{width:42px;height:42px;border-radius:50%;margin:0 auto 10px;display:flex;align-items:center;justify-content:center;color:var(--ok);background:var(--ok-soft)}
 .once-gone-title{font-size:17px;font-weight:600;margin-bottom:4px}
