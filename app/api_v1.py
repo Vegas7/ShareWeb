@@ -76,7 +76,7 @@ def _share(row, caller: Caller, with_text: bool = False) -> dict:
     }
     if with_text and not is_file:
         # 一次性文字分享读出正文后即删除
-        d["text"] = read_text_once(row)
+        d["text"] = read_text_once(row)[0]
     return d
 
 

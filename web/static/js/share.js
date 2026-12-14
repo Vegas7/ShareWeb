@@ -141,20 +141,24 @@ I18N.add({
 // 一次性分享 (第一次下载后删除)
 I18N.add({
   en: {
-    'once.file': 'One-time share: it will be deleted right after the first download. Previews are turned off.',
-    'once.bundle': 'One-time share: only "Download all" is available, and the share is deleted right after it.',
-    'once.text': 'One-time share: this text has now been deleted from the server. Copy it before you leave this page.',
-    'once.done': 'Downloaded · this share is now deleted',
+    'once.file': 'One-time share: it is deleted after the first complete download. Previews are turned off.',
+    'once.bundle': 'One-time share: only "Download all" is available, and the share is deleted after it.',
+    'once.text': 'One-time share: this text has been opened. Only this browser can open it again, until {d}; then it is deleted. Copy it before you leave.',
+    'once.retry': 'Downloading. If it didn’t work, you can try again in this browser for {m} minutes; after that this share is deleted.',
+    'once.claimed': 'You have downloaded this one-time share. You can download it again in this browser until {d}; then it is deleted.',
+    'once.taken': 'Someone has already downloaded this one-time share.',
   },
   zh: {
-    'once.file': '一次性分享：第一次下载后立即删除，不提供在线预览。',
-    'once.bundle': '一次性分享：只能「全部下载」，下载后立即删除。',
-    'once.text': '一次性分享：这段文字已从服务器删除，离开本页前请先复制。',
-    'once.done': '已下载 · 该分享已删除',
+    'once.file': '一次性分享：第一次完整下载后删除，不提供在线预览。',
+    'once.bundle': '一次性分享：只能「全部下载」，下载后删除。',
+    'once.text': '一次性分享：这段文字已被打开，只有这个浏览器能在 {d} 前再次打开，之后删除。离开前请先复制。',
+    'once.retry': '正在下载。如果没下载成功，{m} 分钟内可以在这个浏览器里重新下载，之后分享会被删除。',
+    'once.claimed': '你已下载过这个一次性分享。在 {d} 前可以在这个浏览器里重新下载，之后删除。',
+    'once.taken': '这个一次性分享已经被别人下载了。',
   },
 });
 const ONCE_ICON = '<svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></svg>';
-const onceNote = key => `<p class="once-note">${ONCE_ICON}<span>${S(key)}</span></p>`;
+const onceNote = (key, args) => `<p class="once-note" id="onceNote">${ONCE_ICON}<span>${S(key, args)}</span></p>`;
 const t = I18N.t, S = I18N.span, H = I18N.htmlSpan, setKey = I18N.setKey;
 
 // GitHub 没有 emoji, 用官方 mark (octicon mark-github), 颜色跟随按钮文字。
@@ -313,7 +317,7 @@ function renderText(d, exp) {
       <h2>${S('share.textTitle')}</h2>
       <p><span class="meta">${S('share.validUntil', { d: exp })}</span></p>
       ${codeBlock(d)}
-      ${d.one_time ? onceNote('once.text') : ''}
+      ${d.one_time ? onceNote('once.text', { d: exp }) : ''}
       <div id="textContent" class="text-content">${esc(d.text || '')}</div>
       ${shaBlock(d.sha256)}
       <button class="primary accent wide" id="copyTextBtn" data-i18n="share.copyText">${esc(t('share.copyText'))}</button>
@@ -408,7 +412,7 @@ function renderFile(d, filename, exp) {
       ${codeBlock(d)}
       ${playerHtml}
       ${shaBlock(d.sha256)}
-      ${once ? onceNote(bundle ? 'once.bundle' : 'once.file') : ''}
+      ${once ? (d.claimed ? onceNote('once.claimed', { d: exp }) : onceNote(bundle ? 'once.bundle' : 'once.file')) : ''}
       <a class="primary accent wide button" id="dlBtn" href="${downloadUrl}" download="${esc(filename)}" data-i18n="${dlKey}">${esc(t(dlKey))}</a>
 
       <div class="enc-box">
@@ -461,17 +465,29 @@ function renderFile(d, filename, exp) {
   }
 
   bindGithub(d, filename);
-  // 一次性分享: 下载 (或生成加密文本) 一次后, 两个入口都不能再用
-  const usedUp = () => {
+  // 一次性分享: 下载 (或生成加密文本) 前先认领。认领后这个浏览器在重试期内还能再下载 (下载被拦截时补救);
+  // 下载没完成会自动恢复。已被别人认领时两个入口都不能再用。
+  const setNote = (key, args) => { const n = document.querySelector('#onceNote span'); if (n) setKey(n, key, args); };
+  const taken = () => {
     const dl = document.querySelector('#dlBtn');
     dl.removeAttribute('href'); dl.classList.add('disabled'); dl.setAttribute('aria-disabled', 'true');
-    setKey(dl, 'once.done');
-    const eb = document.querySelector('#encTextBtn');
-    if (!eb.textContent.includes('✓')) eb.disabled = true;
+    document.querySelector('#encTextBtn').disabled = true;
+    setNote('once.taken');
   };
-  if (once) document.querySelector('#dlBtn').addEventListener('click', e => {
-    if (!e.currentTarget.getAttribute('href')) { e.preventDefault(); return; }
-    setTimeout(usedUp, 800);
+  const claimOnce = async () => {
+    try {
+      const r = await fetch(`/api/share/${encodeURIComponent(token)}/claim`, { method: 'POST' });
+      if (r.status === 404) { taken(); return false; }
+      if (r.ok) setNote('once.retry', { m: (await r.json()).retry_minutes });
+    } catch (e) {}   // 网络抖动: 照常下载, 下载请求本身也会认领
+    return true;
+  };
+  if (once) document.querySelector('#dlBtn').addEventListener('click', async e => {
+    e.preventDefault();
+    const dl = e.currentTarget;
+    if (!dl.getAttribute('href') || !(await claimOnce())) return;
+    const a = document.createElement('a');
+    a.href = downloadUrl; a.download = filename; document.body.append(a); a.click(); a.remove();
   });
   document.querySelector('#copyKeyBtn').onclick = e => { copy(d.enc_key || ''); flash(e.currentTarget, 'common.copied', 'enc.copyKey'); };
 
@@ -482,6 +498,7 @@ function renderFile(d, filename, exp) {
     const msg = document.querySelector('#encMsg');
     const wrap = document.querySelector('#encTextWrap');
     btn.disabled = true; setKey(btn, 'enc.generating');
+    if (once && !(await claimOnce())) return;
     prog.classList.remove('hidden'); bar.style.width = '10%'; setKey(msg, 'enc.fetching');
     try {
       const resp = await fetch(encUrl);
@@ -493,7 +510,6 @@ function renderFile(d, filename, exp) {
       document.querySelector('#keyReveal').classList.remove('hidden');
       renderEncText(wrap, b64);
       setKey(btn, 'enc.generated');
-      if (once) usedUp();
     } catch (e) {
       setKey(msg, 'enc.failed', { msg: e.message });
       btn.disabled = false; setKey(btn, 'enc.textBtn');

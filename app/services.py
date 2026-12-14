@@ -1,3 +1,4 @@
+import hashlib
 import json
 import logging
 import os
@@ -484,26 +485,83 @@ def get_github_item_url(share_id, idx):
 # 第一次下载 (或文字第一次被打开) 时先「认领」: 原子地停用记录, 同时来的第二个请求就拿不到了;
 # 内容发完后由 purge_one_time 删除。若删除没执行到 (如下载中途断开), 认领时把过期时间提前到 1 小时后,
 # 由 cleanup_expired 兜底删除。管理员锁定的分享不算一次性 (锁定即保留)。
-ONE_TIME_GRACE = timedelta(hours=1)
+# 一次性分享: 下载完整发完后, 同一浏览器 (凭认领时发的 cookie) 还能在这段时间内重新下载, 之后删除。
+# 下载没发完 (断网 / 取消 / 被拦截) 则恢复成未认领, 有链接的人都能再下载。
+ONCE_RETRY = timedelta(minutes=10)
 
 
 def is_one_time(row) -> bool:
     return bool(row["one_time"]) and not row["locked"]
 
 
-def claim_one_time(row) -> bool:
-    """认领一次性分享。返回 True 表示这次请求拿到了 (应继续提供内容), False 表示已被别人取走。"""
+def _hash_secret(secret: str) -> str:
+    return hashlib.sha256(secret.encode()).hexdigest()
+
+
+def claim_one_time(row) -> str | None:
+    """认领一次性分享, 返回认领密钥 (存进认领者的 cookie); 已被别人认领时返回 None。"""
+    secret = secrets.token_urlsafe(24)
     with connect() as conn:
-        return conn.execute("UPDATE shares SET active=0, expires_at=? WHERE id=? AND active=1 AND one_time=1 AND locked=0",
-                            (iso(utcnow() + ONE_TIME_GRACE), row["id"])).rowcount == 1
+        ok = conn.execute("UPDATE shares SET active=0, claim_hash=?, claim_done=0, claim_orig_expires=expires_at, expires_at=? "
+                          "WHERE id=? AND active=1 AND one_time=1 AND locked=0",
+                          (_hash_secret(secret), iso(utcnow() + ONCE_RETRY), row["id"])).rowcount == 1
+    if ok:
+        log_event("system", "ONE_TIME", "CLAIMED", row["id"])
+    return secret if ok else None
+
+
+def get_claimed_share(token, secret):
+    """认领者 (cookie 里的密钥对得上) 在重试期内取回已认领的一次性分享。"""
+    if not token or not secret:
+        return None
+    with connect() as conn:
+        return conn.execute("SELECT * FROM shares WHERE token=? AND one_time=1 AND active=0 AND claim_hash=? AND expires_at>?",
+                            (token, _hash_secret(secret), iso(utcnow()))).fetchone()
+
+
+
+def finish_claim(share_id, claim_hash, outcome: str):
+    """一次下载结束。outcome: "complete" 一直发到了文件末尾 —— 第一次时开始计重试期;
+    "cut" 中途断开 —— 还从没完整下载过就恢复成未认领; 其它 (只请求了文件的一段, 正常发完) 不改变状态。"""
+    if outcome not in ("complete", "cut"):
+        return
+    # 日志在事务提交之后再写: 写日志要另开连接, 放在事务里会被自己的写锁卡住 5 秒
+    with connect() as conn:
+        if outcome == "complete":
+            changed = conn.execute("UPDATE shares SET claim_done=1, expires_at=? WHERE id=? AND claim_hash=? AND claim_done=0 AND active=0",
+                                   (iso(utcnow() + ONCE_RETRY), share_id, claim_hash)).rowcount
+        else:
+            changed = conn.execute("UPDATE shares SET active=1, expires_at=claim_orig_expires, claim_hash=NULL, claim_orig_expires=NULL "
+                                   "WHERE id=? AND claim_hash=? AND claim_done=0 AND active=0", (share_id, claim_hash)).rowcount
+    if changed:
+        log_event("system", "ONE_TIME", "DOWNLOADED" if outcome == "complete" else "RESTORED", share_id,
+                  "" if outcome == "complete" else "DOWNLOAD_NOT_FINISHED")
 
 
 def purge_one_time(share_id):
     """删除已被取走的一次性分享 (记录、文件、缩略图缓存、GitHub 镜像)。"""
     with connect() as conn:
         row = conn.execute(f"SELECT {_PURGE_COLS} FROM shares WHERE id=? AND one_time=1 AND active=0", (share_id,)).fetchone()
-        if row and _purge(conn, row):
-            log_event("system", "ONE_TIME", "DELETED", share_id)
+        deleted = bool(row) and _purge(conn, row)
+    if deleted:
+        log_event("system", "ONE_TIME", "DELETED", detail=f"SHARE_ID={share_id}")   # 记录已删, 不能再引用 share_id
+
+
+def sweep_one_time_claims(busy=()) -> int:
+    """重试期已过的认领: 下载过的删除; 认领了却一直没下载完的 (比如下载被浏览器拦了) 恢复。正在传的跳过。"""
+    with connect() as conn:
+        rows = conn.execute("SELECT id, claim_hash, claim_done FROM shares WHERE one_time=1 AND active=0 AND claim_hash IS NOT NULL "
+                            "AND expires_at<=?", (iso(utcnow()),)).fetchall()
+    n = 0
+    for r in rows:
+        if r["id"] in busy:
+            continue
+        if r["claim_done"]:
+            purge_one_time(r["id"])
+        else:
+            finish_claim(r["id"], r["claim_hash"], "cut")
+        n += 1
+    return n
 
 
 def touch_download(share_id, ip, user_agent, encrypted=False):
@@ -518,7 +576,8 @@ def cleanup_expired():
     """删除已过期且未锁定的分享, 以及过期的管理员会话和临时黑名单。返回删除的分享数。"""
     now = iso(utcnow())
     with connect() as conn:
-        rows = conn.execute(f"SELECT {_PURGE_COLS} FROM shares WHERE expires_at IS NOT NULL AND expires_at<=? AND locked=0", (now,)).fetchall()
+        rows = conn.execute(f"SELECT {_PURGE_COLS} FROM shares WHERE expires_at IS NOT NULL AND expires_at<=? AND locked=0 "
+                            "AND NOT (one_time=1 AND claim_hash IS NOT NULL)", (now,)).fetchall()
         removed, _ = _purge_rows(conn, rows)
         conn.execute("DELETE FROM admin_sessions WHERE expires_at<=?", (now,))
         conn.execute("DELETE FROM blacklist WHERE active=1 AND expires_at IS NOT NULL AND expires_at<=?", (now,))

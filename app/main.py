@@ -23,7 +23,7 @@ from .deps import client_ip, ensure_not_blacklisted
 from .logging_config import setup_logging
 from .security import (utcnow, iso, require_admin_session, admin_locked_until, record_admin_failure,
                        clear_admin_failures)
-from .services import (SPECIAL_CODE, RedeemBlocked, cleanup_expired, sweep_github_orphans, cleanup_old_files, create_share_file, create_share_text,
+from .services import (SPECIAL_CODE, RedeemBlocked, cleanup_expired, sweep_github_orphans, sweep_one_time_claims, ONCE_RETRY, cleanup_old_files, create_share_file, create_share_text,
                        delete_files, evict_for_space, evictable_files, get_active_file_by_sha256, get_github_download_url,
                        get_github_item_url, get_share_by_token, list_files, log_event, mirror_to_github, redeem_code, set_bundle, set_files_locked,
                        share_status, touch_download, is_one_time)
@@ -36,7 +36,7 @@ from . import batches, bundles, resumable
 from . import api_v1, apikeys, llm_doc
 from .shareops import (share_payload as _share_payload, ensure_space as _ensure_space, disk_full_handler as _disk_full_handler,
                        create_file_share as _create_file_share, resolve_share_path as _resolve_share_path,
-                       claim_or_404, read_text_once)
+                       read_text_once, find_share, claim as _claim, set_claim_cookie, watch_once, busy_ids, OnceWatchMiddleware)
 
 setup_logging()
 logger = logging.getLogger(__name__)
@@ -68,6 +68,16 @@ async def cleanup_loop():
         await asyncio.sleep(3600)
 
 
+async def once_sweep_loop():
+    # 一次性分享的重试期到了就删除 (或恢复没下载完的); 正在传输的跳过
+    while True:
+        await asyncio.sleep(30)
+        try:
+            await run_in_threadpool(sweep_one_time_claims, busy_ids())
+        except Exception:
+            logger.exception("one-time sweep failed")
+
+
 async def visitor_flush_loop():
     while True:
         await asyncio.sleep(5)
@@ -85,10 +95,11 @@ async def lifespan(app: FastAPI):
     app_settings.load()
     task = asyncio.create_task(cleanup_loop())
     flusher = asyncio.create_task(visitor_flush_loop())
+    once_sweeper = asyncio.create_task(once_sweep_loop())
     try:
         yield
     finally:
-        for t in (task, flusher):
+        for t in (task, flusher, once_sweeper):
             t.cancel()
             try:
                 await t
@@ -117,6 +128,8 @@ class NoCacheHTMLMiddleware(BaseHTTPMiddleware):
         return response
 
 app.add_middleware(NoCacheHTMLMiddleware)
+# 一次性分享下载是否完整发完; 要在最外层 (后加的中间件在外层), 见 shareops.OnceWatchMiddleware
+app.add_middleware(OnceWatchMiddleware)
 app.mount("/static", StaticFiles(directory=settings.web_dir / "static"), name="static")
 
 class RedeemRequest(BaseModel):
@@ -186,7 +199,7 @@ async def index():
 @app.get("/share/{token}", response_class=HTMLResponse)
 async def share_page(token: str, request: Request):
     ip = ensure_not_blacklisted(request)
-    row = get_share_by_token(token)
+    row, _ = find_share(token, request)
     if not row:
         log_event(ip, "OPEN_SHARE", "NOT_FOUND", detail="TOKEN_INVALID_OR_EXPIRED", user_agent=request.headers.get("user-agent","-"), level=logging.WARNING)
         return HTMLResponse((settings.web_dir / "expired.html").read_text(encoding="utf-8"), status_code=410)
@@ -347,19 +360,32 @@ async def upload_text(request: Request, payload: TextShareRequest):
 @app.get("/api/share/{token}")
 async def share_meta(token: str, request: Request):
     ensure_not_blacklisted(request)
-    row = get_share_by_token(token)
+    row, owner = find_share(token, request)
     if not row:
         raise HTTPException(404, "share not found or expired")
-    # 一次性文字分享: 这次读出正文后立即删除 (见 shareops.read_text_once)
+    # 一次性文字分享: 读出正文即认领, 之后只有这个浏览器能在重试期内再打开 (见 shareops.read_text_once)
     once = is_one_time(row)
-    text = await run_in_threadpool(read_text_once, row) if row["type"] == "text" else None
+    text, secret = await run_in_threadpool(read_text_once, row, owner) if row["type"] == "text" else (None, None)
+    claimed = once and bool(owner or secret)
     # 密钥对持有分享链接的人可见 (加密下载的授权对象即链接持有者)。
     enc_key = row["enc_key"] if row["type"] == "file" else None
     # 一次性分享不提供 GitHub 下载 (直链可以反复用)
     github_available = github_mirror.enabled() and row["type"] == "file" and github_mirror.fits(row["size"] or 0) and not once
     bundle = bundles.public_entries(row) if row["type"] == "file" else None
     # github_items: 多文件分享里的单个文件也能通过 GitHub 下载
-    return {"one_time": once, "bundle": bundle, "github_items": bool(bundle) and github_mirror.enabled() and not once, "token": row["token"], "code": row["code"], "url": f"{settings.public_base_url}/share/{row['token']}", "type": row["type"], "filename": row["original_name"], "size": row["size"], "sha256": row["sha256"], "mime_type": row["mime_type"], "text": text, "created_at": row["created_at"], "expires_at": None if row["locked"] else row["expires_at"], "download_count": row["download_count"], "enc_key": enc_key, "github": github_available}
+    return set_claim_cookie(JSONResponse({"one_time": once, "claimed": claimed, "retry_minutes": int(ONCE_RETRY.total_seconds() // 60), "bundle": bundle, "github_items": bool(bundle) and github_mirror.enabled() and not once, "token": row["token"], "code": row["code"], "url": f"{settings.public_base_url}/share/{row['token']}", "type": row["type"], "filename": row["original_name"], "size": row["size"], "sha256": row["sha256"], "mime_type": row["mime_type"], "text": text, "created_at": row["created_at"], "expires_at": None if row["locked"] else row["expires_at"], "download_count": row["download_count"], "enc_key": enc_key, "github": github_available}), row["token"], secret)
+
+
+@app.post("/api/share/{token}/claim")
+async def claim_share(token: str, request: Request):
+    """网页上点下载 (或生成加密文本) 前先认领一次性分享, 认领 cookie 随这个普通请求发下来。
+    这样即使下载那一步被代理 / 浏览器拦截改写, 这个浏览器也还能重试。"""
+    ensure_not_blacklisted(request)
+    row, owner = find_share(token, request)
+    if not row or row["type"] != "file" or not is_one_time(row):
+        raise HTTPException(404, "share not found or expired")
+    _, secret = await run_in_threadpool(_claim, row, owner)
+    return set_claim_cookie(JSONResponse({"ok": True, "retry_minutes": int(ONCE_RETRY.total_seconds() // 60)}), token, secret)
 
 
 @app.get("/api/share/{token}/github")
@@ -441,7 +467,7 @@ def _warm_thumbnails(token: str):
 def _bundle_row(token: str, request: Request):
     """多文件分享的记录和 zip 路径; 不存在 / 不是多文件分享时 404。"""
     ip = ensure_not_blacklisted(request)
-    row = get_share_by_token(token)
+    row, _ = find_share(token, request)
     if not row or row["type"] != "file" or not bundles.entries(row):
         raise HTTPException(404, "file not found or expired")
     return ip, row, _resolve_share_path(row)
@@ -507,7 +533,7 @@ async def download(token: str, request: Request, enc: int = 0, inline: int = 0):
     带 ?inline=1 时以 inline 方式返回 (供 <video>/<audio> 在线播放, 不计下载次数)。
     """
     ip = ensure_not_blacklisted(request)
-    row = get_share_by_token(token)
+    row, owner = find_share(token, request)
     if not row or row["type"] != "file":
         raise HTTPException(404, "file not found or expired")
     abs_path = _resolve_share_path(row)
@@ -531,8 +557,14 @@ async def download(token: str, request: Request, enc: int = 0, inline: int = 0):
             headers={"Cache-Control": "private, no-store", "Content-Security-Policy": _UPLOAD_CSP},
         )
 
-    # 一次性分享: 认领这次下载, 发完后删除 (同时来的第二个请求 404)
-    purge_task = claim_or_404(row)
+    # 一次性分享: 认领 (已被别人认领时 404), 记下这次有没有完整发完 (见 shareops.OnceTracked)
+    once = await run_in_threadpool(_claim, row, owner) if is_one_time(row) else None
+
+    def tracked(resp):
+        if once:
+            watch_once(request, row["id"], once[0])
+            set_claim_cookie(resp, token, once[1])
+        return resp
     if enc:
         key_b64 = row["enc_key"]
         total = crypto.container_size(row["original_name"] or "download.bin", row["sha256"] or "", row["size"] or 0)
@@ -544,23 +576,21 @@ async def download(token: str, request: Request, enc: int = 0, inline: int = 0):
             "Cache-Control": "private, no-store",
             "X-Content-Type-Options": "nosniff",
         }
-        return StreamingResponse(
+        return tracked(StreamingResponse(
             crypto.encrypt_stream(str(abs_path), key_b64, row["original_name"] or "download.bin", row["sha256"] or ""),
             media_type="application/octet-stream",
             headers=headers,
-            background=purge_task,
-        )
+        ))
 
     touch_download(row["id"], ip, request.headers.get("user-agent", "-"))
     mime = row["mime_type"] or "application/octet-stream"
     filename = (row["original_name"] or "download.bin").replace(chr(34), "")
-    return FileResponse(
+    return tracked(FileResponse(
         abs_path,
         media_type=mime,
         filename=filename,
         headers={"Cache-Control": "private, no-store"},
-        background=purge_task,
-    )
+    ))
 
 async def _check_admin_password(ip: str, password: str, action: str, request: Request) -> JSONResponse | None:
     """核对管理员密码。输错 / 已被锁定时返回要直接回给客户端的响应 (401 附剩余次数, 或 429 附解锁时间); 正确时返回 None。

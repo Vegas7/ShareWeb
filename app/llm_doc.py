@@ -50,7 +50,7 @@ Returned by every endpoint that returns a share.
 
 ## One-time shares
 
-Pass `one_time` when creating a share (`"one_time": true` in the JSON body of POST /texts and POST /uploads, `?one_time=true` on POST /files and on the PUT /uploads request that sends the last chunk). A one-time file share is deleted right after its first download from `download_url`; a one-time text share is deleted as soon as its text is returned (by GET /shares/{token}, GET /codes/{code} or the share page), so read it only once. One-time uploads never reuse an existing file with the same SHA-256.
+Pass `one_time` when creating a share (`"one_time": true` in the JSON body of POST /texts and POST /uploads, `?one_time=true` on POST /files and on the PUT /uploads request that sends the last chunk). The first download from `download_url` claims a one-time file share: everyone else then gets 404. If that download is cut off before the whole file is sent, the share is restored. After a complete download, the same client (it gets a cookie) may download again for 10 minutes, then the share is deleted. A one-time text share is claimed as soon as its text is returned (by GET /shares/{token}, GET /codes/{code} or the share page) and deleted 10 minutes later; API clients without cookies should read it only once. One-time uploads never reuse an existing file with the same SHA-256.
 
 ## Endpoints
 

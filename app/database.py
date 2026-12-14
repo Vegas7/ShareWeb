@@ -145,6 +145,10 @@ _ADDED_COLUMNS = {
         "bundle": "TEXT",
         "github_items": "TEXT",
         "one_time": "INTEGER NOT NULL DEFAULT 0",
+        # 一次性分享被认领后: 认领者 cookie 里密钥的 sha256、是否已完整下载过一次、认领前的过期时间 (下载没完成时恢复用)
+        "claim_hash": "TEXT",
+        "claim_done": "INTEGER NOT NULL DEFAULT 0",
+        "claim_orig_expires": "TEXT",
     },
     "uploads": {
         "api_key_id": "INTEGER",
