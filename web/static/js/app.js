@@ -376,18 +376,22 @@ async function redeemCode(){
   let code='';for(const el of codeInputs){if(!el.value)break;code+=el.value}
   if(![4,6,8].includes(code.length)||!E2E.validCode(code)){setKey(msg,'redeem.need4');return}
   if(code==='0000'){location.href='/special';return}
-  setKey(msg,'redeem.checking');msg.classList.add('pending');btn.disabled=true;
+  msg.classList.add('pending');setKey(msg,'redeem.checking');btn.disabled=true;
+  let leaving=false;   // 找到分享后跳转: 保持「正在核对」, 不在跳走前变回红色
   try{
     const c=await siteCfg(),d=await E2E.deriveCode(code,c.code_salt);
     const r=await fetch('/api/redeem',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({lookup:d.lookup})});const j=await r.json().catch(()=>({}));
     if(r.status===429){setKey(msg,'redeem.cooldown',{t:{date:j.cooldown_until}});return}
     if(r.status===403){setKey(msg,'redeem.blacklisted');return}
     if(!r.ok){setKey(msg,'redeem.wrong',{n:j.fail_count||1});return}
+    leaving=true;
     if(j.e2e&&j.wrap){const ck=await E2E.unwrapKey(j.wrap,d.key);location.href=j.url+E2E.fragment(ck,code);return}
     location.href=j.url;
-  }catch(e){setKey(msg,'net.error')}
-  finally{btn.disabled=false;msg.classList.remove('pending')}
+  }catch(e){leaving=false;setKey(msg,'net.error')}
+  finally{btn.disabled=false;if(!leaving)msg.classList.remove('pending')}
 }
+// 用「返回」回到这页 (页面从缓存恢复) 时清掉「正在核对」
+addEventListener('pageshow',e=>{if(e.persisted){const m=$('#redeemMsg');m.classList.remove('pending');m.textContent='';$('#redeemBtn').disabled=false}});
 $('#redeemBtn').onclick=redeemCode;
 
 // ---- 上传 / 下载切换 (记住上次用的是哪个) ----

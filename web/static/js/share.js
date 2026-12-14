@@ -505,7 +505,7 @@ async function snapAway(msgKey) {
   const gone = [...card.children].filter(el => !(keepText && el.matches('.enc-box')));
   const panel = document.createElement('div');
   panel.className = 'once-gone'; panel.setAttribute('role', 'status');
-  panel.innerHTML = `<div class="once-gone-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>
+  panel.innerHTML = `<div class="once-gone-icon" aria-hidden="true">${ONCE_ICON.replace(/width="16" height="16"/, 'width="24" height="24"')}</div>
     <div class="once-gone-title" data-i18n="once.goneTitle">${esc(t('once.goneTitle'))}</div>
     <p class="meta" data-i18n="${msgKey}">${esc(t(msgKey))}</p>`;
   try { await loadSnap(); await Snap.dust(gone); }
