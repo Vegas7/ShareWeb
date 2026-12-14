@@ -178,6 +178,8 @@ I18N.add({
     'e2e.saving': 'Decrypting and saving…',
     'e2e.takenOver': 'The download stopped. If a download manager such as IDM took it over, it can’t open this file, because the file is decrypted only in this browser.',
     'e2e.saveHere': 'Save it here instead',
+    'e2e.clickToSave': 'Ready to decrypt. Choose where to save the file:',
+    'e2e.saveDecrypted': 'Save decrypted file',
     'e2e.takenOverBig': 'This file is too large to save without the browser’s own download. Turn off your download manager’s browser integration for this site and try again, or open the link in Chrome or Edge on a computer.',
     'e2e.failed': 'Download failed: {msg}',
     'e2e.checksum': 'the file didn’t match its checksum',
@@ -208,6 +210,8 @@ I18N.add({
     'e2e.saving': '正在解密并保存…',
     'e2e.takenOver': '下载停止了。如果是 IDM 等下载管理器接管了下载，它打不开这个文件：文件只在这个浏览器里解密。',
     'e2e.saveHere': '改为在这里保存',
+    'e2e.clickToSave': '可以解密了，请选择文件的保存位置：',
+    'e2e.saveDecrypted': '保存解密后的文件',
     'e2e.takenOverBig': '文件太大，只能用浏览器自己的下载来保存。请在下载管理器里关闭对本站的浏览器集成后重试，或在电脑上用 Chrome 或 Edge 打开链接。',
     'e2e.failed': '下载失败：{msg}',
     'e2e.checksum': '文件与校验码不符',
@@ -486,18 +490,20 @@ function showSaveAgain(name) {
   b.onclick = () => E2EDL.saveBlob(saveAgainBlob, name);
   document.querySelector('#dlProgress').after(b);
 }
-// 下载被停掉 (多半是下载管理器接管了): 提示, 并给一个「改为在这里保存」按钮 (点击时重新保存, 不再交给浏览器下载)
-function takenOver(retry) {
-  dlStatus('e2e.takenOver', null, 0);
+// 进度条下面的一个按钮: 点击后 retry() (在点击里调用, 浏览器才允许打开「另存为」)
+function saveButton(msgKey, btnKey, retry) {
+  dlStatus(msgKey, null, 0);
   let b = document.querySelector('#saveHereBtn');
   if (!b) {
     b = document.createElement('button');
     b.className = 'primary accent wide'; b.id = 'saveHereBtn'; b.style.marginTop = '8px';
-    b.dataset.i18n = 'e2e.saveHere'; b.textContent = t('e2e.saveHere');
     document.querySelector('#dlProgress').after(b);
   }
+  b.dataset.i18n = btnKey; b.textContent = t(btnKey);
   b.onclick = () => { b.remove(); retry(); };
 }
+// 下载被停掉 (多半是下载管理器接管了): 提示, 并给一个「改为在这里保存」按钮 (不再交给浏览器下载)
+const takenOver = retry => saveButton('e2e.takenOver', 'e2e.saveHere', retry);
 const errMsg = e => e && e.code === 'checksum' ? t('e2e.checksum') : e && e.code === 'gone' ? t('e2e.gone') : (e && e.message) || String(e);
 // 保存端到端加密的文件。要在点击事件里直接调用 (Chrome 的「另存为」对话框必须在用户点击的当下打开)。
 // src: { url } 服务器 / GitHub 上的密文, 或 { file } 用户选的本地密文文件
@@ -513,8 +519,14 @@ async function e2eSave(d, src, once, opt = {}) {
     // 电脑版 Chrome / Edge: 一律用「另存为」, 由网页自己写文件。这不是浏览器下载, IDM 等下载管理器不会接管
     if (E2EDL.canFSA) {
       let handle = null;
-      try { handle = await E2EDL.pickFile(info.name); } catch (e) { handle = undefined; }   // 没有点击激活等: 改用别的方式
+      try { handle = await E2EDL.pickFile(info.name); } catch (e) { handle = undefined; }
       if (handle === null) return;   // 用户取消
+      // 浏览器不让打开「另存为」: 离上次点击太久 (比如选了一会儿要解密的文件, 或先从 GitHub 取了文件)。
+      // 不要改成浏览器下载 (IDM 等下载管理器会接管, 而它拿不到解密后的文件), 请用户再点一下
+      if (handle === undefined && !opt.asked) {
+        saveButton('e2e.clickToSave', 'e2e.saveDecrypted', () => e2eSave(d, src, once, { ...opt, asked: true }));
+        return;
+      }
       if (handle) {
         if (!await claim()) return;
         await E2EDL.writeTo(handle, src, info, onBytes);
