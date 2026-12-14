@@ -7,7 +7,7 @@
   <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
   <link rel="icon" href="/static/favicon-32.png" sizes="32x32" type="image/png">
   <link rel="apple-touch-icon" href="/static/apple-touch-icon.png">
-  <link rel="stylesheet" href="/static/css/app.css?v=20261215-6">
+  <link rel="stylesheet" href="/static/css/app.css?v=20261215-7">
   <script src="/static/js/prefs.js?v=20261213-2"></script>
 </head>
 <body class="home">
@@ -74,6 +74,11 @@
           <button id="clearGone" class="link" data-i18n="index.clearGone" disabled>Clear unavailable</button>
           <span class="faint" aria-hidden="true">·</span>
           <button id="clearHistory" class="link" data-i18n="index.clear">Clear all</button>
+          <button id="clearMenuBtn" class="link clear-menu-btn" aria-haspopup="menu" aria-expanded="false" aria-controls="clearMenu" data-i18n="index.clearMenu">Clear</button>
+          <div id="clearMenu" class="clear-menu" role="menu" hidden>
+            <button type="button" role="menuitem" id="clearGoneM"></button>
+            <button type="button" role="menuitem" id="clearAllM" class="danger"></button>
+          </div>
         </div>
       </div>
       <div id="history" style="margin-top:8px"></div>
@@ -85,6 +90,6 @@
   <script src="/static/js/sha256.js?v=20261215-1"></script>
   <script src="/static/js/e2e.js?v=20261215-2"></script>
   <script src="/static/js/e2e-zip.js?v=20261215-2"></script>
-  <script src="/static/js/app.js?v=20261215-3"></script>
+  <script src="/static/js/app.js?v=20261215-4"></script>
 </body>
 </html>

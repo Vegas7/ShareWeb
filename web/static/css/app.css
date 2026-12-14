@@ -362,7 +362,18 @@ button,.button{font:inherit}
 .history-link{color:var(--text);text-decoration:none;font-weight:600}
 .history-link:hover{color:var(--accent)}
 /* 清除按钮: 两种状态内边距相同, 变成「确认」时只换颜色, 不会挤动布局 */
-.history-actions{display:flex;align-items:center;gap:4px}
+.history-actions{display:flex;align-items:center;gap:4px;position:relative}
+/* 放不进一行时: 只显示一个「清除」按钮, 点开菜单 */
+.clear-menu-btn{display:none}
+.history-card.compact .history-actions > :not(.clear-menu-btn):not(.clear-menu){display:none}
+.history-card.compact .clear-menu-btn{display:inline-block}
+.clear-menu{position:absolute;right:-6px;top:calc(100% + 6px);z-index:30;min-width:210px;padding:6px;border-radius:14px;background:var(--card);border:1px solid var(--card-border);box-shadow:0 10px 30px rgba(0,0,0,.18);display:flex;flex-direction:column;gap:2px;animation:sw-arm .18s cubic-bezier(.2,.8,.2,1)}
+.clear-menu[hidden]{display:none}
+.clear-menu-btn[aria-expanded="true"]{text-decoration:none}
+.clear-menu button{border:0;background:none;color:var(--text);font:inherit;font-size:15px;font-weight:500;text-align:left;padding:11px 12px;border-radius:10px;cursor:pointer;white-space:nowrap}
+.clear-menu button.danger{color:var(--danger)}
+.clear-menu button:hover,.clear-menu button:focus-visible{background:var(--fill);outline:none}
+.clear-menu button:disabled{color:var(--faint);cursor:default;background:none}
 .history-actions .link{padding:4px 10px;border-radius:10px;transition:background-color .24s cubic-bezier(.2,.8,.2,1),color .24s cubic-bezier(.2,.8,.2,1),box-shadow .24s cubic-bezier(.2,.8,.2,1)}
 .history-actions .link.armed{background:var(--danger);color:#fff;text-decoration:none;box-shadow:none}
 .history-actions .link.anim-arm{animation:sw-arm .26s cubic-bezier(.2,.8,.2,1)}
