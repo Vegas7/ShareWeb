@@ -5,7 +5,7 @@
 //   - 多文件分享 (zip 不压缩, 每个文件是明文里连续的一段): /__e2e/<任务号>/i/<序号>/<文件名> 取出第几个文件
 //     (图库看图、播放; 加 ?dl=1 是下载这个文件)。
 // 任务也存进 IndexedDB: 浏览器闲置时会停掉 service worker, 视频播到一半再来请求时还能找回密钥。任务最多保留一天。
-importScripts('/static/js/sha256.js?v=20261215-1', '/static/js/e2e.js?v=20261216-1');
+importScripts('/static/js/sha256.js?v=20261217-1', '/static/js/e2e.js?v=20261217-1');
 
 const DB = 'shareweb-sw', STORE = 'jobs', MAX_AGE = 86400000, STREAM_RECORDS = 8;
 const mem = new Map();
@@ -103,14 +103,11 @@ async function handle(request, u, event) {
     return stream(request, job, k, L, it.off, it.len, it.type);
   }
   if (job.inline) return stream(request, job, k, L, 0, job.size, job.mime);
-  // 下载: 整个文件按顺序解密, 同时核对明文 SHA-256; 出错就让这次下载失败 (浏览器显示「失败」, 不会留下一个坏文件当成好的)
+  // 下载: 整个文件按顺序解密, 每条记录的 HMAC 都要核对通过; 出错就让这次下载失败 (浏览器显示「失败」, 不会留下一个坏文件当成好的)
   mem.delete(id); event.waitUntil(del(id));
   let body;
   try { body = await source(job); } catch (err) { notify(id, false, String(err.message || err)); return new Response('Download failed: ' + (err.message || err), { status: 502 }); }
-  const h = new SHA256();
-  const out = watched(body.pipeThrough(E2E.decryptor(k, job.size, 0, p => h.update(p))).pipeThrough(new TransformStream({
-    flush() { if (job.sha && h.digest() !== job.sha) throw new E2E.E2EError('checksum'); },
-  })), id);
+  const out = watched(body.pipeThrough(E2E.decryptor(k, job.size, 0)), id);
   const name = job.name || 'download.bin';
   return new Response(out, { headers: {
     'Content-Type': 'application/octet-stream', 'Content-Length': String(job.size),

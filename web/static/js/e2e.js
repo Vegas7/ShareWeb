@@ -67,7 +67,8 @@
   async function open(k, i, last, rec) {
     if (rec.length < 16 + TAG) throw new E2EError('corrupt');
     const ct = rec.subarray(0, rec.length - TAG), tag = rec.subarray(rec.length - TAG);
-    if (!await subtle.verify('HMAC', k.mac, tag, tagInput(i, last, ct))) throw new E2EError('bad_key');
+    // 文件信息 / 包装的密钥对不上 = 密钥或提取码不对; 文件内容的记录对不上 = 文件被改动或损坏 (密钥在打开文件信息时已核对过)
+    if (!await subtle.verify('HMAC', k.mac, tag, tagInput(i, last, ct))) throw new E2EError(i >= IDX_WRAP ? 'bad_key' : 'checksum');
     return new Uint8Array(await subtle.decrypt({ name: 'AES-CBC', iv: await ivFor(k, i) }, k.enc, ct));
   }
 
@@ -79,24 +80,35 @@
   const plainLen = (L, i) => i < L.n - 1 ? REC : L.lastPlain;
   const cipherLen = (L, i) => i < L.n - 1 ? RS : ctLen(L.lastPlain) + TAG;
 
+  // 同时处理几条记录: 浏览器的加密在后台线程里跑, 一次只交一条会让它和读文件、算哈希轮流空等。
+  // 结果仍按顺序交出; 还没轮到的失败先不报 (轮到时 await 会抛出)
+  const DEPTH = 4;
+  function ordered(count, job) {
+    const pending = []; let next = 0;
+    return async () => {
+      while (next < count && pending.length < DEPTH) { const pr = job(next++); pr.catch(() => {}); pending.push(pr); }
+      return pending.shift();
+    };
+  }
+  const sealAt = (k, blob, L, i) => blob.slice(i * REC, i * REC + plainLen(L, i)).arrayBuffer()
+    .then(b => { const p = new Uint8Array(b); return seal(k, i, i === L.n - 1, p).then(rec => [p, rec]); });
+
   // 加密 File/Blob 中密文的 [offset, offset+len) 一段 (上传分块用, 块边界不必与记录对齐)
   async function cipherSlice(k, blob, L, offset, len) {
-    const end = Math.min(L.total, offset + len), parts = [];
-    let i = Math.floor(offset / RS), pos = i * RS;
-    while (pos < end) {
-      const p = new Uint8Array(await blob.slice(i * REC, i * REC + plainLen(L, i)).arrayBuffer());
-      const rec = await seal(k, i, i === L.n - 1, p);
+    const end = Math.min(L.total, offset + len), parts = [], i0 = Math.floor(offset / RS);
+    const i1 = Math.min(L.n, Math.ceil(end / RS));   // 记录 i 的密文从 i*RS 开始 (只有最后一条更短)
+    const take = ordered(i1 - i0, j => sealAt(k, blob, L, i0 + j));
+    for (let i = i0, pos = i0 * RS; i < i1; i++) {
+      const [, rec] = await take();
       parts.push(rec.subarray(Math.max(0, offset - pos), Math.min(rec.length, end - pos)));
-      pos += rec.length; i++;
+      pos += rec.length;
     }
     return new Blob(parts);
   }
   // 逐条加密整个文件 (上传前预先算密文的 SHA-256 用): onRecord(明文, 密文, 序号)
   async function eachRecord(k, blob, L, onRecord) {
-    for (let i = 0; i < L.n; i++) {
-      const p = new Uint8Array(await blob.slice(i * REC, i * REC + plainLen(L, i)).arrayBuffer());
-      await onRecord(p, await seal(k, i, i === L.n - 1, p), i);
-    }
+    const take = ordered(L.n, i => sealAt(k, blob, L, i));
+    for (let i = 0; i < L.n; i++) { const [p, rec] = await take(); await onRecord(p, rec, i); }
   }
   async function sealBytes(k, plain) {   // 整段放在内存里的数据 (文字分享)
     const L = layout(plain.length), parts = [];
@@ -120,17 +132,21 @@
   }
   // 解密流: 输入从第 first 条记录开始的密文, 输出明文 (到第 upto 条之前为止, 默认到文件末尾)。onRecord(明文) 可用来算 SHA-256
   function decryptor(k, size, first = 0, onRecord = null, upto = null) {
-    const L = layout(size), q = new ByteQueue(), end = upto == null ? L.n : upto; let i = first;
+    const L = layout(size), q = new ByteQueue(), end = upto == null ? L.n : upto, pending = []; let i = first;
+    // 同时解密最多 DEPTH 条记录, 按顺序输出
+    const drain = async (ctl, keep) => {
+      while (pending.length > keep) { const p = await pending.shift(); if (onRecord) onRecord(p); ctl.enqueue(p); }
+    };
     return new TransformStream({
       async transform(chunk, ctl) {
         q.push(chunk instanceof Uint8Array ? chunk : new Uint8Array(chunk));
         while (i < end && q.length >= cipherLen(L, i)) {
-          const p = await open(k, i, i === L.n - 1, q.take(cipherLen(L, i)));
-          if (onRecord) onRecord(p);
-          ctl.enqueue(p); i++;
+          const pr = open(k, i, i === L.n - 1, q.take(cipherLen(L, i))); pr.catch(() => {});
+          pending.push(pr); i++;
+          if (pending.length >= DEPTH) await drain(ctl, DEPTH - 1);
         }
       },
-      flush() { if (i < end || q.length) throw new E2EError('truncated'); },
+      async flush(ctl) { await drain(ctl, 0); if (i < end || q.length) throw new E2EError('truncated'); },
     });
   }
   async function openBytes(k, cipher, size) {

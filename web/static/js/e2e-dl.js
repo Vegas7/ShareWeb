@@ -64,14 +64,17 @@
     let n = 0;
     return body.pipeThrough(new TransformStream({ transform(c, ctl) { n += c.length; onBytes(n); ctl.enqueue(c); } }));
   }
-  // 解密成明文流, 结束时核对 SHA-256 (不符则让流出错)
+  // 解密成明文流。不再另算一遍明文的 SHA-256 来核对: 每条记录都带 HMAC (覆盖内容、序号和「是否最后一条」),
+  // 任何一个字节被改、记录被调换或文件被截短都会让解密出错, 再算 SHA-256 只会让下载慢好几倍
   async function plainStream(src, info, onBytes) {
-    const k = await E2E.keys(info.ck), h = new SHA256();
-    return (await cipherStream(src, onBytes)).pipeThrough(E2E.decryptor(k, info.size, 0, p => h.update(p)))
-      .pipeThrough(new TransformStream({ flush() { if (info.sha && h.digest() !== info.sha) throw new E2E.E2EError('checksum'); } }));
+    const k = await E2E.keys(info.ck);
+    return (await cipherStream(src, onBytes)).pipeThrough(E2E.decryptor(k, info.size, 0));
   }
   async function toBlob(src, info, onBytes) {
-    return new Response(await plainStream(src, info, onBytes)).blob().then(b => new Blob([b], { type: info.type || 'application/octet-stream' }));
+    // 自己读流 (不用 new Response(stream).blob(): 它把解密出错改写成笼统的 "Failed to fetch")
+    const r = (await plainStream(src, info, onBytes)).getReader(), parts = [];
+    for (;;) { const { done, value } = await r.read(); if (done) break; parts.push(value); }
+    return new Blob(parts, { type: info.type || 'application/octet-stream' });
   }
   function saveBlob(blob, name) {
     const url = URL.createObjectURL(blob), a = document.createElement('a');
