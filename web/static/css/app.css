@@ -400,6 +400,11 @@ button,.button{font:inherit}
 .error{color:var(--danger);margin-top:8px;min-height:1em}
 /* 没有错误时不占位, 否则按钮下方会比其它卡片多出一截空白 */
 .error:empty{display:none}
+/* 正在核对提取码: 灰色 + 转圈, 不用表示出错的红色 */
+.error.pending{color:var(--muted);display:flex;align-items:center;justify-content:center;gap:7px}
+.error.pending::before{content:"";flex:none;width:13px;height:13px;box-sizing:border-box;border-radius:50%;border:2px solid currentColor;border-right-color:transparent;animation:pending-spin .8s linear infinite}
+@keyframes pending-spin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.error.pending::before{animation-duration:2s}}
 .center{text-align:center}
 .back{display:inline-block;margin-bottom:16px;color:var(--accent);text-decoration:none;font-weight:600}
 .back:hover{text-decoration:underline}
