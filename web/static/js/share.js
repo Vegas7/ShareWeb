@@ -493,7 +493,7 @@ let saveAgainBlob = null;
 let snapLoad = null;
 function loadSnap() {
   return snapLoad || (snapLoad = new Promise((res, rej) => {
-    const sc = document.createElement('script'); sc.src = '/static/js/snap.js?v=20261216-1';
+    const sc = document.createElement('script'); sc.src = '/static/js/snap.js?v=20261216-2';
     sc.onload = res; sc.onerror = rej; document.head.append(sc);
   }));
 }

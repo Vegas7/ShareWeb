@@ -1,5 +1,5 @@
 // 一次性分享销毁时的「化为尘土」动画: 把要消失的元素画到画布上 (自己画, 不依赖截图库),
-// 再把画面拆成小颗粒, 从左往右依次随风飘散。系统设置了「减少动态效果」时只做淡出。
+// 再把画面拆成小颗粒, 从左往右依次随风飘散, 原处留下一个渐渐消失的残影。系统设置了「减少动态效果」时只做淡出。
 // 用法: await Snap.dust([el, ...])  —— 结束时这些元素处于隐藏 (visibility:hidden) 状态, 由调用方移除。
 (function (g) {
   'use strict';
@@ -132,14 +132,14 @@
     let filled = 0; for (let i = 3; i < d.length; i += 16) if (d[i] > 0) filled += 4;
     const B = Math.max(2, Math.ceil(Math.sqrt(filled / (dpr * dpr) / MAX_PARTS)));   // 颗粒边长 (CSS 像素)
     const xs = [], ys = [], cols = [], dl = [], vx = [], vy = [], lf = [], ph = [];
-    const ph_ = px.height, S = [[0.5, 0.5], [0.15, 0.15], [0.85, 0.15], [0.15, 0.85], [0.85, 0.85], [0.5, 0.15], [0.5, 0.85], [0.15, 0.5], [0.85, 0.5]];
+    const ph_ = px.height;
     for (let y = 0; y < H; y += B) for (let x = 0; x < W; x += B) {
-      // 取这一格里最不透明的点 (细线、小字也不漏, 否则画面上会留下残影)
+      // 逐个像素找这一格里最不透明的点: 只抽几个点的话, 1 像素的细线 (分隔线、边框) 会漏掉,
+      // 既不变成颗粒也不被擦掉, 动画最后会剩下一条虚线
       let i = -1, best = 0;
-      for (const [sx, sy] of S) {
-        const xx = Math.min(pw - 1, Math.floor((x + B * sx) * dpr)), yy = Math.min(ph_ - 1, Math.floor((y + B * sy) * dpr)), j = (yy * pw + xx) * 4;
+      const y1 = Math.min(ph_, Math.ceil((y + B) * dpr)), x1 = Math.min(pw, Math.ceil((x + B) * dpr));
+      for (let yy = Math.floor(y * dpr); yy < y1; yy++) for (let j = (yy * pw + Math.floor(x * dpr)) * 4, je = (yy * pw + x1) * 4; j < je; j += 4)
         if (d[j + 3] > best) { best = d[j + 3]; i = j; }
-      }
       if (best === 0) continue;
       xs.push(x); ys.push(y); cols.push(d[i], d[i + 1], d[i + 2], Math.max(d[i + 3], 120));
       dl.push(1500 * (0.72 * x / Math.max(W, 1) + 0.28 * noise(x, y, 26)) + Math.random() * 160);
@@ -147,7 +147,8 @@
       lf.push(900 + Math.random() * 700); ph.push(Math.random() * 6.283);
     }
     const n = xs.length; if (!n) return fade(els);
-    let end = 0; for (let i = 0; i < n; i++) end = Math.max(end, dl[i] + lf[i]);
+    const AFTER = 900;   // 残影: 颗粒飘走后, 原处留一个淡淡的灰褐色影子, 这么久之后消失
+    let end = 0; for (let i = 0; i < n; i++) end = Math.max(end, dl[i] + Math.max(lf[i], AFTER));
 
     document.body.append(base, fx);
     for (const el of els) el.style.visibility = 'hidden';
@@ -161,6 +162,12 @@
       const t0 = performance.now();
       const frame = now => {
         const t = now - t0; buf.fill(0);
+        for (let i = 0; i < n; i++) {   // 先画残影, 飘散的颗粒画在它上面
+          const age = t - dl[i]; if (age < 0 || age >= AFTER) continue;
+          if (!gone[i]) { gone[i] = 1; bctx.clearRect(Math.floor(xs[i] * dpr), Math.floor((ys[i] + padT) * dpr), Math.ceil(B * dpr) + 1, Math.ceil(B * dpr) + 1); }
+          const k = age / AFTER, m = Math.min(1, age / 250), c = i * 4;
+          put(xs[i], ys[i] + padT, cols[c] + (138 - cols[c]) * m, cols[c + 1] + (120 - cols[c + 1]) * m, cols[c + 2] + (100 - cols[c + 2]) * m, cols[c + 3] * 0.55 * (1 - k));
+        }
         for (let i = 0; i < n; i++) {
           const age = t - dl[i]; if (age < 0) continue;
           if (!gone[i]) { gone[i] = 1; bctx.clearRect(Math.floor(xs[i] * dpr), Math.floor((ys[i] + padT) * dpr), Math.ceil(B * dpr) + 1, Math.ceil(B * dpr) + 1); }
