@@ -23,7 +23,7 @@ from .deps import client_ip, ensure_not_blacklisted
 from .logging_config import setup_logging
 from .security import (utcnow, iso, require_admin_session, admin_locked_until, record_admin_failure,
                        clear_admin_failures)
-from .services import (SPECIAL_CODE, RedeemBlocked, cleanup_expired, sweep_github_orphans, sweep_one_time_claims, ONCE_RETRY, cleanup_old_files, create_share_file, create_share_text,
+from .services import (SPECIAL_CODE, RedeemBlocked, cleanup_expired, sweep_github_orphans, sweep_one_time_claims, ONCE_RETRY, once_github_window, finish_claim, cleanup_old_files, create_share_file, create_share_text,
                        delete_files, evict_for_space, evictable_files, get_active_file_by_sha256, get_github_download_url,
                        get_github_item_url, get_share_by_token, list_files, log_event, mirror_to_github, redeem_code, set_bundle, set_files_locked,
                        share_status, touch_download, is_one_time)
@@ -36,7 +36,7 @@ from . import batches, bundles, resumable
 from . import api_v1, apikeys, llm_doc
 from .shareops import (share_payload as _share_payload, ensure_space as _ensure_space, disk_full_handler as _disk_full_handler,
                        create_file_share as _create_file_share, resolve_share_path as _resolve_share_path,
-                       read_text_once, find_share, claim as _claim, set_claim_cookie, watch_once, busy_ids, OnceWatchMiddleware)
+                       read_text_once, find_share, claim as _claim, set_claim_cookie, watch_once, busy_ids, busy as _busy, OnceWatchMiddleware)
 
 setup_logging()
 logger = logging.getLogger(__name__)
@@ -369,8 +369,8 @@ async def share_meta(token: str, request: Request):
     claimed = once and bool(owner or secret)
     # 密钥对持有分享链接的人可见 (加密下载的授权对象即链接持有者)。
     enc_key = row["enc_key"] if row["type"] == "file" else None
-    # 一次性分享不提供 GitHub 下载 (直链可以反复用)
-    github_available = github_mirror.enabled() and row["type"] == "file" and github_mirror.fits(row["size"] or 0) and not once
+    # 一次性分享也能通过 GitHub 下载 (只给认领者, 见 share_github_url); 多文件里的单个文件不行 (只能整包下载)
+    github_available = github_mirror.enabled() and row["type"] == "file" and github_mirror.fits(row["size"] or 0)
     bundle = bundles.public_entries(row) if row["type"] == "file" else None
     # github_items: 多文件分享里的单个文件也能通过 GitHub 下载
     return set_claim_cookie(JSONResponse({"one_time": once, "claimed": claimed, "retry_minutes": int(ONCE_RETRY.total_seconds() // 60), "bundle": bundle, "github_items": bool(bundle) and github_mirror.enabled() and not once, "token": row["token"], "code": row["code"], "url": f"{settings.public_base_url}/share/{row['token']}", "type": row["type"], "filename": row["original_name"], "size": row["size"], "sha256": row["sha256"], "mime_type": row["mime_type"], "text": text, "created_at": row["created_at"], "expires_at": None if row["locked"] else row["expires_at"], "download_count": row["download_count"], "enc_key": enc_key, "github": github_available}), row["token"], secret)
@@ -394,20 +394,29 @@ async def share_github_url(token: str, request: Request):
     ip = ensure_not_blacklisted(request)
     if not github_mirror.enabled():
         raise HTTPException(404, "github mirror not configured")
-    row = get_share_by_token(token)
+    row, owner = find_share(token, request)
     if not row or row["type"] != "file":
         raise HTTPException(404, "file not found or expired")
-    if is_one_time(row):
-        raise HTTPException(403, "not available for one-time shares")
     if not github_mirror.fits(row["size"] or 0):
         raise HTTPException(413, "file too large for github mirror")
-    # 未镜像时这里会同步上传到 GitHub, 放进线程池以免卡住整个事件循环。
-    link = await run_in_threadpool(get_github_download_url, row["id"])
+    # 一次性分享: 认领后才给链接 (已被别人认领时 404)。服务器看不到 GitHub 上的下载是否完成,
+    # 拿到链接就算下载过一次; 链接只给认领的浏览器, GitHub 上的副本随分享删除。
+    once = await run_in_threadpool(_claim, row, owner) if is_one_time(row) else None
+    # 未镜像时这里会同步上传到 GitHub, 放进线程池以免卡住整个事件循环。上传期间认领不会因到期被恢复。
+    with _busy(row["id"]):
+        link = await run_in_threadpool(get_github_download_url, row["id"])
     if not link:
+        if once and once[1]:   # 这次才认领的: 拿不到链接就恢复, 别让分享卡在认领状态
+            await run_in_threadpool(finish_claim, row["id"], once[0], "cut")
         raise HTTPException(503, "github mirror not ready, please retry")
     log_event(ip, "GITHUB_LINK", "SUCCESS", row["id"], "", request.headers.get("user-agent", "-"))
+    body = {"url": link["url"], "filename": link["filename"]}
+    if once:
+        window = once_github_window(row["size"])
+        await run_in_threadpool(finish_claim, row["id"], once[0], "complete", window)
+        body["retry_minutes"] = int(window.total_seconds() // 60)
     # filename: 通过该链接下载后的实际文件名 (大文件走 Release 时 GitHub 会去掉中文等字符)。
-    return {"url": link["url"], "filename": link["filename"]}
+    return set_claim_cookie(JSONResponse(body), token, once[1] if once else None)
 
 @app.get("/api/share/{token}/item/{idx}/github")
 async def share_item_github_url(token: str, idx: int, request: Request):

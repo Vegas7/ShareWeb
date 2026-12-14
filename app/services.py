@@ -322,7 +322,7 @@ def mirror_to_github(share_id) -> bool:
         return False
     with _mirror_lock(share_id):
         with connect() as conn:
-            row = conn.execute("SELECT id, type, token, original_name, storage_path, github_path FROM shares WHERE id=?", (share_id,)).fetchone()
+            row = conn.execute("SELECT id, type, token, original_name, storage_path, github_path, one_time FROM shares WHERE id=?", (share_id,)).fetchone()
         if not row or row["type"] != "file":
             return False
         if row["github_path"]:
@@ -331,7 +331,8 @@ def mirror_to_github(share_id) -> bool:
         if not abs_path.is_file():
             return False
         try:
-            result = github_mirror.mirror(row["token"], row["original_name"] or "download.bin", str(abs_path))
+            # 一次性分享只用草稿 Release: 分享删除时连同 Release 一起删掉, 不在仓库历史里留副本
+            result = github_mirror.mirror(row["token"], row["original_name"] or "download.bin", str(abs_path), release_only=bool(row["one_time"]))
         except Exception:
             logger.exception("github mirror upload error")
             return False
@@ -490,6 +491,12 @@ def get_github_item_url(share_id, idx):
 ONCE_RETRY = timedelta(minutes=10)
 
 
+def once_github_window(size) -> timedelta:
+    """通过 GitHub 下载时服务器看不到下载是否完成, 拿到链接就算下载过。之后 GitHub 上的副本随分享一起删除,
+    所以给大文件多留点时间, 免得慢速下载到一半被删: 至少 10 分钟, 按 1 MB/s 估算, 最多 2 小时。"""
+    return min(max(ONCE_RETRY, timedelta(seconds=(size or 0) / 1_000_000)), timedelta(hours=2))
+
+
 def is_one_time(row) -> bool:
     return bool(row["one_time"]) and not row["locked"]
 
@@ -520,7 +527,7 @@ def get_claimed_share(token, secret):
 
 
 
-def finish_claim(share_id, claim_hash, outcome: str):
+def finish_claim(share_id, claim_hash, outcome: str, window: timedelta = ONCE_RETRY):
     """一次下载结束。outcome: "complete" 一直发到了文件末尾 —— 第一次时开始计重试期;
     "cut" 中途断开 —— 还从没完整下载过就恢复成未认领; 其它 (只请求了文件的一段, 正常发完) 不改变状态。"""
     if outcome not in ("complete", "cut"):
@@ -529,7 +536,7 @@ def finish_claim(share_id, claim_hash, outcome: str):
     with connect() as conn:
         if outcome == "complete":
             changed = conn.execute("UPDATE shares SET claim_done=1, expires_at=? WHERE id=? AND claim_hash=? AND claim_done=0 AND active=0",
-                                   (iso(utcnow() + ONCE_RETRY), share_id, claim_hash)).rowcount
+                                   (iso(utcnow() + window), share_id, claim_hash)).rowcount
         else:
             changed = conn.execute("UPDATE shares SET active=1, expires_at=claim_orig_expires, claim_hash=NULL, claim_orig_expires=NULL "
                                    "WHERE id=? AND claim_hash=? AND claim_done=0 AND active=0", (share_id, claim_hash)).rowcount

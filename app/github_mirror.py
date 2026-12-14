@@ -112,13 +112,16 @@ def remote_path_for(token: str, original_name: str) -> str:
     return f"files/{token}/{_clean_name(original_name)}"
 
 
-def mirror(token: str, original_name: str, local_abs_path: str) -> tuple[str, str] | None:
-    """镜像本地文件, 按大小选择 Contents 或 Release。返回 (github_path, github_sha)，失败返回 None。"""
+def mirror(token: str, original_name: str, local_abs_path: str, release_only: bool = False) -> tuple[str, str] | None:
+    """镜像本地文件, 按大小选择 Contents 或 Release。返回 (github_path, github_sha)，失败返回 None。
+
+    release_only: 一次性分享用 —— 只放草稿 Release (删掉就彻底没了), 不进仓库的 git 历史。
+    """
     size = os.path.getsize(local_abs_path)
     if not fits(size):
         logger.info("github mirror skipped, %d bytes exceeds limit %d", size, RELEASE_MAX_BYTES)
         return None
-    if _uses_contents(size):
+    if _uses_contents(size) and not release_only:
         remote = remote_path_for(token, original_name)
         sha = upload(remote, local_abs_path)
         return (remote, sha) if sha else None

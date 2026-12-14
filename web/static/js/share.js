@@ -147,6 +147,7 @@ I18N.add({
     'once.retry': 'Downloading. If it didn’t work, you can try again in this browser for {m} minutes; after that this share is deleted.',
     'once.claimed': 'You have downloaded this one-time share. You can download it again in this browser until {d}; then it is deleted.',
     'once.taken': 'Someone has already downloaded this one-time share.',
+    'once.retryGh': 'The GitHub link counts as the one download: only this browser can get it again, for {m} minutes. Then the share and its GitHub copy are deleted.',
   },
   zh: {
     'once.file': '一次性分享：第一次完整下载后删除，不提供在线预览。',
@@ -155,6 +156,7 @@ I18N.add({
     'once.retry': '正在下载。如果没下载成功，{m} 分钟内可以在这个浏览器里重新下载，之后分享会被删除。',
     'once.claimed': '你已下载过这个一次性分享。在 {d} 前可以在这个浏览器里重新下载，之后删除。',
     'once.taken': '这个一次性分享已经被别人下载了。',
+    'once.retryGh': '拿到 GitHub 链接就算下载过一次：之后 {m} 分钟内只有这个浏览器能再次获取，然后分享和 GitHub 上的副本都会删除。',
   },
 });
 const ONCE_ICON = '<svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></svg>';
@@ -263,7 +265,8 @@ function githubBlock(d) {
         </div>
       </div>`;
 }
-function bindGithub(d, filename) {
+// once: 一次性分享的回调 —— taken() 已被别人认领, retry(分钟) 拿到链接后可重试的时长
+function bindGithub(d, filename, once) {
   if (!d.github) return;
   const ghBtn = document.querySelector('#ghBtn');
   const ghLabel = document.querySelector('#ghBtnLabel');  // 只改文字, 保留 GitHub 图标
@@ -274,8 +277,10 @@ function bindGithub(d, filename) {
     const slow = setTimeout(() => setKey(ghLabel, 'gh.preparing'), 3000);
     try {
       const r = await fetch(`/api/share/${encodeURIComponent(token)}/github`);
+      if (once && r.status === 404) { clearTimeout(slow); setKey(ghLabel, 'gh.btn'); once.taken(); return; }
       const j = await r.json();
       if (!r.ok || !j.url) throw new Error(j.detail || t('gh.unavailable'));
+      if (once && j.retry_minutes) once.retry(j.retry_minutes);
       const wrap = document.querySelector('#ghLinkWrap');
       document.querySelector('#ghLink').value = j.url;
       const open = document.querySelector('#ghOpen');
@@ -464,7 +469,6 @@ function renderFile(d, filename, exp) {
     }, true);
   }
 
-  bindGithub(d, filename);
   // 一次性分享: 下载 (或生成加密文本) 前先认领。认领后这个浏览器在重试期内还能再下载 (下载被拦截时补救);
   // 下载没完成会自动恢复。已被别人认领时两个入口都不能再用。
   const setNote = (key, args) => { const n = document.querySelector('#onceNote span'); if (n) setKey(n, key, args); };
@@ -472,6 +476,7 @@ function renderFile(d, filename, exp) {
     const dl = document.querySelector('#dlBtn');
     dl.removeAttribute('href'); dl.classList.add('disabled'); dl.setAttribute('aria-disabled', 'true');
     document.querySelector('#encTextBtn').disabled = true;
+    const gh = document.querySelector('#ghBtn'); if (gh) gh.disabled = true;
     setNote('once.taken');
   };
   const claimOnce = async () => {
@@ -482,6 +487,7 @@ function renderFile(d, filename, exp) {
     } catch (e) {}   // 网络抖动: 照常下载, 下载请求本身也会认领
     return true;
   };
+  bindGithub(d, filename, once ? { taken, retry: m => setNote('once.retryGh', { m }) } : null);
   if (once) document.querySelector('#dlBtn').addEventListener('click', async e => {
     e.preventDefault();
     const dl = e.currentTarget;

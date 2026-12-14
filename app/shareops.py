@@ -1,6 +1,7 @@
 """网页接口 (main.py) 与外部 API (api_v1.py) 共用的上传 / 分享辅助函数。"""
 import asyncio
 import mimetypes
+from contextlib import contextmanager
 from pathlib import Path
 
 from fastapi import HTTPException
@@ -62,6 +63,18 @@ _busy: dict[int, int] = {}   # 正在传的一次性分享 id -> 并发数; 传�
 
 def busy_ids() -> set[int]:
     return {k for k, v in _busy.items() if v > 0}
+
+
+@contextmanager
+def busy(share_id: int):
+    """标记分享正在使用 (比如正在传到 GitHub), 期间不会被到期清理删除或恢复。"""
+    _busy[share_id] = _busy.get(share_id, 0) + 1
+    try:
+        yield
+    finally:
+        _busy[share_id] -= 1
+        if not _busy[share_id]:
+            _busy.pop(share_id, None)
 
 
 def find_share(token: str, request=None):
