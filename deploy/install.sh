@@ -2,7 +2,7 @@
 # Install or update ShareWeb (Debian 12/13). Run from the repo root:  sudo bash deploy/install.sh
 # Safe to run again: the existing .env, database and stored files are kept; only the code is updated and the service restarted.
 set -euo pipefail
-[ "$(id -u)" -eq 0 ] || { echo "请用 sudo 运行"; exit 1; }
+[ "$(id -u)" -eq 0 ] || { echo "Please run with sudo"; exit 1; }
 SRC=$(cd "$(dirname "$0")/.." && pwd)
 APP=/opt/shareweb
 
@@ -34,9 +34,9 @@ systemctl enable -q shareweb.service shareweb-cleanup.timer shareweb-geoip.timer
 [ -f "$APP/geoip/dbip-country-lite.mmdb" ] || systemctl start shareweb-geoip.service || true
 
 if [ "${NEW_ENV:-0}" = "1" ]; then
-  echo ">> 已生成 $APP/.env —— 请先修改管理员密码和域名, 再执行: sudo systemctl restart shareweb"
+  echo ">> Created $APP/.env — set the admin password and domain first, then run: sudo systemctl restart shareweb"
 fi
 systemctl restart shareweb.service
 sleep 2
-echo ">> 健康检查: $(curl -s http://127.0.0.1:8000/healthz || echo '失败, 查看: journalctl -u shareweb -n 50')"
-echo ">> 反向代理: 参考 deploy/Caddyfile.example"
+echo ">> Health check: $(curl -s http://127.0.0.1:8000/healthz || echo 'failed, see: journalctl -u shareweb -n 50')"
+echo ">> Reverse proxy: see deploy/Caddyfile.example"

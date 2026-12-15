@@ -1,84 +1,90 @@
 # ShareWeb
 
-一个自托管的文件中转站：拖入文件或粘贴文字，得到一个提取码和分享链接，对方输入提取码或打开链接即可下载。网页上的文件和文字分享是端到端加密的，服务器读不到内容。
+English | [简体中文](README.zh-CN.md)
 
-## 功能
+A self-hosted file drop: drag in a file or paste some text to get a retrieve code and a share link; the recipient enters the code or opens the link to download. File and text shares made on the website are end-to-end encrypted, so the server can't read their contents.
 
-- **文件 / 文字分享**：上传前在浏览器里加密并算 SHA-256（端到端加密的上传不复用服务器上已有的文件）。
-- **一次性分享**：上传框里打开「一次性」，文件第一次完整下载后删除，文字第一次被打开后删除（下载中途断开会恢复分享；完整下载后，同一个浏览器 10 分钟内还能重新下载或打开，之后删除，其他人一律打不开）；一次性分享不复用已有文件、不提供在线预览，只在接收者点「通过 GitHub 下载」时才传到 GitHub（拿到链接就算下载过，链接只给这个浏览器，GitHub 上的副本随分享一起删除）（多文件只能整包下载，图库只显示缩略图）。
-- **多文件上传**：拖入或选择多个文件（一次最多 50 个），浏览器把它们打成一个不压缩的 zip（超过 4 GB 用 ZIP64，见 `web/static/js/e2e-zip.js`），
-  并在本地生成图片缩略图（HEIC/TIFF 在浏览器能解码时另生成预览图），然后像单个文件一样加密、断点续传；单个 zip 不能超过单文件上限。
-  文件清单（名字、大小、在 zip 里的位置）加密后放在文件信息里，缩略图另打一个加密包（`/api/share/{token}/thumbs`）。
-  分享页解开清单后显示图库和文件列表：因为 zip 不压缩，每个文件就是明文里连续的一段，service worker 按位置只取、只解密那一段，
-  所以可以单独看图、单独下载，也可以下载整个 zip。
-  （此前由服务器打包的多文件分享仍按原方式显示，到期前照常可用；`/api/batch/*` 接口保留给旧页面。）
-- **断点续传**：文件分块上传，断网自动重试；中断后重新选择同一个文件，SHA-256 与大小一致即从断点继续（未完成的上传保留 24 小时），收齐后服务器再校验一次 SHA-256。
-- **端到端加密**：网页上传的文件和文字在浏览器里加密（AES-256-CBC + HMAC-SHA256，每 1 MiB 一段，见 `web/static/js/e2e.js`）后才上传，
-  内容密钥只放在链接 `#` 后面（浏览器不会把它发给服务器）；文件名、类型和明文 SHA-256 也加密保存。
-  提取码由浏览器生成，服务器只保存它经 Argon2id 得到的查找号，以及用它锁住的内容密钥副本；取件时浏览器算出查找号去查，再用提取码解开密钥。
-  下载、在线播放、生成加密文本都在浏览器里解密（`/sw.js` service worker 边下边解密，不能用时整个解密进内存，上限约 1 GB）。
-  电脑版 Chrome / Edge 一律用「另存为」由网页自己写文件，不经过浏览器下载，IDM 等下载管理器不会接管（它们向服务器重新请求，只能拿到密文）；
-  其他浏览器走 service worker 下载，若被下载管理器接管（下载被停掉），页面提示并提供「改为在这里保存」。
-  一次性分享在接收者的浏览器解密并核对 SHA-256 后立即删除。API 创建的分享不是端到端加密的（API 返回 `e2e: false`）。
-- **提取码**：字母和数字（不含 I L O U，输入时不分大小写，O 当 0、I/L 当 1），位数可在管理后台选 4 / 6 / 8 位（默认 8 位；位数越短，越不能防止服务器本身推算出提取码）；
-  旧的 4 位数字提取码在到期前照常可用。输错有冷却，多次输错自动拉黑。提取码 `0000` 打开使用说明页。
-- **加密下载**：每个分享有独立的 AES-256 密钥，可下载加密后的 `.dat`，或在网页里生成加密文本复制带走，
-  用说明页提供的 Windows 脚本还原并校验 SHA-256，适合内容检测较严的网络环境。
-- **GitHub 镜像（可选）**：把文件同步到一个 GitHub 私有仓库，提供短时效的 GitHub 下载直链。
-  端到端加密的文件在 1 GB 以内时切成 39 MB 的块存进仓库（GitHub API 单个文件最多约 40 MB），分享页逐块取回并在浏览器里一步解密；
-  更大的放草稿 Release（最大 2 GB），下载后在分享页手动解密。仓库历史累计超过约 2 GB 时自动压缩为只含仍有效分享的单个提交；
-  仍在用的内容超过 3 GB 时新文件改用 Release。
-- **在线预览**：图片直接显示，音视频在线播放。
-- **外部 API**：`/api/v1` 下提供上传文件（含断点续传）、分享文字、按提取码或链接查询、列出 / 删除自己创建的分享等接口，
-  用 API 密钥调用；密钥在管理后台创建和删除，使用说明也在后台的「API」页。
-  另有一份给 AI agent / 大语言模型看的精简说明（英文 Markdown），可在「API」页复制或下载，持有密钥的 agent 也能从 `/api/v1/llms.txt` 自己读取。
-- **本地历史**：首页列出本机上传 / 收到过的分享，并标出已过期或已删除的条目。
-- **管理后台** `/admin`：
-  - 总览：统计数字、每日上传 / 下载趋势、按类型的存储占用、磁盘空间、访客来源国家
-  - 文件管理：排序、批量删除、锁定（锁定的文件不过期、不会被清理）
-  - 安全设置：访客 IP 列表（含国家与运营商），封禁 / 解封
-  - 高级设置：单文件大小上限（1 GB / 2 GB / 4 GB / 不限制），磁盘不足时自动删除最旧的文件，提取码位数（4 / 6 / 8）
-  - API：创建 / 删除 API 密钥（可看到每个密钥的调用次数、最近使用时间和 IP），以及 API 使用说明
-  - 管理员密码：在后台修改，修改后其他设备上的登录自动退出；同一 IP 连续输错 5 次锁定 15 分钟，之后每次翻倍（最长 24 小时）
-- 中文 / English 界面，主题可选跟随系统（默认）/ 亮色 / 暗色，切换时颜色渐变过渡；首页右上角可选排版：自适应 / 竖向 / 横向。
+## Features
 
-## 目录结构
+- **File / text sharing**: files are encrypted and their SHA-256 computed in the browser before upload (end-to-end encrypted uploads never reuse a file already on the server).
+- **One-time shares**: turn on "One-time" in the upload box, and the file is deleted after its first complete download, or the text after it is first opened (a download that breaks off midway restores the share; after a complete download, the same browser can download or open it again for 10 minutes, then it's deleted, and nobody else can open it). One-time shares never reuse existing files and have no online preview. They only go to GitHub when the recipient clicks "Download via GitHub" (getting the link counts as the download, the link goes only to that browser, and the GitHub copy is deleted with the share). Multi-file one-time shares can only be downloaded whole, and their gallery shows thumbnails only.
+- **Multi-file uploads**: drag in or choose several files (up to 50 at a time). The browser packs them into an uncompressed zip (ZIP64 above 4 GB, see `web/static/js/e2e-zip.js`),
+  makes image thumbnails locally (plus previews for HEIC/TIFF when the browser can decode them), then encrypts and uploads it resumably like a single file; one zip can't exceed the max file size.
+  The file list (names, sizes, positions in the zip) is encrypted into the file details, and the thumbnails go into a separate encrypted bundle (`/api/share/{token}/thumbs`).
+  The share page decrypts the list and shows a gallery and file list. Because the zip is uncompressed, each file is one contiguous range of the plaintext, so the service worker fetches and decrypts only that range:
+  images can be viewed and files downloaded one at a time, or the whole zip downloaded.
+  (Multi-file shares zipped by the server in earlier versions still display as before until they expire; the `/api/batch/*` endpoints remain for old pages.)
+- **Resumable uploads**: files upload in chunks and retry automatically when the network drops. After an interruption, choosing the same file again continues where it stopped if the SHA-256 and size match (unfinished uploads are kept for 24 hours); once complete, the server checks the SHA-256 again.
+- **End-to-end encryption**: files and text uploaded on the website are encrypted in the browser (AES-256-CBC + HMAC-SHA256 per 1 MiB record, see `web/static/js/e2e.js`) before upload.
+  The content key only lives in the link after `#` (browsers never send that part to the server); the file name, type and plaintext SHA-256 are stored encrypted too.
+  The browser creates the retrieve code; the server only stores a lookup id derived from it with Argon2id, plus a copy of the content key locked with the code. When retrieving, the browser computes the lookup id to find the share, then unlocks the key with the code.
+  Downloads, online playback and encrypted text are all decrypted in the browser (the `/sw.js` service worker decrypts while downloading; without it, everything is decrypted in memory, up to about 1 GB).
+  Every record carries its own HMAC, so any changed, reordered or missing data makes the download fail instead of saving a damaged file.
+  Desktop Chrome / Edge always use "Save as", with the page writing the file itself rather than a browser download, so download managers such as IDM don't take over (they would request the file from the server again and only get ciphertext).
+  Other browsers download through the service worker; if a download manager takes over (the download is stopped), the page says so and offers "Save here instead".
+  A one-time share is deleted as soon as the recipient's browser has decrypted and verified it. Shares created through the API are not end-to-end encrypted (the API returns `e2e: false`).
+- **Retrieve codes**: letters and digits (no I L O U; case-insensitive when typed, O counts as 0 and I/L as 1). The length is chosen in Admin: 4 / 6 / 8 characters (default 8; the shorter the code, the less it stops the server itself from working out the code).
+  Old 4-digit codes keep working until they expire. Wrong codes trigger a cooldown, and repeated wrong codes block the IP automatically. Code `0000` opens the How-to page.
+- **Encrypted downloads**: every share has its own AES-256 key, so you can download an encrypted `.dat`, or generate encrypted text on the page and copy it out,
+  then restore the file and check its SHA-256 with the Windows script on the How-to page. Useful on networks with strict content inspection.
+- **GitHub mirror (optional)**: files are synced to a private GitHub repo, and the share page offers short-lived GitHub download links.
+  End-to-end encrypted files up to 1 GB are split into 39 MB pieces in the repo (the GitHub API takes at most about 40 MB per file); the share page fetches them one by one and decrypts them in one step.
+  Larger files go to draft releases (up to 2 GB) and are decrypted by hand on the share page after downloading. Once the repo history grows by about 2 GB, it's squashed into a single commit holding only still-valid shares;
+  once the content still in use exceeds 3 GB, new files go to releases.
+- **Online preview**: images are shown directly; audio and video play online.
+- **External API**: `/api/v1` offers endpoints to upload files (with resumable uploads), share text, look shares up by code or link, and list / delete the shares you created,
+  authenticated with API keys. Keys are created and deleted in Admin, where the API tab also has the documentation.
+  There's also a compact description for AI agents / LLMs (English Markdown), which can be copied or downloaded on the API tab; an agent with a key can fetch it itself from `/api/v1/llms.txt`.
+- **Local history**: the home page lists the shares uploaded or received on this device, marking expired or deleted ones.
+- **Admin** `/admin`:
+  - Overview: totals, daily upload / download trends, storage by type, disk space, visitor countries
+  - Files: sorting, bulk delete, locking (locked files don't expire and are never cleaned up)
+  - Security: visitor IP list (with country and ISP), block / unblock
+  - Advanced: max file size (1 GB / 2 GB / 4 GB / Unlimited), automatically deleting the oldest files when the disk runs short, code length (4 / 6 / 8)
+  - API: create / delete API keys (with each key's call count, last use time and IP), plus the API documentation
+  - Admin password: changed in Admin, which signs out other devices; 5 wrong attempts in a row from one IP lock it for 15 minutes, doubling each time (up to 24 hours)
+- English / Chinese interface; theme follows the system (default) / light / dark, with a colour fade when switching; the home page layout can be set at the top right: auto / stack / side.
+
+## Project layout
 
 ```
-app/                  后端 (FastAPI)
-  main.py             路由
-  api_v1.py           外部 API (/api/v1)
-  apikeys.py          API 密钥
-  llm_doc.py          给 AI agent 看的 API 说明 (/api/v1/llms.txt)
-  shareops.py         网页接口与外部 API 共用的上传 / 分享辅助函数
-  services.py         分享的创建、提取、删除、清理
-  storage.py          上传落盘
-  resumable.py        断点续传 (分块上传会话)
-  batches.py          多文件上传: 暂存文件并在收齐后打包成 zip
-  bundles.py          多文件分享的内容浏览: 文件清单、从 zip 取单个文件、图片缩略图 (缓存在 data/thumbs)
-  app_settings.py     后台可修改的设置 (单文件上限、自动清理)
-  database.py         SQLite 表结构
-  crypto.py           加密下载容器 (AES-256-CBC)
-  codes.py            提取码: 字母数字、位数设置、Argon2id 查找号
-  github_mirror.py    GitHub 镜像
-  geoip.py            访客 IP 地理位置 (本地 DB-IP Lite 库)
-web/                  前端 (原生 HTML / CSS / JS, 无构建步骤)
-  static/js/prefs.js  语言 / 主题 / 首页排版切换与各页面共用的小工具
-  static/js/e2e.js    端到端加密的格式与提取码推导 (页面和 service worker 共用)
-  static/js/e2e-dl.js 分享页的解密下载 / 预览 / 一次性分享的销毁确认
-  static/js/sw.js     service worker (经 /sw.js 提供): 边下边解密、在线播放按 Range 解密
-  static/js/vendor/   hash-wasm 4.13.0 的 Argon2id (MIT)
+app/                  Backend (FastAPI)
+  main.py             Routes
+  api_v1.py           External API (/api/v1)
+  apikeys.py          API keys
+  llm_doc.py          API description for AI agents (/api/v1/llms.txt)
+  shareops.py         Upload / share helpers shared by the website endpoints and the external API
+  services.py         Creating, retrieving, deleting and cleaning up shares
+  storage.py          Writing uploads to disk
+  resumable.py        Resumable uploads (chunked upload sessions)
+  batches.py          Multi-file uploads: stage files and zip them once all are in
+  bundles.py          Browsing multi-file shares: file list, single files from the zip, image thumbnails (cached in data/thumbs)
+  app_settings.py     Settings changeable in Admin (max file size, auto cleanup)
+  database.py         SQLite schema
+  crypto.py           Encrypted download container (AES-256-CBC)
+  codes.py            Retrieve codes: alphabet, length setting, Argon2id lookup ids
+  github_mirror.py    GitHub mirror
+  geoip.py            Visitor IP location (local DB-IP Lite database)
+web/                  Frontend (plain HTML / CSS / JS, no build step)
+  static/js/prefs.js  Language / theme / layout switching and small helpers shared by all pages
+  static/js/e2e.js    End-to-end encryption format and code derivation (shared by pages and the service worker)
+  static/js/e2e-zip.js Multi-file shares: zip and thumbnails built in the browser
+  static/js/e2e-dl.js Share page decryption: download / preview / one-time share destroy confirmation
+  static/js/sha256.js Incremental SHA-256
+  static/js/snap.js   "Turn to dust" animation when a one-time share is destroyed
+  static/js/sw.js     Service worker (served as /sw.js): decrypts while downloading, and per Range for playback
+  static/js/vendor/   Argon2id from hash-wasm 4.13.0 (MIT)
 deploy/
-  install.sh          安装 / 更新脚本
-  systemd/            服务与定时任务
-  Caddyfile.example   反向代理示例
-  update-geoip.sh     每月更新 IP 地理位置库
-.env.example          配置示例
+  install.sh          Install / update script
+  systemd/            Service and timers
+  Caddyfile.example   Reverse proxy example
+  update-geoip.sh     Monthly IP location database update
+.env.example          Configuration example
 ```
 
-## 部署
+## Deployment
 
-需要 Debian 12/13（其他 Linux 发行版自行调整 `deploy/install.sh`）和 Python 3.11+。
+Needs Debian 12/13 (adjust `deploy/install.sh` for other Linux distributions) and Python 3.11+.
 
 ```bash
 git clone https://github.com/Vegas7/ShareWeb.git
@@ -86,64 +92,64 @@ cd ShareWeb
 sudo bash deploy/install.sh
 ```
 
-脚本会把代码装到 `/opt/shareweb`、创建 `shareweb` 系统用户和虚拟环境、安装 systemd 服务（主程序监听 `127.0.0.1:8000`）。
-首次运行会生成 `/opt/shareweb/.env`，**改好管理员密码和域名**后重启：
+The script installs the code to `/opt/shareweb`, creates the `shareweb` system user and a virtual environment, and installs the systemd service (the app listens on `127.0.0.1:8000`).
+The first run creates `/opt/shareweb/.env`; **set the admin password and domain** there, then restart:
 
 ```bash
 sudo systemctl restart shareweb
 ```
 
-再参考 `deploy/Caddyfile.example` 配置反向代理（Caddy 会自动申请 HTTPS 证书）。
+Then set up the reverse proxy following `deploy/Caddyfile.example` (Caddy gets the HTTPS certificate automatically).
 
-**更新**：`git pull` 后再执行一次 `sudo bash deploy/install.sh`。`.env`、数据库和已存文件不会被覆盖。
+**Updating**: after `git pull`, run `sudo bash deploy/install.sh` again. `.env`, the database and stored files are never overwritten.
 
-运行时数据都在 `/opt/shareweb` 下：`data/`（已存文件）、`database/share.db`、`logs/`、`geoip/`。
+All runtime data lives under `/opt/shareweb`: `data/` (stored files), `database/share.db`, `logs/`, `geoip/`.
 
-### GitHub 镜像（可选）
+### GitHub mirror (optional)
 
-开启后，分享页会多一个「通过 GitHub 下载」，文件从 GitHub 取回（端到端加密的文件仍在浏览器里解密，GitHub 上只有密文）。
-不配置就没有这个选项，其它功能不受影响。代码不会自动建仓库，需要自己准备：
+When enabled, share pages get a "Download via GitHub" option, and files are fetched from GitHub instead (end-to-end encrypted files are still decrypted in the browser; GitHub only holds ciphertext).
+Without it the option simply doesn't appear, and everything else works the same. The code doesn't create the repo for you; set it up yourself:
 
-1. **新建一个私有仓库**，专门给 ShareWeb 用（不要用 ShareWeb 代码仓库本身）。创建时勾选「Add a README file」，让 `main` 分支存在。
-   最好不要放别的东西：历史压缩（见上文「GitHub 镜像」）会保留 `files/`、`parts/` 以外的文件，但整个仓库的提交历史都会被清掉。
-2. **创建令牌**：GitHub 头像 → Settings → Developer settings → Personal access tokens → **Fine-grained tokens** → Generate new token。
-   - Repository access：**Only select repositories**，只选第 1 步的仓库；
-   - Permissions → Repository permissions → **Contents：Read and write**（文件、提交、Release 都包含在内；Metadata 会自动设为只读）；
-   - 有效期到了要重新生成并替换，否则「通过 GitHub 下载」会失效。
-3. **写进服务器配置** `/opt/shareweb/.env`，然后 `sudo systemctl restart shareweb`：
+1. **Create a private repo** just for ShareWeb (not the ShareWeb code repo itself). Tick "Add a README file" when creating it, so the `main` branch exists.
+   Best keep nothing else in it: the history squash (see "GitHub mirror" under Features) keeps files outside `files/` and `parts/`, but wipes the whole repo's commit history.
+2. **Create a token**: your GitHub avatar → Settings → Developer settings → Personal access tokens → **Fine-grained tokens** → Generate new token.
+   - Repository access: **Only select repositories**, choosing only the repo from step 1;
+   - Permissions → Repository permissions → **Contents: Read and write** (this covers files, commits and releases; Metadata is set to read-only automatically);
+   - when it expires, generate a new one and replace it, or "Download via GitHub" stops working.
+3. **Add it to the server configuration** `/opt/shareweb/.env`, then run `sudo systemctl restart shareweb`:
 
    ```bash
    SHAREWEB_GITHUB_TOKEN=github_pat_...
-   SHAREWEB_GITHUB_REPO=你的用户名/仓库名
+   SHAREWEB_GITHUB_REPO=your-username/repo-name
    SHAREWEB_GITHUB_BRANCH=main
    ```
 
-4. **验证**：上传一个文件，打开分享页，应出现「通过 GitHub 下载」，点一下能下载；仓库里会出现 `parts/` 或 `files/` 目录（大文件在 Releases 的草稿里）。
-   不出现时查看日志：`journalctl -u shareweb -n 100 | grep -i github`。
+4. **Check**: upload a file and open its share page; "Download via GitHub" should appear and download when clicked. The repo gets a `parts/` or `files/` directory (large files are in draft releases).
+   If it doesn't appear, check the log: `journalctl -u shareweb -n 100 | grep -i github`.
 
-注意：
+Notes:
 
-- 不要给这个分支开「禁止强制推送」之类的保护规则：历史压缩需要改写分支。
-- 令牌只保存在服务器的 `.env`（权限 600），不会发给浏览器；分享页拿到的只是几分钟内有效的单个文件链接。
-- `SHAREWEB_GITHUB_MAX_MB`（默认 40）：未加密的文件（如通过 API 上传的）不超过这个大小时直接存进仓库，更大的放 Release。
+- Don't protect this branch with rules such as blocking force pushes: the history squash rewrites the branch.
+- The token is only stored in the server's `.env` (mode 600) and never sent to browsers; share pages only get single-file links valid for a few minutes.
+- `SHAREWEB_GITHUB_MAX_MB` (default 40): unencrypted files (e.g. uploaded through the API) up to this size go straight into the repo; larger ones go to releases.
 
-### 管理员登录被锁定
+### Admin login locked
 
-同一 IP 连续输错 5 次管理员密码会被暂时锁定（登录和修改密码共用这个计数）。等不及时可以手动解锁：
+5 wrong admin passwords in a row from one IP lock it temporarily (login and password change share this count). To unlock by hand without waiting:
 
 ```bash
 sudo -u shareweb /opt/shareweb/venv/bin/python -c "import sqlite3; c = sqlite3.connect('/opt/shareweb/database/share.db'); c.execute('DELETE FROM admin_login_fails'); c.commit()"
 ```
 
-### 忘记管理员密码
+### Forgot the admin password
 
-在后台「管理员密码」里改过密码后，`.env` 里的 `SHAREWEB_ADMIN_PASSWORD` 就不再生效。忘了新密码时，删掉数据库里保存的密码即可恢复使用 `.env` 里的密码（不用重启）：
+Once the password has been changed under "Admin password" in Admin, `SHAREWEB_ADMIN_PASSWORD` in `.env` no longer applies. If you forget the new password, delete the one stored in the database to go back to the password in `.env` (no restart needed):
 
 ```bash
 sudo -u shareweb /opt/shareweb/venv/bin/python -c "import sqlite3; c = sqlite3.connect('/opt/shareweb/database/share.db'); c.execute(\"DELETE FROM app_settings WHERE key='admin_password_hash'\"); c.commit()"
 ```
 
-## 本地开发
+## Local development
 
 ```bash
 python3 -m venv venv && venv/bin/pip install -r requirements.txt
@@ -151,13 +157,14 @@ mkdir -p data database logs
 SHAREWEB_BASE_DIR=$PWD SHAREWEB_ADMIN_PASSWORD=dev venv/bin/uvicorn app.main:app --reload
 ```
 
-打开 http://localhost:8000 ，后台在 http://localhost:8000/admin （密码 `dev`）。
-前端改完刷新即可，没有构建步骤；改了 JS / CSS 记得把 HTML 里对应的 `?v=` 版本号加一，避免浏览器用旧缓存。
+Open http://localhost:8000; Admin is at http://localhost:8000/admin (password `dev`).
+Frontend changes only need a reload, there's no build step; after changing JS / CSS, bump the matching `?v=` version in the HTML so browsers don't use a stale cache.
 
-## 第三方资源
+## Third-party resources
 
-- IP 地理位置：[DB-IP Lite](https://db-ip.com)（CC BY 4.0），部署时下载，不随仓库分发
-- 提取码数字字体：[Tilt Neon](https://fonts.google.com/specimen/Tilt+Neon)（SIL Open Font License 1.1），仅含 0–9 子集
-- 界面字体：Apple 设备使用系统的 San Francisco，其它平台使用 [Inter](https://github.com/rsms/inter)（SIL Open Font License 1.1，许可见 web/static/fonts/Inter-OFL.txt）
-- GitHub 图标：[Octicons](https://github.com/primer/octicons)（MIT）
-- 一次性分享和使用说明页的图标：[Lucide](https://lucide.dev)（ISC）
+- IP location: [DB-IP Lite](https://db-ip.com) (CC BY 4.0), downloaded at deployment, not distributed with the repo
+- Code digit font: [Tilt Neon](https://fonts.google.com/specimen/Tilt+Neon) (SIL Open Font License 1.1), subset to the characters codes use
+- UI font: the system San Francisco on Apple devices, [Inter](https://github.com/rsms/inter) elsewhere (SIL Open Font License 1.1, license in web/static/fonts/Inter-OFL.txt)
+- Argon2id: [hash-wasm](https://github.com/Daninet/hash-wasm) (MIT, license in web/static/js/vendor/hash-wasm.LICENSE)
+- GitHub icon: [Octicons](https://github.com/primer/octicons) (MIT)
+- Icons for one-time shares and the How-to page: [Lucide](https://lucide.dev) (ISC)
