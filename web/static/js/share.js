@@ -496,45 +496,33 @@ const TOUCH_SAVE = E2EDL.isMobile || (/Macintosh/.test(navigator.userAgent) && n
 let snapLoad = null;
 function loadSnap() {
   return snapLoad || (snapLoad = new Promise((res, rej) => {
-    const sc = document.createElement('script'); sc.src = '/static/js/snap.js?v=20261218-1';
+    const sc = document.createElement('script'); sc.src = '/static/js/snap.js?v=20261218-2';
     sc.onload = res; sc.onerror = rej; document.head.append(sc);
   }));
 }
 // After a save prompt on a phone or tablet ("View / Download"): resolves once the page is in front again.
 // Signs: the page lost focus or was hidden and is back; or the person touches the page. If neither shows up, it starts after 20 s anyway.
-let backWhy = '';
 function backOnPage() {
-  const t0 = performance.now(), ms = () => Math.round(performance.now() - t0), log = [];
   return new Promise(res => {
     let left = false, over = false;
     const evs = [[window, 'blur'], [window, 'focus'], [document, 'visibilitychange'], [window, 'pageshow'], [document, 'pointerup']];
-    const finish = (why, delay) => {
+    const finish = delay => {
       if (over) return; over = true;
       for (const [tg, ev] of evs) tg.removeEventListener(ev, on, true);
-      clearTimeout(cap); backWhy = why + ms() + (log.length ? ' ' + log.join(' ') : '');
+      clearTimeout(cap);
       setTimeout(res, delay);
     };
     function on(e) {
       const ty = e.type === 'visibilitychange' ? (document.hidden ? 'hide' : 'show') : e.type;
-      log.push(ty + ms());
       if (ty === 'blur' || ty === 'hide') left = true;
-      else if ((ty === 'focus' || ty === 'show' || ty === 'pageshow') && left) finish('back', 350);
-      else if (ty === 'pointerup') finish('touch', 400);   // after the tap's click has gone through (e.g. "Save again")
+      else if ((ty === 'focus' || ty === 'show' || ty === 'pageshow') && left) finish(350);
+      else if (ty === 'pointerup') finish(400);   // after the tap's click has gone through (e.g. "Save again")
     }
     for (const [tg, ev] of evs) tg.addEventListener(ev, on, true);
-    const cap = setTimeout(() => finish('timeout', 0), 20000);
+    const cap = setTimeout(() => finish(0), 20000);
   });
 }
 
-// TEMPORARY (iPhone dust check): tell the server what the animation did, as a query string the request log records. Remove once settled.
-function snapReport(key, err) {
-  try {
-    const s = Object.assign({}, window.Snap && Snap.stat, { k: key.replace('once.', ''), why: backWhy, err: (err || (window.Snap && Snap.stat.err) || '').slice(0, 80),
-      ios: /iP(hone|ad|od)/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1) ? 1 : 0,
-      b: /CriOS/.test(navigator.userAgent) ? 'chrome' : /Chrome\//.test(navigator.userAgent) ? 'chromium' : /FxiOS/.test(navigator.userAgent) ? 'firefox' : /Safari/.test(navigator.userAgent) ? 'safari' : 'other' });
-    fetch('/static/snap-report?' + new URLSearchParams(s), { keepalive: true }).catch(() => {});
-  } catch (_) {}
-}
 // extra: an element to put in the confirmation (e.g. "Copy again")
 async function snapAway(msgKey, extra) {
   const card = document.querySelector('#shareState > .result-box'); if (!card) return;
@@ -547,10 +535,8 @@ async function snapAway(msgKey, extra) {
   panel.innerHTML = `<div class="once-gone-icon" aria-hidden="true">${ONCE_ICON.replace(/width="16" height="16"/, 'width="24" height="24"')}</div>
     <div class="once-gone-title" data-i18n="once.goneTitle">${esc(t('once.goneTitle'))}</div>
     <p class="meta" data-i18n="${msgKey}">${esc(t(msgKey))}</p>`;
-  let snapErr = '';
   try { await loadSnap(); await Snap.dust(gone); }
-  catch (e) { snapErr = String(e && e.message || e); for (const el of gone) el.style.visibility = 'hidden'; }
-  snapReport(msgKey, snapErr);
+  catch (e) { for (const el of gone) el.style.visibility = 'hidden'; }
   // Shrink the card height smoothly: measure the heights before and after, then transition
   const h0 = card.offsetHeight;
   for (const el of gone) el.remove();
