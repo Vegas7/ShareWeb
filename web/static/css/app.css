@@ -133,6 +133,9 @@ header.topbar{height:32px;flex-wrap:nowrap;margin:0 0 16px}
 .compose-bar > #textShareBtn{margin-left:auto;display:inline-flex;align-items:center;justify-content:center;gap:6px}
 #textShareBtn .tb-send,#textShareBtn.has-text .tb-pick{display:none}
 #textShareBtn.has-text .tb-send{display:inline-block}
+/* Wider screens: the one-time switch and the main button share one width (124 px in the mockup at 14 px text; in em, so it follows the text size).
+   min-width, so a label that's longer at a larger text size still fits */
+@media (min-width:521px){.compose-bar > #onceBtn,.compose-bar > #textShareBtn{min-width:8.85em;padding-left:.7em;padding-right:.7em;justify-content:center}}
 .compose-once{display:inline-flex;align-items:center;gap:6px;border:0;border-radius:980px;background:var(--card);color:var(--muted);padding:10px 14px;font-size:15px;line-height:1.25;font-weight:500;cursor:pointer;transition:background-color .15s ease,color .15s ease,transform .1s ease}
 .compose-once:hover{color:var(--text)}
 .compose-once:active{transform:scale(.98)}
