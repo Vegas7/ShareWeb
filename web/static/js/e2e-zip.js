@@ -1,13 +1,13 @@
-// 多文件分享 (端到端加密): 浏览器自己把选中的文件打成一个 zip (不压缩, STORE), 再整个加密上传。
-// 服务器从此只有一个密文文件; 文件清单 (名字、大小、类型、在 zip 里的位置) 加密后放在 e2e_meta 里,
-// 图片缩略图和 HEIC/TIFF 的预览图另外打成一个小包, 用 CK 推出的另一把密钥加密 (见 /api/share/{token}/thumbs)。
-// 不压缩: 每个文件在 zip 里原样连续存放, 分享页按位置取出某一段解密, 就是那个文件 (图库、单独下载都靠这个)。
-// 大于 4 GB 或位置超过 4 GB 时自动用 ZIP64。
+// Multi-file shares (end-to-end encrypted): the browser packs the chosen files into one zip itself (no compression, STORE), then encrypts and uploads it whole.
+// The server then has just one ciphertext file; the file list (names, sizes, types, positions in the zip) is encrypted into e2e_meta,
+// and image thumbnails and HEIC/TIFF previews go into a separate small bundle encrypted with another key derived from CK (see /api/share/{token}/thumbs).
+// No compression: each file sits unchanged and contiguous in the zip, so the share page can decrypt one range to get that file (the gallery and single downloads rely on this).
+// ZIP64 is used automatically above 4 GB, or when an offset passes 4 GB.
 (function (g) {
   'use strict';
   const te = new TextEncoder();
   const MAX32 = 0xFFFFFFFF;
-  const Z = { zip64At: MAX32 };   // 测试时可调小, 检查 ZIP64 分支
+  const Z = { zip64At: MAX32 };   // Can be lowered in tests to exercise the ZIP64 path
 
   const CRC = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
   function crcUpdate(c, u) { for (let i = 0; i < u.length; i++) c = CRC[(c ^ u[i]) & 0xFF] ^ (c >>> 8); return c; }
@@ -18,7 +18,7 @@
     return (c ^ 0xFFFFFFFF) >>> 0;
   }
 
-  // 与服务器打包时相同的命名规则 (app/batches.py: _arcname / _zip_name)
+  // Same naming rules as when the server zips (app/batches.py: _arcname / _zip_name)
   const BAD = /[\\/:*?"<>|\r\n\t]/g;
   function arcname(name, used) {
     let base = String(name || '').replace(/\\/g, '/').split('/').pop().replace(BAD, '_').trim().replace(/[. ]+$/, '');
@@ -45,7 +45,7 @@
   function buf(n) { const b = new Uint8Array(n); return [b, new DataView(b.buffer)]; }
   const set64 = (v, o, n) => { v.setUint32(o, n % 0x100000000, true); v.setUint32(o + 4, Math.floor(n / 0x100000000), true); };
 
-  // files: File 数组; crcs: 对应的 CRC-32。返回 { blob, entries: [{name, size, type, off}], size }
+  // files: array of File; crcs: their CRC-32s. Returns { blob, entries: [{name, size, type, off}], size }
   function build(files, crcs) {
     const used = new Set(), parts = [], central = [], entries = [];
     let pos = 0;
@@ -59,7 +59,7 @@
       v.setUint16(26, nb.length, true); v.setUint16(28, z64 ? 20 : 0, true); h.set(nb, 30);
       if (z64) { const o = 30 + nb.length; v.setUint16(o, 1, true); v.setUint16(o + 2, 16, true); set64(v, o + 4, size); set64(v, o + 12, size); }
       entries.push({ name, size, type: f.type || '', off: pos + h.length });
-      // 中央目录: 超过 4 GB 的字段放进 ZIP64 扩展 (顺序: 原大小、压缩后大小、本地头位置)
+      // Central directory: fields over 4 GB go into the ZIP64 extra field (order: original size, compressed size, local header offset)
       const big = { size: size >= Z.zip64At, off: pos >= Z.zip64At };
       const ext = (big.size ? 16 : 0) + (big.off ? 8 : 0);
       const [c, cv] = buf(46 + nb.length + (ext ? 4 + ext : 0));
@@ -89,12 +89,12 @@
     return { blob, entries, size: blob.size };
   }
 
-  // ---- 缩略图和预览图 (在发送方浏览器里生成; 服务器看不到图片) ----
-  const WEB = /\.(jpe?g|jfif|pjpeg|png|apng|gif|webp|avif|bmp|ico|svg)$/i;   // 浏览器能直接显示
-  const CONVERT = /\.(heic|heif|tiff?)$/i;                                    // 发送方浏览器能解码时转成预览图
+  // ---- Thumbnails and previews (made in the sender's browser; the server never sees the images) ----
+  const WEB = /\.(jpe?g|jfif|pjpeg|png|apng|gif|webp|avif|bmp|ico|svg)$/i;   // Browsers can show these directly
+  const CONVERT = /\.(heic|heif|tiff?)$/i;                                    // Converted to a preview if the sender's browser can decode them
   const NO_THUMB = /\.(svg|ico)$/i;
   const THUMB_PX = 400, PREVIEW_PX = 1600, MAX_SOURCE = 80 * 1024 * 1024;
-  const THUMBS_CAP = 4 * 1024 * 1024;   // 整个缩略图包的上限 (超过就不再放预览图, 再超过就不放缩略图)
+  const THUMBS_CAP = 4 * 1024 * 1024;   // Cap for the whole thumbnail bundle (beyond it no more previews; further beyond, no more thumbnails)
   async function jpeg(file, px, q) {
     const bmp = await createImageBitmap(file);
     try {
@@ -105,7 +105,7 @@
       return new Uint8Array(await b.arrayBuffer());
     } finally { bmp.close && bmp.close(); }
   }
-  // 给清单里的每个文件定 view (orig 原图 / preview 预览图 / null 普通文件), 并生成缩略图包。返回 Uint8Array 或 null
+  // Set view for each file in the list (orig original / preview / null ordinary file) and build the thumbnail bundle. Returns a Uint8Array or null
   async function thumbs(files, entries, onStep) {
     const chunks = []; let total = 0;
     for (let i = 0; i < files.length; i++) {
@@ -120,7 +120,7 @@
           const p = await jpeg(f, PREVIEW_PX, 0.85);
           if (total + p.length <= THUMBS_CAP) { e.preview = [total, p.length]; e.view = 'preview'; chunks.push(p); total += p.length; }
         }
-      } catch (err) { /* 浏览器解码不了 (比如 Chrome 里的 HEIC): 没有缩略图, 当普通文件 */ }
+      } catch (err) { /* The browser can't decode it (e.g. HEIC in Chrome): no thumbnail, treat as an ordinary file */ }
     }
     if (!chunks.length) return null;
     const out = new Uint8Array(total); let k = 0; for (const c of chunks) { out.set(c, k); k += c.length; }

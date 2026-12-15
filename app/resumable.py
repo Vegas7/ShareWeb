@@ -1,9 +1,11 @@
-"""断点续传: 先建立上传会话, 再从头到尾按顺序分块追加。
+"""Resumable uploads: create an upload session, then append chunks in order from start to end.
 
-浏览器先算出整个文件的 SHA-256, 用 (sha256, size) 建会话。上传中断后重新选择同一个文件时,
-浏览器会重新算一遍哈希, 只有哈希和大小都与之前的会话一致才沿用它, 从服务器上已收到的字节处继续。
-服务器边收边算 SHA-256, 收齐后与会话里的哈希核对, 不一致就丢弃 (文件在上传途中被改过之类)。
-未完成的会话从最后一次写入起保留 RESUME_HOURS 小时。
+The browser first computes the whole file's SHA-256 and creates the session with (sha256, size). If the upload is interrupted and
+the same file is chosen again, the browser hashes it again; only if hash and size both match the earlier session is it reused,
+continuing from the bytes the server already has.
+The server hashes as it receives and compares with the session's hash at the end; on a mismatch the data is discarded (e.g. the
+file changed during the upload).
+Unfinished sessions are kept for RESUME_HOURS hours after the last write.
 """
 import asyncio
 import hashlib
@@ -43,9 +45,9 @@ class ChecksumMismatch(ValueError):
     pass
 
 
-# 同一会话的请求串行处理 (客户端超时重发时, 上一个请求可能还在写); 单进程部署, asyncio 锁即可
+# Requests for one session run one at a time (when a client retries after a timeout, the previous request may still be writing); single-process deployment, so an asyncio lock is enough
 _locks: dict[str, asyncio.Lock] = {}
-# 已收部分的 SHA-256 中间状态: {upload_id: (已收字节数, hash 对象)}。进程重启后丢失, 届时从磁盘重算
+# Intermediate SHA-256 state of the received part: {upload_id: (bytes received, hash object)}. Lost on restart; then recomputed from disk
 _hashes: dict[str, tuple[int, "hashlib._Hash"]] = {}
 
 
@@ -66,12 +68,12 @@ def _get(upload_id: str):
 
 
 def discard(upload_id: str):
-    """删除上传会话: 未收齐的半成品、已暂存的文件和会话记录都不留。"""
+    """Delete an upload session: the partial file, any staged file and the session record."""
     with connect() as conn:
         row = conn.execute("SELECT batch_id, rel_path FROM uploads WHERE id=?", (upload_id,)).fetchone()
         conn.execute("DELETE FROM uploads WHERE id=?", (upload_id,))
         if row and row["batch_id"]:
-            # 批次里最后一个会话被丢掉时, 批次本身也没有存在的意义了
+            # When the last session of a batch is dropped, the batch itself has no reason to exist
             left = conn.execute("SELECT 1 FROM uploads WHERE batch_id=? LIMIT 1", (row["batch_id"],)).fetchone()
             if not left:
                 conn.execute("DELETE FROM batches WHERE id=?", (row["batch_id"],))
@@ -85,19 +87,19 @@ def discard(upload_id: str):
 
 
 def is_completed(upload_id: str) -> bool:
-    """会话是否已收齐 (多文件上传里表示文件已暂存, 可以打包了)。"""
+    """Whether the session is complete (in multi-file uploads: the file is staged and ready to zip)."""
     row = _get(upload_id)
     return bool(row and row["completed"])
 
 
 def stage_empty(upload_id: str):
-    """0 字节文件不会走到 receive_chunk, 建立会话时就直接标记为已收齐。"""
+    """0-byte files never reach receive_chunk, so they're marked complete when the session is created."""
     _complete(upload_id, staged=True)
 
 
 def set_e2e(upload_id: str, meta: str, lookup: str | None, wrap: str | None, code_len: int | None = None,
             thumbs: str | None = None):
-    """端到端加密上传: 记下加密后的文件信息 (多文件时还有缩略图包) 和提取码查找号, 收齐后建分享时用。"""
+    """End-to-end encrypted upload: store the encrypted file details (plus the thumbnail bundle for multi-file) and the code lookup id, for creating the share once complete."""
     with connect() as conn:
         conn.execute("UPDATE uploads SET e2e=1, e2e_meta=?, code_lookup=?, code_wrap=?, code_len=?, e2e_thumbs=? WHERE id=?",
                      (meta, lookup, wrap, code_len, thumbs, upload_id))
@@ -106,10 +108,10 @@ def set_e2e(upload_id: str, meta: str, lookup: str | None, wrap: str | None, cod
 def open_session(sha256: str, size: int, filename: str, content_type: str | None, ip: str,
                  upload_id: str | None = None, api_key_id: int | None = None,
                  batch_id: str | None = None, seq: int | None = None) -> tuple[str, int]:
-    """返回 (upload_id, 已收字节数)。upload_id 对应的会话与本次文件一致 (且是同一个 API 密钥 / 都来自网页) 时续传,
-    否则新建会话。
+    """Return (upload_id, bytes received). Resume if the session for upload_id matches this file (and the same API key / both from the website);
+    otherwise create a new session.
 
-    batch_id/seq 用于多文件上传: 同一批次里位置相同的会话按 (sha256, size) 认领, 实现整批续传。
+    batch_id/seq are for multi-file uploads: sessions at the same position in the same batch are claimed by (sha256, size), so the whole batch resumes.
     """
     now = iso(utcnow())
     row = None
@@ -119,8 +121,8 @@ def open_session(sha256: str, size: int, filename: str, content_type: str | None
     elif batch_id:
         with connect() as conn:
             row = conn.execute("SELECT * FROM uploads WHERE batch_id=? AND seq=?", (batch_id, seq)).fetchone()
-        # 同一批次、同一位置上的文件被换成了另一个 (名字/大小相同但内容变了):
-        # 先记下旧会话, 建好新会话后再删, 否则打包时两个版本都会被装进 zip。
+        # The file at this position of the batch was replaced by another one (same name/size but different content):
+        # remember the old session and delete it after creating the new one, or both versions would end up in the zip.
         if row and not (row["sha256"] == sha256 and row["size"] == size
                         and row["api_key_id"] == api_key_id and (row["batch_id"] or None) == batch_id):
             stale_id = row["id"]
@@ -145,8 +147,8 @@ def open_session(sha256: str, size: int, filename: str, content_type: str | None
         conn.execute("INSERT INTO uploads (id, sha256, size, filename, content_type, ip, created_at, updated_at, "
                      "api_key_id, batch_id, seq) VALUES (?,?,?,?,?,?,?,?,?,?,?)",
                      (new_id, sha256, size, filename, content_type, ip, now, now, api_key_id, batch_id, seq))
-        # 每个 IP 最多保留若干个未完成的单文件会话, 多出来的从最久没动的开始丢弃
-        # (多文件批次的会话不受这个上限约束, 否则 50 个文件的批次会把自己的会话挤掉)
+        # Each IP keeps at most a few unfinished single-file sessions; extra ones are dropped, least recently used first
+        # (sessions of multi-file batches don't count toward this cap, or a 50-file batch would push out its own sessions)
         extra = conn.execute("SELECT id FROM uploads WHERE ip=? AND batch_id IS NULL ORDER BY updated_at DESC "
                              "LIMIT -1 OFFSET ?", (ip, MAX_SESSIONS_PER_IP)).fetchall()
     for r in extra:
@@ -183,10 +185,10 @@ def _touch(upload_id: str):
 
 
 def _complete(upload_id: str, staged: bool = False) -> tuple[str, str]:
-    """把收齐的文件移到正式位置并返回 (stored_name, rel_path)。
+    """Move the completed file to its final place and return (stored_name, rel_path).
 
-    staged=True 时保留 uploads 行 (completed=1, 记下 stored_name/rel_path), 文件先暂存,
-    等多文件上传整批打包后再删; 否则删除会话 (单文件上传立即建分享)。
+    With staged=True the uploads row is kept (completed=1, recording stored_name/rel_path) and the file is staged
+    until the multi-file upload is zipped; otherwise the session is deleted (a single-file upload creates its share right away).
     """
     path = part_path(upload_id)
     with open(path, "rb+") as f:
@@ -205,12 +207,12 @@ def _complete(upload_id: str, staged: bool = False) -> tuple[str, str]:
 
 
 async def receive_chunk(upload_id: str, offset: int, stream, on_disk_full=None, api_key_id: int | None = None):
-    """把请求体追加到会话的 offset 处 (必须正好等于已收字节数)。
+    """Append the request body at the session's offset (which must equal the bytes received so far).
 
-    会话只接受建立它的一方继续上传: 网页建的 (api_key_id 为 None) 或同一个 API 密钥, 否则视为不存在。
+    A session only accepts uploads from whoever created it: the website (api_key_id is None) or the same API key; otherwise it's treated as missing.
 
-    返回 (row, 新的已收字节数, done)。done 时 done = (stored_name, rel_path), 文件已校验并移到正式位置。
-    中途失败 (断开 / 超限 / 磁盘满) 时把文件截回 offset, 下次从这里重新发这一块。
+    Returns (row, new bytes received, done). When finished, done = (stored_name, rel_path): the file is verified and in its final place.
+    On failure midway (disconnect / too large / disk full) the file is truncated back to offset, and this chunk is sent again from there.
     """
     lock = _locks.setdefault(upload_id, asyncio.Lock())
     async with lock:
@@ -242,7 +244,7 @@ async def receive_chunk(upload_id: str, offset: int, stream, on_disk_full=None, 
             pending.clear()
             pending_len = 0
             if app_settings.upload_capacity_bytes() < len(data):
-                need = size - (current + received) + len(data)  # 本块剩下的加上之后的都要放得下
+                need = size - (current + received) + len(data)  # What's left of this chunk plus everything after it must fit
                 if not (on_disk_full and await run_in_threadpool(on_disk_full, need)):
                     raise DiskFull("not enough disk space")
             await run_in_threadpool(write_chunk, out, sha, data)
@@ -280,7 +282,7 @@ async def receive_chunk(upload_id: str, offset: int, stream, on_disk_full=None, 
 
 
 def cleanup_stale(hours: int = RESUME_HOURS) -> int:
-    """删除超过保留时间没有动静的未完成会话, 以及没有会话记录的 .part-* 文件。"""
+    """Delete unfinished sessions idle longer than the retention time, and .part-* files with no session record."""
     cutoff = iso(utcnow() - timedelta(hours=hours))
     with connect() as conn:
         ids = [r["id"] for r in conn.execute("SELECT id FROM uploads WHERE updated_at<?", (cutoff,))]
@@ -302,7 +304,7 @@ def cleanup_stale(hours: int = RESUME_HOURS) -> int:
                 removed += 1
         except OSError:
             pass
-    # 多文件上传: 没有会话的批次记录, 以及打包中途崩溃留下的 zip 临时文件
+    # Multi-file uploads: batch records with no sessions, and zip temp files left by a crash while zipping
     with connect() as conn:
         conn.execute("DELETE FROM batches WHERE updated_at<? AND id NOT IN "
                      "(SELECT batch_id FROM uploads WHERE batch_id IS NOT NULL)", (cutoff,))

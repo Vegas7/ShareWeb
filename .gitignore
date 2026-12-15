@@ -1,4 +1,4 @@
-# 运行时数据 (部署目录里才有, 不进仓库)
+# Runtime data (only exists in the install directory, never committed)
 .env
 data/
 database/
@@ -15,7 +15,7 @@ __pycache__/
 venv/
 .venv/
 
-# 编辑器 / 系统
+# Editor / OS
 .cache/
 .vscode/
 .idea/

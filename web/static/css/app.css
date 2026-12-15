@@ -1,27 +1,27 @@
 :root{
   --bg:#f5f5f7;
   --card:#ffffff; --card-border:#d2d2d7;
-  /* 卡片里的浅灰底块 (结果框、提示、表头等) */
+  /* Light grey blocks inside cards (result boxes, hints, table headers etc.) */
   --fill:#f5f5f7;
   --text:#1d1d1f; --muted:#6e6e73; --faint:#86868b;
-  /* Apple 系统蓝 #007AFF: 链接、按钮、选中态都用它 (按下时略深) */
+  /* Apple system blue #007AFF: used for links, buttons and selected states (slightly darker when pressed) */
   --accent:#007aff; --accent-press:#0062cc; --accent-soft:rgba(0,122,255,.1);
   --dark:#007aff; --dark-press:#0062cc;
   --ok:#248a3d; --ok-soft:#e9f6ec;
   --warn:#b25000; --warn-soft:#fff3e5;
   --danger:#e30000; --danger-soft:#fdecec;
   --field:#ffffff; --field-border:#d2d2d7;
-  /* 卡片不加投影 (扁平), 只有悬浮层 (提示框) 用轻投影 */
+  /* Cards have no shadow (flat); only floating layers (tooltips) get a light shadow */
   --shadow:none; --float-shadow:0 8px 28px rgba(0,0,0,.12);
   --radius:18px;
-  /* 提取码四个框: 单框宽/高、字号、间距; 首页按钮宽度与四个框总宽一致 */
+  /* The four code boxes: box width/height, font size, gap; the home page button is as wide as the four boxes together */
   --code-box-w:56px; --code-box-h:72px; --code-font:48px; --code-gap:10px;
-  /* 上传/下载切换: iOS 分段控件 */
+  /* Upload/download switch: iOS segmented control */
   --switch-track:rgba(118,118,128,.12); --switch-track-shadow:none;
   --switch-thumb:#ffffff; --switch-thumb-shadow:0 3px 8px rgba(0,0,0,.12),0 3px 1px rgba(0,0,0,.04); --switch-on:var(--text);
   color-scheme:light;
 }
-/* 暗色: 跟随系统, 除非用户手动选了亮色; 手动选暗色时无论系统如何都生效 */
+/* Dark: follows the system unless the user picked light; picking dark manually applies whatever the system says */
 @media (prefers-color-scheme:dark){
   :root:not([data-theme="light"]){
     --bg:#000000;
@@ -56,10 +56,10 @@
   --switch-thumb:#636366; --switch-thumb-shadow:0 3px 8px rgba(0,0,0,.3); --switch-on:#fff;
   color-scheme:dark;
 }
-/* 切换主题时的渐变过渡 (prefs.js 的 fadeTheme): 切换的瞬间给所有元素临时加颜色过渡 */
+/* Fade when switching theme (fadeTheme in prefs.js): at the moment of switching, every element briefly gets a colour transition */
 html.theme-fade,html.theme-fade *,html.theme-fade *::before,html.theme-fade *::after{transition:background-color .4s ease,color .4s ease,border-color .4s ease,box-shadow .4s ease,fill .4s ease,stroke .4s ease!important}
-/* 提取码字体: Tilt Neon (SIL OFL), 自托管, 只含提取码用到的字符 (0-9 和去掉 I L O U 的大写字母, 约 6KB) */
-/* 界面字体: Apple 设备用系统的 San Francisco; 其它平台用自托管的 Inter (SIL OFL, 与 DisplayKit 相同, 仅拉丁字符) */
+/* Code font: Tilt Neon (SIL OFL), self-hosted, containing only the characters codes use (0-9 and capital letters without I L O U, about 6KB) */
+/* UI font: the system San Francisco on Apple devices; elsewhere self-hosted Inter (SIL OFL, same as DisplayKit, Latin only) */
 @font-face{font-family:"Inter";font-style:normal;font-weight:400;font-display:swap;src:url(/static/fonts/Inter-Regular.woff2) format("woff2")}
 @font-face{font-family:"Inter";font-style:normal;font-weight:600;font-display:swap;src:url(/static/fonts/Inter-SemiBold.woff2) format("woff2")}
 @font-face{font-family:"Inter";font-style:normal;font-weight:700;font-display:swap;src:url(/static/fonts/Inter-Bold.woff2) format("woff2")}
@@ -72,10 +72,10 @@ body{
   background:var(--bg);
   line-height:1.5;letter-spacing:-.01em;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;
 }
-/* 页面宽度: 现代常用的 1200px 内容宽度, 两侧固定留白 (桌面 24px, 手机 16px) */
+/* Page width: the common modern 1200px content width, with fixed side margins (24px desktop, 16px phones) */
 .container{width:min(1200px,calc(100% - 48px));margin:0 auto 60px;padding-top:24px}
-/* 超宽且未开系统缩放的屏幕 (如 4K 显示器 100% 缩放): 整页等比放大, 内容占比与字号回到正常水平。
-   已开 150%/200% 缩放的 4K 屏 (浏览器宽度约 2560/1920, 像素比 ≥1.5) 不受影响。 */
+/* Ultra-wide screens without system scaling (e.g. a 4K monitor at 100%): zoom the whole page proportionally so content share and font size look normal again.
+   4K screens already at 150%/200% scaling (browser width about 2560/1920, pixel ratio ≥1.5) aren't affected. */
 @media (min-width:2560px) and (max-resolution:1.25dppx){html{zoom:1.25}}
 @media (min-width:3200px) and (max-resolution:1.25dppx){html{zoom:1.5}}
 .narrow{width:min(680px,92vw)}
@@ -84,7 +84,7 @@ h1{font-size:28px;font-weight:600;letter-spacing:-.025em;margin:0 0 2px}
 h2{font-size:19px;font-weight:600;letter-spacing:-.02em;margin:0 0 12px}
 h3{font-size:15px;font-weight:600;margin:0 0 8px}
 p{margin-top:0}
-/* 品牌区: 与 Apple 顶栏 (developer.apple.com) 同尺寸: 小图标 + 一行 21px 标题; 副标题不显示, 仅供读屏软件 */
+/* Brand area: same size as Apple's top bar (developer.apple.com): small icon + one 21px title line; the subtitle is hidden, for screen readers only */
 .brand{display:flex;align-items:center;gap:9px;min-width:0}
 .brand h1,.brand .brand-name{margin:0;font-size:21px;font-weight:600;letter-spacing:-.015em;line-height:1;white-space:nowrap}
 .brand-link{color:inherit;text-decoration:none}
@@ -94,34 +94,34 @@ p{margin-top:0}
 .brand .logo.cloud img{width:100%;height:100%;display:block}
 .brand .logo{width:26px;height:26px;flex-shrink:0;border-radius:7px;display:grid;place-items:center;font-size:14px;line-height:1;
   background:var(--dark);color:#fff}
-/* 顶栏: 放不下时右侧按钮组换到下一行并靠右 (只在真的放不下时才换行, 如手机上的管理页) */
+/* Top bar: if it doesn't fit, the right-hand button group wraps to the next line, right-aligned (only when it really doesn't fit, e.g. the admin page on phones) */
 .topbar{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:16px}
 .topbar .back{margin-bottom:0}
-/* 页面顶栏: 没有可见的底色 (与 Apple 一样和页面同色); 图标、logo 离页面顶部的距离与页面两侧留白相同 (桌面 24px, 手机 16px) */
+/* Page top bar: no visible background (same colour as the page, like Apple); icons and logo are as far from the top as the side margins (24px desktop, 16px phones) */
 header.topbar{height:32px;flex-wrap:nowrap;margin:0 0 16px}
 #logout{font-size:14px}
 .topbar-end{display:flex;align-items:center;gap:12px;margin-left:auto}
 #logout{white-space:nowrap}
 .prefs{display:flex;gap:8px;flex-shrink:0}
-/* 子页面右上角的「首页」按钮: 与语言/主题按钮同款同尺寸, 只显示房子图标; 文字仅供读屏软件 */
+/* The "Home" button at the top right of sub-pages: same style and size as the language/theme buttons, house icon only; the text is for screen readers */
 .topbar-end.nav{gap:8px}
 .home-btn{text-decoration:none}
 .home-btn span{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .pref-btn{height:36px;min-width:36px;padding:0 10px;border:0;border-radius:999px;background:var(--card);color:var(--text);font:inherit;font-size:13px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;transition:background-color .15s ease,color .15s ease,border-color .15s ease}
 .pref-btn:hover{background:var(--fill);color:var(--accent)}
 .pref-btn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-/* 只有图标的按钮 (首页 / 语言 / 主题 / 排版, 排序方向): 固定宽高, 正圆 */
+/* Icon-only buttons (home / language / theme / layout, sort direction): fixed width and height, perfect circles */
 .topbar .pref-btn,#sortDir,#visSortDir{width:var(--icon-btn,36px);min-width:0;padding:0;flex:none}
 .topbar .pref-btn{--icon-btn:32px;height:32px}
 .topbar .pref-btn svg{width:16px;height:16px}
-/* 首页排版按钮 (自适应 / 竖向 / 横向)。窄屏只能上下排列, 不显示 */
+/* Home page layout button (auto / stack / side). Narrow screens can only stack, so it's hidden */
 @media (max-width:719px){.pref-layout{display:none}}
 .muted{color:var(--muted)}
 .faint{color:var(--faint)}
-/* 卡片: 与 Apple 一样的无边框圆角白块 (暗色为深灰块), 靠底色区分 */
+/* Cards: borderless rounded white blocks like Apple's (dark grey in dark mode), set apart by the background */
 .card{background:var(--card);border:0;border-radius:var(--radius);padding:20px;margin-bottom:16px}
-/* 首页输入框: 文字和文件共用一个灰底框 (参考 niul.ai): 上面是文字区, 下面一条工具栏 (选择文件 · 提示 · 生成文字共享)。
-   整个框都能拖放文件; 文字区获得焦点时框显示蓝色细边, 拖着文件经过时整框变浅蓝 */
+/* Home page input: one grey box for both text and files (inspired by niul.ai): text area on top, a toolbar below (choose files · hint · share text).
+   Files can be dropped anywhere on the box; the box gets a thin blue border when the text area has focus, and turns light blue while a file is dragged over it */
 .compose{display:flex;flex-direction:column;min-height:0;border:1px solid transparent;border-radius:16px;background:var(--fill);transition:border-color .15s ease,box-shadow .15s ease,background-color .15s ease}
 .compose:has(.compose-text:focus){border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
 .compose.drag{background:var(--accent-soft);border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
@@ -133,7 +133,7 @@ header.topbar{height:32px;flex-wrap:nowrap;margin:0 0 16px}
 .compose-pick:active{transform:scale(.98)}
 .compose-pick:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .compose-bar > button{flex:none;white-space:nowrap}
-/* 一次性分享开关: 和「选择文件」同样的药丸, 打开后变成橙色; 「创建分享」靠右 */
+/* One-time share switch: the same pill as "Choose files", turning orange when on; "Create share" is right-aligned */
 .compose-bar > #textShareBtn{margin-left:auto}
 .compose-once{display:inline-flex;align-items:center;gap:6px;border:0;border-radius:980px;background:var(--card);color:var(--muted);padding:10px 14px;font-size:15px;line-height:1.25;font-weight:500;cursor:pointer;transition:background-color .15s ease,color .15s ease,transform .1s ease}
 .compose-once:hover{color:var(--text)}
@@ -141,7 +141,7 @@ header.topbar{height:32px;flex-wrap:nowrap;margin:0 0 16px}
 .compose-once:focus-visible{outline:2px solid var(--warn);outline-offset:2px}
 .compose-once[aria-pressed="true"]{background:var(--warn-soft);color:var(--warn)}
 .compose-once[aria-pressed="true"] svg{fill:currentColor}
-/* 打开一次性开关后, 开关右边滑入一行说明 (不改变输入框高度); 放不下时 (手机 / 窄栏) 改为在开关上方弹出气泡 2.5 秒 */
+/* With the one-time switch on, an explanation slides in to its right (without changing the input height); if there's no room (phone / narrow column), a bubble pops up above the switch for 2.5 seconds instead */
 .compose-bar{position:relative}
 .once-msg{flex:0 1 auto;min-width:0;overflow:hidden;white-space:nowrap;font-size:13px;color:var(--warn);opacity:0;transform:translateX(-6px);visibility:hidden;transition:opacity .25s ease,transform .25s ease,visibility 0s linear .25s}
 .compose-bar.once-on .once-msg{opacity:1;transform:none;visibility:visible;transition:opacity .25s ease,transform .25s ease}
@@ -151,41 +151,41 @@ header.topbar{height:32px;flex-wrap:nowrap;margin:0 0 16px}
 .once-bubble::after{content:"";position:absolute;top:100%;left:var(--arrow-left,20px);margin-left:-6px;border:6px solid transparent;border-top-color:var(--text)}
 .once-bubble.show{opacity:1;transform:none}
 @media (prefers-reduced-motion:reduce){.once-msg,.once-bubble{transition:none}}
-/* 窄屏: 「选择文件」和「创建分享」各占一半, 中间是一次性开关的圆形图标 */
+/* Narrow screens: "Choose files" and "Create share" take half each, with the one-time switch's round icon between them */
 @media (max-width:520px){.compose-bar{gap:8px;padding:8px}.compose-bar > button{flex:1 1 0;min-width:0;justify-content:center;padding-left:8px;padding-right:8px}
-  /* 窄屏: 一次性开关只留火焰图标 (圆形), 打开后下面一行文字说明 */
+  /* Narrow screens: the one-time switch keeps only the flame icon (round), with a line of explanation below once it's on */
   .compose-bar > .compose-once{flex:none;width:calc(15px * 1.25 + 20px);height:calc(15px * 1.25 + 20px);padding:0}
   .compose-once span{display:none}
 }
-/* 很窄的手机 (320 宽): 「选择文件」也只留回形针图标, 「创建分享」占满其余宽度 */
+/* Very narrow phones (320 wide): "Choose files" keeps only the paperclip icon, and "Create share" takes the remaining width */
 @media (max-width:360px){
   .compose-bar > .compose-pick{flex:none;width:calc(15px * 1.25 + 20px);height:calc(15px * 1.25 + 20px);padding:0}
   .compose-pick span{display:none}}
-/* 首页: 上传 / 下载切换。滑块与两个面板一起滑动; 两个面板叠在同一个网格单元里, 高度总是一致 */
+/* Home page: upload / download switch. The slider moves with the two panels; both panels sit in the same grid cell, so their height always matches */
 .mode-switch{position:relative;display:grid;grid-template-columns:1fr 1fr;width:calc(var(--code-box-w) * 4 + var(--code-gap) * 3);max-width:100%;margin:0 auto 16px;padding:3px;border-radius:980px;background:var(--switch-track);box-shadow:var(--switch-track-shadow);cursor:pointer;user-select:none;-webkit-tap-highlight-color:transparent}
-/* 上传/下载切换: 与主要按钮同形 (胶囊)、同高、同宽、同字号 (按钮高 = 15px × 1.25 行高 + 上下各 10px) */
+/* Upload/download switch: same shape (pill), height, width and font size as the primary buttons (button height = 15px × 1.25 line height + 10px top and bottom) */
 .mode-switch button{position:relative;z-index:1;border:0;background:none;height:calc(15px * 1.25 + 20px - 6px);padding:0;border-radius:980px;font-size:15px;line-height:1;font-weight:600;color:var(--muted);cursor:pointer;transition:color .3s ease}
 .mode-switch:hover button{color:var(--text)}
 .mode-switch button[aria-selected="true"]{color:var(--switch-on)}
 .mode-switch button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .mode-thumb{position:absolute;top:3px;bottom:3px;left:3px;width:calc(50% - 3px);border-radius:980px;background:var(--switch-thumb);box-shadow:var(--switch-thumb-shadow);transition:transform .36s cubic-bezier(.25,.1,.25,1)}
 .mode-switch[data-mode="download"] .mode-thumb{transform:translateX(100%)}
-/* 横向裁掉滑出去的面板, 纵向不裁 (按钮的悬停上浮和焦点框不会被切掉) */
+/* Clip the panel sliding out horizontally, not vertically (so buttons' hover lift and focus rings aren't cut off) */
 .mode-stage{display:grid;overflow-x:clip;overflow-clip-margin:6px}
-/* 切换时两个面板各自横移, 被上面的横向裁切切成直边, 圆角会变成方角; 切换期间改用和灰框一样的圆角矩形裁切 */
+/* While switching, each panel moves sideways and the horizontal clip above cuts it with straight edges, squaring the rounded corners; during the switch, clip with a rounded rectangle like the grey box instead */
 .mode-stage.switching{clip-path:inset(0 round 16px)}
 .mode-panel{grid-area:1/1;min-width:0;transition:transform .42s cubic-bezier(.2,.8,.2,1),opacity .3s ease,visibility 0s}
-/* 下载面板与上传面板等高; 用和上传区一样的浅色底框住, 留白显得是有意的 */
+/* The download panel is as tall as the upload panel; framed with the same light background as the upload area, so the empty space looks intentional */
 #panelDownload{display:flex;flex-direction:column;justify-content:center;text-align:center;padding:20px 14px;border-radius:16px;background:var(--fill)}
 .mode-stage[data-mode="upload"] #panelDownload{transform:translateX(24%);opacity:0;visibility:hidden;transition:transform .42s cubic-bezier(.2,.8,.2,1),opacity .24s ease,visibility 0s .42s}
 .mode-stage[data-mode="download"] #panelUpload{transform:translateX(-24%);opacity:0;visibility:hidden;transition:transform .42s cubic-bezier(.2,.8,.2,1),opacity .24s ease,visibility 0s .42s}
 .redeem-title{margin:0 0 18px}
 .redeem-hint{margin:14px 0 0}
 #mainCard[data-mode="download"] #progressWrap,#mainCard[data-mode="download"] #result{display:none}
-/* 打开页面时直接显示上次的面板, 不播放切换动画 */
+/* On page load, show the last-used panel directly without playing the switch animation */
 .mode-init .mode-thumb,.mode-init .mode-panel{transition:none!important}
 @media (prefers-reduced-motion:reduce){.mode-thumb,.mode-panel,.mode-stage .mode-panel{transition:none!important}}
-/* 触屏设备拖不了文件: 去掉「拖放到这里」和快捷键说明, 上传区更紧凑 */
+/* Touch devices can't drag files: drop the "drop here" and shortcut hints, making the upload area more compact */
 @media (hover:none) and (pointer:coarse){.compose-text{min-height:150px}}
 button,.button{font:inherit}
 .primary,.button{border:0;border-radius:980px;background:var(--dark);color:#fff;padding:10px 20px;font-size:15px;line-height:1.25;font-weight:500;letter-spacing:-.01em;cursor:pointer;text-decoration:none;display:inline-flex;justify-content:center;align-items:center;gap:6px;transition:background-color .15s ease,opacity .15s ease,transform .1s ease}
@@ -199,19 +199,19 @@ button,.button{font:inherit}
 .primary.accent:hover{background:var(--dark-press)}
 .wide{width:100%;margin-top:12px}
 .textpaste{width:100%;min-height:120px;resize:vertical;border:1px solid transparent;border-radius:16px;padding:12px 14px;font:inherit;background:var(--fill);color:var(--text);transition:border-color .15s ease,box-shadow .15s ease,background-color .15s ease}
-/* 上传面板只有这一个输入框, 拉高撑满一屏时输入框跟着变高 */
+/* The upload panel has only this one input; when stretched to fill the screen, the input grows with it */
 #panelUpload{display:flex;flex-direction:column}
 #panelUpload > .compose-stage{flex:1 1 auto}
-/* 上传框和分享结果在同一格里重叠, 格子高度取两者较高的那个: 切换时排版不跳 */
+/* The upload box and the share result overlap in one cell, which takes the taller one's height, so the layout doesn't jump when switching */
 .compose-stage{display:flex;flex-direction:column;position:relative;min-height:0}
 .compose-stage > .compose{flex:1 1 auto}
-/* 结果盖在上传框上 (同样大小): 内容放不下时逐级收紧 (c1 / c2, 见 app.js fitResult), 仍放不下才撑高 */
+/* The result covers the upload box (same size): if the content doesn't fit, it tightens step by step (c1 / c2, see fitResult in app.js), and only then grows */
 .compose-stage > .result-pane{position:absolute;inset:0;overflow:hidden}
 .compose-stage > .compose,.compose-stage > .result-pane{transition:opacity .22s ease,transform .3s cubic-bezier(.2,.8,.2,1),visibility 0s linear 0s,border-color .15s ease,box-shadow .15s ease,background-color .15s ease}
 .compose-stage.show-result > .compose{opacity:0;transform:scale(.97);visibility:hidden;pointer-events:none;transition:opacity .2s ease,transform .25s ease,visibility 0s linear .25s}
 .result-pane{opacity:0;transform:translateY(14px) scale(.98);visibility:hidden;pointer-events:none;transition:opacity .2s ease,transform .25s ease,visibility 0s linear .25s}
 .compose-stage.show-result > .result-pane{opacity:1;transform:none;visibility:visible;pointer-events:auto;transition:opacity .3s ease .08s,transform .42s cubic-bezier(.2,.8,.2,1) .08s,visibility 0s}
-/* 分享结果: 和上传框一样大的灰底圆角块, 内容居中 */
+/* Share result: a grey rounded block the same size as the upload box, content centred */
 .result-pane{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:var(--fill);border-radius:16px;padding:16px;text-align:center;
   --code-box-w:50px;--code-box-h:62px;--code-font:42px;--code-gap:8px}
 .result-pane.c1{gap:9px;padding:12px;--code-box-w:42px;--code-box-h:52px;--code-font:35px;--code-gap:7px}
@@ -230,7 +230,7 @@ button,.button{font:inherit}
 .rp-badge .e2e-badge{margin-left:0}
 .result-pane .copy-block.rp-copy{width:100%;margin:0;align-items:center;gap:inherit;text-align:center}
 .result-pane .copy-code-group{margin:0;align-self:center}
-/* 链接和两个按钮一行, 宽度不够时按钮换到下一行 (居中) */
+/* The link and two buttons on one line; without enough width the buttons wrap to the next line (centred) */
 .rp-row{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;width:min(100%,680px)}
 .rp-link{flex:1 1 260px;min-width:0;font-size:14px;padding:9px 14px}
 .rp-row > button{flex:none}
@@ -240,7 +240,7 @@ button,.button{font:inherit}
 .rp-sha:hover{color:var(--text)}
 .rp-sha.copied{color:var(--ok)}
 @media (max-width:520px){.rp-title{font-size:17px}.rp-row > button{flex:1 1 0;justify-content:center;padding-left:8px;padding-right:8px}}
-/* 出现时: 对勾画出来, 四位数字依次弹出 */
+/* On appearing: the tick draws itself and the four digits pop in one after another */
 .result-pane.pop .rp-check circle{stroke-dasharray:63;animation:rp-draw .45s ease-out .1s both}
 .result-pane.pop .rp-check path{stroke-dasharray:14;animation:rp-draw-tick .3s ease-out .4s both}
 .result-pane.pop .cbox{animation:rp-digit .5s cubic-bezier(.2,.9,.3,1.35) both;animation-delay:calc(.18s + var(--i) * 70ms)}
@@ -257,15 +257,15 @@ button,.button{font:inherit}
 .progress{height:6px;background:var(--switch-track);border-radius:999px;overflow:hidden;margin-top:16px}
 .progress span{display:block;height:100%;width:0;background:var(--dark);border-radius:999px;transition:width .2s}
 .result-box{background:var(--fill);border:0;border-radius:16px;padding:18px;margin-top:16px}
-/* 分享页: 内容直接放在卡片上, 不再套一层灰底框 */
+/* Share page: content sits directly on the card, without another grey box around it */
 #shareState > .result-box{background:none;padding:0;border-radius:0}
-/* 上传结果框本身是灰底, 里面的提取码 / 链接框 / 输入框用白底; 分享页的结果直接在白卡片上, 仍用灰底 */
+/* The upload result box itself is grey, so the code / link / input boxes inside are white; on the share page the result is on a white card, so they stay grey */
 .result-box .copy-box,.result-box .cbox,.result-box .input{background:var(--field)}
 #shareState > .result-box .copy-box,#shareState > .result-box .cbox,#shareState > .result-box .input{background:var(--fill)}
 .result-box code{word-break:break-all;background:color-mix(in srgb,var(--muted) 14%,transparent);padding:2px 6px;border-radius:6px;font-size:12.5px}
-/* 提取码输入框: 竖长方形 */
+/* Code input boxes: tall rectangles */
 .code-inputs{display:flex;justify-content:center;gap:var(--cg);margin:4px auto 0;max-width:100%;--bw:var(--code-box-w);--bh:var(--code-box-h);--bf:var(--code-font);--cg:var(--code-gap);--split:0px}
-/* 6 / 8 位提取码: 格子按比例缩小 (仍跟随各处的 --code-box-* 设置), 8 位分成两组 4 位; 窄屏时格子再随宽度收窄 */
+/* 6 / 8-character codes: boxes shrink proportionally (still following the --code-box-* settings everywhere), 8 characters split into two groups of 4; on narrow screens the boxes narrow further with the width */
 .code-inputs[data-len="6"],.copy-code-group[data-len="6"]{--bw:calc(var(--code-box-w) * .8);--bh:calc(var(--code-box-h) * .84);--bf:calc(var(--code-font) * .8);--cg:calc(var(--code-gap) * .8)}
 .code-inputs[data-len="8"],.copy-code-group[data-len="8"]{--bw:calc(var(--code-box-w) * .7);--bh:calc(var(--code-box-h) * .78);--bf:calc(var(--code-font) * .68);--cg:calc(var(--code-gap) * .6);--split:8px}
 .code-inputs input{flex:0 1 var(--bw);min-width:0;width:auto!important;transition:flex-basis .22s ease,height .22s ease,font-size .22s ease,margin .22s ease,border-color .15s ease}
@@ -276,42 +276,42 @@ button,.button{font:inherit}
 .copy-code-group[data-len="6"],.copy-code-group[data-len="8"]{gap:var(--cg)}
 .copy-code-group[data-len="6"] .cbox,.copy-code-group[data-len="8"] .cbox{width:var(--bw);height:var(--bh);font-size:var(--bf)}
 .code-inputs[data-len="8"] input:nth-child(5),.copy-code-group[data-len="8"] .cbox:nth-child(5){margin-left:var(--split)}
-/* 「提取」按钮与格子一样宽 */
+/* The "Retrieve" button is as wide as the boxes */
 .code-inputs[data-len="6"] + #redeemBtn{width:calc(var(--code-box-w) * 4.8 + var(--code-gap) * 4)}
 .code-inputs[data-len="8"] + #redeemBtn{width:calc(var(--code-box-w) * 5.6 + var(--code-gap) * 4.2 + 8px)}
 .history-code-box[data-len="8"] span:nth-child(5){margin-left:6px}
-/* 首页的主要按钮: 与四个提取码框同宽并居中 */
+/* Home page primary buttons: as wide as the four code boxes, centred */
 .narrow-btn{display:flex;width:calc(var(--code-box-w) * 4 + var(--code-gap) * 3);max-width:100%;margin:14px auto 0}
 .code-inputs input{height:var(--bh);padding:0;text-align:center;font-family:"Tilt Neon",system-ui,sans-serif;font-size:var(--bf);font-weight:400;border:1px solid transparent;border-radius:12px;background:var(--field);color:var(--text)}
 .code-inputs input:focus{outline:none;border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
 .history-share{display:flex;align-items:center;gap:14px;margin-top:5px}
-/* 分享页 GitHub 直链行 (输入框 + 打开按钮) */
+/* Share page GitHub link row (input + open button) */
 .history-url{display:flex;gap:10px;align-items:center}
 .history-url .input{min-width:0}
 .code{font-size:30px;letter-spacing:9px;font-weight:800;color:var(--accent)}
-/* 上传结果: 整体居中 —— 标题/文件信息 → 提取码 → 链接 → 分隔线 → SHA-256 (次要信息放最后) */
+/* Upload result: centred as a whole — title/file info → code → link → divider → SHA-256 (secondary info last) */
 .result-box.centered{text-align:center;padding:26px 22px 20px}
 .result-box.centered h2{margin-bottom:6px}
 .result-file{font-weight:600;font-size:17px;overflow-wrap:anywhere;margin:0}
 .result-meta{margin:4px 0 0}
-/* 每个区块: 标题行 (左: 标题, 右: 点击复制提示) + 内容, 宽度与内容框一致, 整体居中 */
+/* Each block: heading row (left: title, right: click-to-copy hint) + content, as wide as the content box, centred as a whole */
 .copy-block{width:min(100%,560px);margin:18px auto 0;display:flex;flex-direction:column;gap:8px;text-align:left}
 .copy-head{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
 .copy-label{font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
-/* 可点击复制的框: 提取码、链接 (上传结果与本地历史) 同一种样式 */
+/* Click-to-copy boxes: the code and link (upload result and local history) share one style */
 .copy-box{font:inherit;color:var(--text);background:var(--fill);border:1px solid transparent;border-radius:12px;cursor:pointer;transition:border-color .2s ease,background-color .2s ease,color .2s ease,transform .12s ease}
 .copy-box:hover{border-color:var(--accent);color:var(--accent)}
 .copy-box:active{transform:scale(.985)}
 .copy-box:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .copy-box.copied{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 8%,var(--field))}
-/* 提取码: 与提取页一样的四个竖框, 整组 (含框间空隙) 作为一个按钮; 按钮只包住四个框, 两侧空白不可点 */
+/* Code: the same four tall boxes as on the retrieve side; the whole group (including gaps) is one button, covering only the four boxes, not the space on either side */
 .copy-code-group{display:flex;align-self:center;gap:var(--code-gap);width:auto;padding:0;margin:6px 0;background:none;border:0;cursor:pointer;font:inherit}
 .copy-code-group:focus-visible{outline:2px solid var(--accent);outline-offset:4px;border-radius:14px}
 .cbox{width:var(--code-box-w);height:var(--code-box-h);display:grid;place-items:center;font-family:"Tilt Neon",system-ui,sans-serif;font-size:var(--code-font);line-height:1;color:var(--accent);background:var(--fill);border:1px solid transparent;border-radius:12px;transition:border-color .2s ease,background-color .2s ease,transform .12s ease}
 .copy-code-group:hover .cbox{border-color:var(--accent)}
 .copy-code-group:active .cbox{transform:scale(.97)}
 .copy-code-group.copied .cbox{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 8%,var(--field))}
-/* 链接: 固定宽度的框里单行显示, 超长部分以省略号结尾 (点击复制的是完整链接, 悬停可看全文) */
+/* Link: one line in a fixed-width box, overflow ending in an ellipsis (clicking copies the full link; hover shows all of it) */
 .copy-link{display:block;padding:10px 14px;font-size:15px;line-height:1.5;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:left}
 .copy-hint{font-size:12px;color:var(--faint);min-height:18px;transition:color .2s ease}
 .copy-hint.done{color:var(--ok)}
@@ -321,49 +321,49 @@ button,.button{font:inherit}
 .copy-sha{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12px;line-height:1.5;color:var(--muted);background:none;border:1px dashed transparent;border-radius:8px;padding:4px 8px;margin-left:-8px;text-align:left;word-break:break-all;cursor:pointer;transition:color .2s ease,border-color .2s ease}
 .copy-sha:hover{color:var(--accent);border-color:color-mix(in srgb,var(--accent) 45%,transparent)}
 .copy-sha.copied{color:var(--ok);border-color:var(--ok)}
-/* 提取页的 SHA-256: 同款样式, 但跟随页面居左、占满宽度 */
+/* SHA-256 on the share page: same style, but left-aligned with the page and full width */
 .copy-block.share-sha{width:auto;margin:16px 0 0}
-/* 提取页的提取码: 首页同款数字格, 小一号, 靠左 */
+/* The code on the share page: the home page's digit boxes, one size smaller, left-aligned */
 .copy-block.share-code{width:auto;margin:4px 0 14px;--code-box-w:46px;--code-box-h:58px;--code-font:38px;--code-gap:8px}
 .share-code .copy-head{justify-content:flex-start}
 .share-code .copy-code-group{align-self:flex-start;margin:2px 0 0}
 .share-sha .copy-sha{align-self:flex-start;max-width:100%}
-/* 本地历史: 同样的复制框, 但居左、紧凑 */
+/* Local history: the same copy boxes, but left-aligned and compact */
 .copy-inline{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .copy-inline .copy-hint{min-height:0}
-/* 本地历史的提取码: 每位数字占一个等宽格子 (app.js 的 codeDigits), 不管是哪几个数字, 框都一样宽 */
+/* Codes in local history: each digit takes an equal-width box (codeDigits in app.js), so the box is the same width whatever the digits */
 .history-code-box span{display:inline-block;width:.68em;text-align:center}
 .history-code-box{display:inline-flex;font-family:"Tilt Neon",system-ui,sans-serif;font-size:20px;line-height:1;white-space:nowrap;padding:4px 9px;color:var(--accent);border-radius:10px}
-/* 历史里的链接: 与 SHA-256 一样透明, 悬停才出现虚线框, 框只包住文字 */
+/* Links in history: transparent like SHA-256; a dashed box appears only on hover, wrapping just the text */
 .copy-box.history-link-box{flex:0 1 auto;min-width:0;text-align:left;padding:3px 8px;margin-left:-8px;font-size:13px;line-height:1.5;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--muted);background:none;border:1px dashed transparent;border-radius:8px}
 .copy-box.history-link-box:hover{color:var(--accent);border-color:color-mix(in srgb,var(--accent) 45%,transparent)}
 .copy-box.history-link-box.copied{color:var(--ok);border-color:var(--ok);background:none}
 .copy{margin-left:8px}
 .history-item{padding:9px 0;border-bottom:1px solid var(--card-border)}
-/* 每条记录一行: 名称 (过长省略) + 状态, 右侧是大小 / 时间; 发送的记录下面再一行提取码和链接 */
+/* One row per entry: name (ellipsis if long) + status, size / time on the right; sent entries have another line with the code and link */
 .history-line{display:flex;align-items:baseline;gap:4px 10px;min-width:0}
 .history-name{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .history-line .history-status{flex:none}
 .history-line .history-status .tag{margin-left:0}
 .history-meta{flex:none;margin-left:auto;white-space:nowrap;font-size:12.5px}
 .history-url-line{flex:1 1 0;min-width:0;flex-wrap:nowrap}
-/* 历史里的「点击复制」提示平时不占位 (按钮上有悬停提示), 点了之后才显示「已复制」 */
+/* The "click to copy" hint in history takes no space normally (the button has a tooltip); "Copied" only appears after a click */
 .history-item .copy-hint:not(.done):not(.fail){display:none}
 .history-item:last-child{border-bottom:0}
-/* 记录多时列表内部滚动, 不把整页撑得很长; 滚动条放进卡片右侧留白里, 列表内容仍与卡片标题对齐 */
+/* With many entries the list scrolls internally instead of making the page very long; the scrollbar sits in the card's right margin, and the list content stays aligned with the card title */
 #history{max-height:min(560px,65vh);overflow-y:auto;margin-right:-14px;padding-right:14px;scrollbar-width:thin;scrollbar-color:color-mix(in srgb,var(--faint) 45%,transparent) transparent}
 #history::-webkit-scrollbar{width:6px}
 #history::-webkit-scrollbar-thumb{background:color-mix(in srgb,var(--faint) 45%,transparent);border-radius:3px}
 #history::-webkit-scrollbar-track{background:transparent}
-/* 上 / 下方还有内容时边缘渐隐, 提示可以滚动 (手机上滚动条平时不显示); 右侧滚动条那一条不受影响 */
+/* Fade the edges when there's more content above / below, hinting that it scrolls (phones hide scrollbars normally); the scrollbar strip on the right isn't affected */
 #history.more-above,#history.more-below{--fade-top:#000;--fade-bottom:#000;-webkit-mask:linear-gradient(var(--fade-top),#000 28px,#000 calc(100% - 40px),var(--fade-bottom)),linear-gradient(#000,#000) right/14px 100% no-repeat;mask:linear-gradient(var(--fade-top),#000 28px,#000 calc(100% - 40px),var(--fade-bottom)),linear-gradient(#000,#000) right/14px 100% no-repeat}
 #history.more-above{--fade-top:transparent}
 #history.more-below{--fade-bottom:transparent}
 .history-link{color:var(--text);text-decoration:none;font-weight:600}
 .history-link:hover{color:var(--accent)}
-/* 清除按钮: 两种状态内边距相同, 变成「确认」时只换颜色, 不会挤动布局 */
+/* Clear buttons: same padding in both states; becoming "Confirm" only changes colour, so nothing shifts */
 .history-actions{display:flex;align-items:center;gap:4px;position:relative}
-/* 标题和清除按钮放不进一行时: 标题缩短为「History」; 再放不下 (320 px) 按钮文字小一点 */
+/* When the title and clear buttons don't fit on one line: the title shortens to "History"; if still not (320 px), the button text gets smaller */
 .hist-short{display:none}
 .history-card.compact .hist-full{display:none}
 .history-card.compact .hist-short{display:inline}
@@ -380,15 +380,15 @@ button,.button{font:inherit}
 .history-status .tag{margin-left:8px;vertical-align:1px}
 .tag.gone{background:var(--danger-soft);color:var(--danger)}
 .history-item.gone .history-link{color:var(--faint);text-decoration:line-through}
-/* 已删除/已过期的条目: 提取码和链接已不可用, 不再显示, 只保留名称 + 标签 + 时间 */
+/* Deleted/expired entries: the code and link no longer work, so they're hidden, leaving only name + badge + time */
 .history-item.gone .history-share{display:none}
-/* 手机上「本地历史」标题和两个清除按钮挤在一行 (英文按钮较长, 否则会换行多占一行) */
+/* On phones the "Local history" title and both clear buttons squeeze onto one line (the English buttons are longer and would otherwise wrap onto an extra line) */
 @media(max-width:420px){.history-actions{gap:0}.history-actions .link{padding:4px 6px;font-size:15px}.history-actions .link:last-child{margin-right:-6px}}
-/* 历史卡片较窄时 (手机, 或两栏布局里窗口不够宽) 时间换到第二行, 给文件名留出位置 */
+/* When the history card is narrow (phones, or a two-column layout in a narrow window), the time moves to a second line to leave room for the file name */
 .history-card{container-type:inline-size}
 @container (max-width:400px){
   .history-line{flex-wrap:wrap}
-  .history-name{flex:1 1 0}  /* 名称和状态标签留在第一行, 名称过长时省略 */
+  .history-name{flex:1 1 0}  /* The name and status badge stay on the first line; long names get an ellipsis */
   .history-meta{flex-basis:100%;margin-left:0}
 }
 .meta{font-size:13px;color:var(--muted)}
@@ -398,9 +398,9 @@ button,.button{font:inherit}
 .link:hover{text-decoration:underline}
 .link:disabled{color:var(--faint);cursor:default;text-decoration:none}
 .error{color:var(--danger);margin-top:8px;min-height:1em}
-/* 没有错误时不占位, 否则按钮下方会比其它卡片多出一截空白 */
+/* Takes no space without an error, or there'd be an extra gap below the button compared with other cards */
 .error:empty{display:none}
-/* 正在核对提取码: 灰色 + 转圈, 不用表示出错的红色 */
+/* Checking the code: grey + spinner, not the red that signals an error */
 .error.pending{color:var(--muted);display:flex;align-items:center;justify-content:center;gap:7px}
 .error.pending::before{content:"";flex:none;width:13px;height:13px;box-sizing:border-box;border-radius:50%;border:2px solid currentColor;border-right-color:transparent;animation:pending-spin .8s linear infinite}
 @keyframes pending-spin{to{transform:rotate(360deg)}}
@@ -437,7 +437,7 @@ kbd{background:var(--field);border:1px solid var(--field-border);border-bottom-w
 .file-size{flex-shrink:0;font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}
 .file-row .tag{margin-left:6px;vertical-align:1px}
 .tag.warn{background:var(--warn-soft);color:var(--warn)}
-/* 一次性分享的提示 (首页结果 / 分享页) */
+/* One-time share notes (home page result / share page) */
 .once-note{display:flex;gap:8px;align-items:flex-start;font-size:13px;line-height:1.45;color:var(--warn);background:var(--warn-soft);border-radius:12px;padding:10px 12px;margin:12px 0;text-align:left}
 .once-note svg{flex:none;margin-top:1px}
 .once-gone{text-align:center;min-height:190px;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:28px 0 22px;opacity:0;transform:translateY(6px);transition:opacity .45s,transform .45s}
@@ -450,26 +450,26 @@ kbd{background:var(--field);border:1px solid var(--field-border);border-bottom-w
 .cleanup-row{margin-top:14px}
 .sort-ctl{display:inline-flex;align-items:center;gap:8px}
 .sort-ctl > span{white-space:nowrap}
-/* 选择器: 比手机端 .input{width:100%} 更具体, 保持自然宽度 */
+/* Selector: more specific than the phone .input{width:100%}, keeping the natural width */
 .file-head .sort-select{flex:none;width:auto;min-width:0;padding:7px 30px 7px 10px;font-size:14px;cursor:pointer}
 .files-actions{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin:6px 0 10px}
-/* 文件列表表头: 全选框与每行勾选框同一列 (同样的左内边距 14px 与间距 12px), 滚动时固定在顶部 */
+/* File list header: the select-all box is in the same column as each row's box (same 14px left padding and 12px gap) and stays at the top when scrolling */
 .file-head{position:sticky;top:0;z-index:1;display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:8px 14px;border-bottom:1px solid var(--card-border);background:var(--fill)}
 .file-head .check{gap:12px}
 .file-head .spacer{flex:1}
 .file-head .pref-btn{height:34px;min-width:34px;--icon-btn:34px}
-/* 排序下拉框与方向按钮作为一组, 换行时一起换, 不会把箭头单独挤到下一行 */
+/* The sort dropdown and direction button are one group, wrapping together, so the arrow is never pushed to the next line alone */
 .sort-group{display:flex;align-items:center;gap:8px;margin-left:auto}
 @media(max-width:480px){
-  /* 窄屏: 排序/筛选控件单独占一行, 下拉框平分宽度, 不会把箭头按钮挤出去 */
+  /* Narrow screens: the sort/filter controls take their own line, dropdowns share the width, and the arrow button isn't pushed out */
   .sort-group{width:100%;margin-left:0}
   .sort-group > .sort-select{flex:0 0 auto}
   .sort-group > .sort-ctl{flex:1 1 0;min-width:0}
   .file-head .sort-ctl .sort-select{width:100%}
-  /* 窄屏隐藏「排序」二字 (下拉框本身已说明), 仅保留给读屏软件 */
+  /* Narrow screens hide the word "Sort" (the dropdown says enough); kept for screen readers only */
   .sort-ctl > span{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 }
-/* 极窄屏: 筛选下拉框单独一行, 排序下拉框 + 方向按钮在下一行 */
+/* Very narrow screens: the filter dropdown on its own line, the sort dropdown + direction button on the next */
 @media(max-width:360px){
   .sort-group{flex-wrap:wrap}
   .sort-group > .sort-select{flex:1 1 100%}
@@ -486,7 +486,7 @@ kbd{background:var(--field);border:1px solid var(--field-border);border-bottom-w
 .stat{background:var(--card);border:0;border-radius:16px;padding:16px 18px}
 .stat span{display:block;color:var(--muted);font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;margin-bottom:4px}
 .stat b{font-size:24px;font-weight:600;letter-spacing:-.025em}
-/* ---- 使用说明页 (提取码 0000): 功能卡片 + 「下载被拦截」指南 + 解密脚本 ---- */
+/* ---- How-to page (code 0000): feature cards + "download blocked" guide + decryption scripts ---- */
 .sp-head{margin:4px 0 20px}
 .sp-head h1{margin-bottom:6px}
 .sp-head p{margin:0;font-size:15px}
@@ -503,7 +503,7 @@ kbd{background:var(--field);border:1px solid var(--field-border);border-bottom-w
 .sp-guide > h2{margin-bottom:4px}
 .sp-guide > p{margin:0 0 14px;font-size:14px}
 .sp-ways{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px;align-items:stretch}
-/* 隐私说明的五张卡片: 固定列数, 同一行等高; 「哪些不是端到端加密」补满最后一行, 不留空位 */
+/* The five privacy cards: fixed column count, equal height per row; "What isn't end-to-end encrypted" fills out the last row, leaving no gap */
 .sp-ways.sp-pv{grid-template-columns:1fr}
 @media (min-width:700px){.sp-ways.sp-pv{grid-template-columns:repeat(2,1fr)}.sp-pv .sp-wide{grid-column:1/-1}}
 @media (min-width:1000px){.sp-ways.sp-pv{grid-template-columns:repeat(3,1fr)}.sp-pv .sp-wide{grid-column:span 2}}
@@ -511,7 +511,7 @@ kbd{background:var(--field);border:1px solid var(--field-border);border-bottom-w
 .sp-ways .steps li{margin:5px 0}
 .sp-tip{margin-top:10px!important;font-size:12.5px!important}
 .sp-card code{background:color-mix(in srgb,var(--muted) 14%,transparent);padding:1px 5px;border-radius:5px;font-size:12px}
-/* 脚本: 上面一条标题栏 (文件名 + 复制), 下面是代码; 按钮不压在滚动条上 */
+/* Scripts: a title bar on top (file name + copy), the code below; buttons don't sit on the scrollbar */
 .sp-code{margin-top:12px;border-radius:16px;background:var(--fill);overflow:hidden}
 .sp-code-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 8px 8px 16px;border-bottom:1px solid var(--card-border)}
 .sp-code-name{display:inline-flex;align-items:center;gap:8px;min-width:0;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -536,16 +536,16 @@ hr.sep{border:0;border-top:1px solid var(--card-border);margin:22px 0}
   .copy-link{font-size:13.5px}
   :root{--code-box-w:52px; --code-box-h:66px; --code-font:44px; --code-gap:8px}
 }
-/* 极窄屏 (≤360px, 如 iPhone SE): 提取码框再小一点, 保证四个框和按钮都在卡片内容区内 */
+/* Very narrow screens (≤360px, e.g. iPhone SE): slightly smaller code boxes, so all four boxes and the button stay within the card */
 @media(max-width:360px){:root{--code-box-w:48px; --code-box-h:62px; --code-font:40px; --code-gap:8px}}
-/* 窄屏: 品牌区缩小 (图标高度仍与两行文字一致: 26+18=44), 给右上角的首页/语言/主题按钮留位置 */
+/* Narrow screens: a smaller brand area (the icon still matches the two text lines: 26+18=44), leaving room for the home/language/theme buttons at the top right */
 @media(max-width:420px){
   .brand{gap:8px}
   .brand h1,.brand .brand-name{font-size:19px}
 }
 
-/* ---- 管理后台: 左侧菜单 + 右侧内容 ---- */
-/* 始终预留滚动条位置: 否则长的标签页 (如总览) 出现滚动条、短的没有, 切换时页宽会变、内容左右跳 */
+/* ---- Admin: side menu + content on the right ---- */
+/* Always reserve space for the scrollbar: otherwise long tabs (e.g. Overview) get a scrollbar and short ones don't, so the page width changes and content jumps sideways when switching */
 html.admin-page{scrollbar-gutter:stable}
 .admin-layout{display:grid;grid-template-columns:200px minmax(0,1fr);gap:20px;align-items:start}
 .admin-nav{position:sticky;top:20px;display:flex;flex-direction:column;gap:4px;padding:10px;background:var(--card);border:0;border-radius:var(--radius)}
@@ -554,7 +554,7 @@ html.admin-page{scrollbar-gutter:stable}
 .admin-nav a:hover{color:var(--text);background:color-mix(in srgb,var(--muted) 9%,transparent)}
 .admin-nav a.active{color:var(--accent);background:var(--accent-soft)}
 .admin-nav a:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
-/* 所有标签页统一宽度: 宽度只来自 .admin-main 这一列 (minmax(0,1fr) 防止宽内容把列撑大) */
+/* Every tab has the same width: it comes only from the .admin-main column (minmax(0,1fr) keeps wide content from widening the column) */
 .admin-main,.admin-view{min-width:0;width:100%}
 .admin-view{display:none}
 .admin-view.active{display:block}
@@ -567,7 +567,7 @@ html.admin-page{scrollbar-gutter:stable}
 }
 @media(max-width:420px){.admin-nav a svg{display:none}}
 
-/* ---- 总览图表 (颜色: 分类色 1 蓝 / 2 橙, 已按亮/暗两种卡片底色校验对比度与色弱区分度) ---- */
+/* ---- Overview charts (colours: categorical 1 blue / 2 orange, checked for contrast and colour-blind distinguishability on both light and dark card backgrounds) ---- */
 .viz{--s1:#2a78d6;--s2:#eb6834;--track:#cde2fb;--grid:color-mix(in srgb,var(--muted) 18%,transparent);--other:color-mix(in srgb,var(--muted) 45%,transparent)}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .viz{--s1:#3987e5;--s2:#d95926;--track:#1b2a44}}
 :root[data-theme="dark"] .viz{--s1:#3987e5;--s2:#d95926;--track:#1b2a44}
@@ -601,7 +601,7 @@ html.admin-page{scrollbar-gutter:stable}
 .chart-tip .tip-row{display:flex;align-items:center;gap:6px;justify-content:space-between}
 .chart-tip .tip-row > span:first-child{display:inline-flex;align-items:center;gap:6px;color:var(--muted)}
 .chart-tip .tip-row > span:last-child{font-variant-numeric:tabular-nums;font-weight:600}
-/* 磁盘: 一条堆叠的容量条 + 数字 */
+/* Disk: one stacked capacity bar + numbers */
 .disk-bar{display:flex;gap:2px;height:14px;border-radius:7px;overflow:hidden;background:var(--track);margin:6px 0 14px}
 .disk-bar > span{display:block;height:100%;min-width:2px}
 .disk-bar .s1{background:var(--s1)}.disk-bar .other{background:var(--other)}
@@ -612,7 +612,7 @@ html.admin-page{scrollbar-gutter:stable}
 .disk-legend b{margin-left:auto;font-variant-numeric:tabular-nums;font-weight:600}
 .disk-state{display:inline-flex;align-items:center;gap:5px;margin-left:8px;vertical-align:4px}
 
-/* ---- 高级设置 ---- */
+/* ---- Advanced ---- */
 .limit-options{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 4px}
 .limit-opt{position:relative;cursor:pointer}
 .limit-opt input{position:absolute;opacity:0;pointer-events:none}
@@ -623,7 +623,7 @@ html.admin-page{scrollbar-gutter:stable}
 .limit-info{margin-top:14px;padding:12px 14px;border-radius:12px;background:var(--fill);font-size:13.5px;color:var(--muted);display:grid;gap:4px}
 .limit-info b{color:var(--text);font-variant-numeric:tabular-nums}
 .limit-info .warn{color:var(--warn)}
-/* 管理后台「API」页: 密钥列表 + 使用说明 (中英文各一份, 按当前语言显示) */
+/* Admin API tab: key list + documentation (English and Chinese versions, one shown per current language) */
 :root[lang="en"] [data-lang="zh"],:root[lang="zh-CN"] [data-lang="en"]{display:none!important}
 .api-new{margin-top:14px}
 .api-new .input{flex:1;min-width:0;max-width:320px}
@@ -661,7 +661,7 @@ html.admin-page{scrollbar-gutter:stable}
 .api-table th{font-weight:600;color:var(--muted);font-size:12.5px}
 .api-table td:first-child,.api-table td:nth-child(2):not(:last-child){white-space:nowrap}
 .api-doc .api-table code{background:none;padding:0}
-/* 窄屏: 表格改成一行一块 (接口表: 方法 + 路径一行, 说明在下面) */
+/* Narrow screens: tables become one block per row (endpoint table: method + path on one line, description below) */
 @media (max-width:600px){
   .api-table thead{display:none}
   .api-table tr{display:block;padding:9px 12px;border-bottom:1px solid var(--card-border)}
@@ -686,7 +686,7 @@ html.admin-page{scrollbar-gutter:stable}
 .pw-msg.err{color:var(--danger)}
 .setting-row{display:flex;justify-content:space-between;align-items:flex-start;gap:18px}
 .setting-row h2{margin-bottom:6px}
-/* 开关 */
+/* Switch */
 .switch{position:relative;flex-shrink:0;width:46px;height:26px;margin-top:2px;cursor:pointer}
 .switch input{position:absolute;opacity:0;width:100%;height:100%;margin:0;cursor:pointer}
 .switch span{position:absolute;inset:0;border-radius:999px;background:color-mix(in srgb,var(--muted) 35%,transparent);transition:background-color .18s}
@@ -696,19 +696,19 @@ html.admin-page{scrollbar-gutter:stable}
 .switch input:focus-visible + span{outline:2px solid var(--accent);outline-offset:2px}
 .switch input:disabled + span{opacity:.55}
 
-/* ---- 首页尽量一屏显示完 ---- */
-/* 够宽但不够高时 (笔记本、1080p 显示器) 才左右两栏: 左边上传 / 下载, 右边本地历史。是否两栏、列表多高
-   都由 app.js 的 fitHistory 按屏幕尺寸决定 (要考虑超宽屏的整页放大); 屏幕够高 (如 4K 150% 缩放) 时上下排列 */
+/* ---- Fit the home page on one screen where possible ---- */
+/* Two columns only when wide enough but not tall enough (laptops, 1080p monitors): upload / download on the left, local history on the right. Whether to use two columns and how tall the list is
+   are decided by fitHistory in app.js from the screen size (taking the ultra-wide page zoom into account); tall enough screens (e.g. 4K at 150%) stack */
 .home-grid.two-col{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:18px;align-items:start;margin-bottom:18px}
 .home-grid.two-col > .card{margin-bottom:0}
 .home-grid.two-col > .history-card{align-self:stretch}
-/* 两栏时屏幕比内容高 (如 1440p、4K 选了横向): 左边卡片拉高到撑满一屏 (高度由 fitHistory 设), 多出的高度平分给拖放区和文字框
-   (见下面的上传面板网格), 下载面板随之拉高、内容居中; 右边列表跟着变长。上传进度 / 结果出现时先占用这部分空间 */
+/* Two columns on a screen taller than the content (e.g. 1440p, or 4K with side chosen): the left card stretches to fill the screen (height set by fitHistory), the extra height split between the drop zone and the text box
+   (see the upload panel grid below), the download panel stretching with it, content centred; the list on the right grows too. Upload progress / results use this space first */
 .home-grid.fill #mainCard{display:flex;flex-direction:column}
 .home-grid.fill .mode-stage{flex:1 1 auto}
-/* 屏幕不算高 (笔记本、1080p、4K 175% 缩放、手机): 收紧上下留白, 给本地历史多留些高度。
-   超宽屏整页放大时 (见文件开头的 zoom: 2560px 宽放大 1.25 倍、3200px 宽放大 1.5 倍), 按放大后的高度算:
-   媒体查询看的是放大前的尺寸, 所以阈值分别乘上 1.25 / 1.5 (如 1440p 100% 缩放放大后约 1040px 高) */
+/* Screens that aren't very tall (laptops, 1080p, 4K at 175%, phones): tighter vertical spacing, leaving more height for local history.
+   With the ultra-wide page zoom (see zoom at the top of the file: 1.25x at 2560px wide, 1.5x at 3200px), heights are after zooming:
+   media queries see the size before zooming, so the thresholds are multiplied by 1.25 / 1.5 (e.g. 1440p at 100% is about 1040px tall after zooming) */
 @media (max-height:1100px), (min-width:2560px) and (max-resolution:1.25dppx) and (max-height:1375px), (min-width:3200px) and (max-resolution:1.25dppx) and (max-height:1650px){
   .home .container{margin-bottom:16px}
   .mode-switch{margin-bottom:14px}
@@ -716,7 +716,7 @@ html.admin-page{scrollbar-gutter:stable}
   .mode-panel .narrow-btn{margin-top:12px}
   .redeem-title{margin-bottom:14px}
 }
-/* 较矮的手机: 上传区再紧凑些 (去掉一行说明文字, 文字框更矮) */
+/* Shorter phones: a more compact upload area (one hint line dropped, a shorter text box) */
 @media (max-height:820px) and (hover:none) and (pointer:coarse){
   .mode-panel .compose-text{min-height:110px}
   .home .container{margin-bottom:6px}
@@ -726,7 +726,7 @@ html.admin-page{scrollbar-gutter:stable}
 }
 .home main > p.center{margin:10px 0 0}
 
-/* ---- 多文件分享: 图库 + 文件列表 + 大图浏览 (share.js) ---- */
+/* ---- Multi-file shares: gallery + file list + large image viewer (share.js) ---- */
 .bundle-head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:16px 0 8px}
 .gallery{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
 .g-tile{position:relative;border-radius:12px;overflow:hidden;background:color-mix(in srgb,var(--muted) 10%,var(--card))}
@@ -781,17 +781,17 @@ html.lb-open{overflow:hidden}
   .lb-actions .primary{flex:1;min-width:0;padding:12px 8px;font-size:14px;white-space:nowrap}
   .lb-bottom{padding-bottom:max(18px,env(safe-area-inset-bottom))}
 }
-/* 端到端加密: 标题旁的小标记和分享页的说明 */
+/* End-to-end encryption: the small badge next to the title and the note on the share page */
 .e2e-badge{display:inline-flex;align-items:center;gap:5px;margin-left:10px;padding:3px 9px;border-radius:999px;font-size:12px;font-weight:600;line-height:1.4;vertical-align:middle;color:var(--accent);background:color-mix(in srgb,var(--accent) 12%,transparent);white-space:nowrap}
 .e2e-badge .btn-icon{width:13px;height:13px;margin:0}
 .e2e-note{display:flex;flex-wrap:wrap;align-items:center;gap:6px 0;margin:2px 0 12px;font-size:13px;color:var(--muted);line-height:1.5}
 .e2e-note .e2e-badge{margin:0 8px 0 0}
 #ghDecrypt{cursor:pointer;justify-content:center;gap:8px}
 #ghDecrypt.hidden{display:none}
-/* 8 位提取码在窄屏上: 格子随可用宽度收窄, 不超出卡片 */
+/* 8-character codes on narrow screens: boxes narrow with the available width and stay within the card */
 .copy-code-group[data-len="6"],.copy-code-group[data-len="8"]{max-width:100%}
 .copy-code-group[data-len="6"] .cbox,.copy-code-group[data-len="8"] .cbox{flex:0 1 var(--bw);min-width:0}
-/* 上传框里的端到端加密说明 (按钮上方) */
+/* End-to-end encryption note in the upload box (above the button) */
 .compose-e2e{display:block;margin:0;padding:0 18px 10px;font-size:12.5px;line-height:1.45;color:var(--muted)}
 .compose-e2e .btn-icon{display:inline-block;width:13px;height:13px;margin:0 5px 0 0;vertical-align:-2px;color:var(--accent)}
 .compose-e2e a{color:var(--accent);text-decoration:none;white-space:nowrap}

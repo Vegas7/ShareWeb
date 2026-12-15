@@ -10,7 +10,7 @@ def iso(dt):
     return dt.astimezone(timezone.utc).isoformat()
 
 def random_token():
-    return secrets.token_urlsafe(32)  # 43 个字符
+    return secrets.token_urlsafe(32)  # 43 characters
 
 def random_code():
     return f"{secrets.randbelow(10000):04d}"
@@ -27,7 +27,7 @@ def is_blacklisted(ip: str) -> bool:
         return True
 
 def check_cooldown(ip: str):
-    """返回 (是否在冷却中, 冷却结束时间)。"""
+    """Return (in cooldown?, when the cooldown ends)."""
     with connect() as conn:
         row = conn.execute("SELECT cooldown_until FROM rate_limits WHERE ip=?", (ip,)).fetchone()
     cooldown = row["cooldown_until"] if row else None
@@ -52,23 +52,23 @@ def clear_failed_attempts(ip: str):
     with connect() as conn:
         conn.execute("DELETE FROM rate_limits WHERE ip=?", (ip,))
 
-# ---- 管理员密码输错限制 (按 IP) ----
-# 每输错 ADMIN_FAIL_LIMIT 次锁定一段时间, 第一次 15 分钟, 之后每次翻倍, 最长 24 小时;
-# 24 小时内没有再输错则从头计数, 输对即清零。只锁这个 IP 的登录 / 改密码, 不拉黑整站访问。
+# ---- Admin password attempt limit (per IP) ----
+# Every ADMIN_FAIL_LIMIT wrong attempts lock the IP for a while: 15 minutes the first time, doubling each time, at most 24 hours;
+# the count restarts after 24 hours without a wrong attempt and resets on success. Only this IP's login / password change is locked, not the whole site.
 ADMIN_FAIL_LIMIT = 5
 _ADMIN_LOCK_FIRST = timedelta(minutes=15)
 _ADMIN_LOCK_MAX = timedelta(hours=24)
 _ADMIN_FAIL_RESET = timedelta(hours=24)
 
 def admin_locked_until(ip: str) -> str | None:
-    """该 IP 被锁定时返回解锁时间 (ISO), 否则 None。"""
+    """If the IP is locked, return when it unlocks (ISO), else None."""
     with connect() as conn:
         row = conn.execute("SELECT locked_until FROM admin_login_fails WHERE ip=?", (ip,)).fetchone()
     until = row["locked_until"] if row else None
     return until if until and until > iso(utcnow()) else None
 
 def record_admin_failure(ip: str) -> tuple[int, str | None]:
-    """记一次输错, 返回 (锁定前还能再试几次, 锁定到何时 / None)。"""
+    """Record a wrong attempt; return (attempts left before the lock, locked until / None)."""
     now = utcnow()
     with connect() as conn:
         row = conn.execute("SELECT fail_count, last_fail_at FROM admin_login_fails WHERE ip=?", (ip,)).fetchone()

@@ -53,15 +53,15 @@ def _finish_file(out):
 
 
 async def save_upload_stream(request, stored_name: str, field_name: str = "file", on_disk_full=None):
-    """直接解析 multipart 请求体, 把文件字段边收边写进 data 目录。
+    """Parse the multipart request body directly, writing the file field into the data directory as it arrives.
 
-    不经过 Starlette 的 request.form(): 那条路会先把整个文件落到 /tmp
-    (SpooledTemporaryFile), 再由我们复制一遍; 且客户端中途断开时
-    (ClientDisconnect) 它不会关闭临时文件, /tmp 为 tmpfs 时这部分内存要等 GC 才释放。
+    Doesn't use Starlette's request.form(): that path first spools the whole file to /tmp
+    (SpooledTemporaryFile) and then we'd copy it again; and if the client disconnects midway
+    (ClientDisconnect) it doesn't close the temp file, so with /tmp on tmpfs that memory is only freed by GC.
 
-    返回 (rel_path, size, sha256_hex, filename, content_type)。
-    任何异常 (超限 / 格式错误 / 客户端断开 / 取消) 都会关闭并删除半成品临时文件。
-    on_disk_full(need_bytes) -> bool: 写入途中磁盘不够时调用 (在线程池里), 返回 True 表示已腾出空间可继续。
+    Returns (rel_path, size, sha256_hex, filename, content_type).
+    Any exception (too large / malformed / client disconnected / cancelled) closes and deletes the partial temp file.
+    on_disk_full(need_bytes) -> bool: called (in the thread pool) when the disk runs out mid-write; True means room was made and writing continues.
     """
     _, params = parse_options_header(request.headers.get("content-type", ""))
     boundary = params.get(b"boundary")
@@ -75,9 +75,9 @@ async def save_upload_stream(request, stored_name: str, field_name: str = "file"
     total = 0
     pending: list[bytes] = []
     pending_len = 0
-    # 非文件字段 (以及多余的文件) 只计数丢弃, 限制总请求体大小防滥用。
+    # Non-file fields (and extra files) are only counted and discarded; the total body size is limited to prevent abuse.
     received = 0
-    limit = settings.max_upload_bytes  # None = 不限制
+    limit = settings.max_upload_bytes  # None = unlimited
     try:
         expected = int(request.headers.get("content-length") or 0)
     except ValueError:
@@ -139,13 +139,13 @@ async def save_upload_stream(request, stored_name: str, field_name: str = "file"
         total += len(data)
         if limit is not None and total > limit:
             raise UploadTooLarge("file too large")
-        # 不限大小时可能把磁盘写满: 剩余空间低于保留值就中止 (statvfs 很便宜, 每 MB 查一次无妨)
+        # With no size limit the disk could fill up: stop when free space drops below the reserve (statvfs is cheap; checking every MB is fine)
         if app_settings.upload_capacity_bytes() < len(data):
-            # 还没收完的部分也要放得下 (按请求头里的总长度估算)
+            # The part not received yet must fit too (estimated from the total length in the request header)
             need = max(len(data), expected - received + len(data))
             if not (on_disk_full and await run_in_threadpool(on_disk_full, need)):
                 raise DiskFull("not enough disk space")
-        # 写盘 / 算哈希放到线程池, 不阻塞事件循环。
+        # Disk writes / hashing run in the thread pool so they don't block the event loop.
         await run_in_threadpool(write_chunk, out, sha, data)
 
     try:
@@ -173,7 +173,7 @@ async def save_upload_stream(request, stored_name: str, field_name: str = "file"
         return (str(final.relative_to(settings.data_dir)), total, sha.hexdigest(),
                 state["filename"], state["content_type"])
     except BaseException:
-        # BaseException: 也覆盖 ClientDisconnect 之外的 asyncio.CancelledError。
+        # BaseException: also covers asyncio.CancelledError, not just ClientDisconnect.
         pending.clear()
         try:
             out.close()
@@ -187,7 +187,7 @@ async def save_upload_stream(request, stored_name: str, field_name: str = "file"
 
 
 def cleanup_stale_uploads(max_age_seconds: int = 6 * 3600) -> int:
-    """删除异常退出 (进程被杀 / 断电) 时遗留在 data 目录的 .upload-* 半成品。"""
+    """Delete .upload-* leftovers in the data directory from abnormal exits (process killed / power loss)."""
     removed = 0
     cutoff = time.time() - max_age_seconds
     for path in settings.data_dir.glob("*/.upload-*"):

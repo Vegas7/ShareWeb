@@ -1,7 +1,8 @@
-"""外部 API (/api/v1), 供脚本 / 其他程序调用。使用说明见管理后台的「API」页 (web/static/js/admin.js)。
+"""External API (/api/v1) for scripts / other programs. Documentation is on the API tab in Admin (web/static/js/admin.js).
 
-所有接口都要带 API 密钥 (管理后台创建): Authorization: Bearer <密钥>, 或 X-API-Key: <密钥>。
-IP 黑名单、提取码输错冷却 / 拉黑等规则与网页相同。下载文件用分享里的 download_url (/download/<token>), 不需要密钥。
+Every endpoint needs an API key (created in Admin): Authorization: Bearer <key>, or X-API-Key: <key>.
+The IP blocklist and the wrong-code cooldown / blocking work as on the website. Files are downloaded from the share's
+download_url (/download/<token>), which needs no key.
 """
 import logging
 import secrets
@@ -44,7 +45,7 @@ async def require_key(request: Request) -> Caller:
     return Caller(row["id"], row["name"], ip)
 
 
-# 路由级别统一校验密钥; 各接口再声明 Depends(require_key) 取调用方 (同一请求内只校验一次)
+# The key is checked once for the whole router; endpoints also declare Depends(require_key) to get the caller (checked only once per request)
 router = APIRouter(prefix="/api/v1", dependencies=[Depends(require_key)])
 
 
@@ -63,11 +64,11 @@ class TextIn(BaseModel):
 
 
 def _share(row, caller: Caller, with_text: bool = False) -> dict:
-    """统一的分享对象。with_text 时文本分享附上正文。"""
+    """The common share object. With with_text, text shares include their text."""
     is_file = row["type"] == "file"
     e2e = bool(row["e2e"])
     d = {
-        # 端到端加密分享 (在网页上创建的): 服务器只有密文, 不知道文件名、类型和提取码; size / sha256 是密文的
+        # End-to-end encrypted shares (created on the website): the server only has ciphertext and doesn't know the file name, type or code; size / sha256 are of the ciphertext
         "token": row["token"], "code": row["code"] or None, "type": row["type"], "e2e": e2e, "filename": row["original_name"],
         "size": row["size"], "sha256": None if e2e else row["sha256"], "mime_type": None if e2e else row["mime_type"],
         "created_at": row["created_at"], "expires_at": None if row["locked"] else row["expires_at"],
@@ -77,7 +78,7 @@ def _share(row, caller: Caller, with_text: bool = False) -> dict:
         "owned": row["api_key_id"] == caller.key_id,
     }
     if with_text and not is_file:
-        # 一次性文字分享读出正文后即删除; 端到端加密的文字服务器读不懂, 不返回 (也不算被查看)
+        # A one-time text share is deleted once its text is read; end-to-end encrypted text is unreadable to the server, so it isn't returned (and doesn't count as viewed)
         d["text"] = None if e2e else read_text_once(row)[0]
     return d
 
@@ -98,14 +99,14 @@ async def info(caller: Caller = Depends(require_key)):
 
 @router.get("/llms.txt", response_class=PlainTextResponse)
 async def llms_txt():
-    """给 AI agent 看的 API 说明 (Markdown), 与管理后台「API」页里的「给 AI 看的版本」相同。"""
+    """API description for AI agents (Markdown), the same as "Version for AI" on the API tab in Admin."""
     return PlainTextResponse(llm_doc.render(), media_type="text/markdown; charset=utf-8")
 
 
 @router.post("/files", status_code=201)
 async def upload_file(request: Request, background: BackgroundTasks, one_time: bool = False,
                       caller: Caller = Depends(require_key)):
-    """一次性上传 (multipart/form-data, 字段名 file)。大文件建议用下面的断点续传。"""
+    """Upload in one request (multipart/form-data, field name file). For large files use the resumable upload below."""
     try:
         length = int(request.headers.get("content-length") or 0)
     except ValueError:
@@ -133,7 +134,7 @@ async def upload_file(request: Request, background: BackgroundTasks, one_time: b
 
 @router.post("/uploads")
 async def upload_init(payload: UploadInit, caller: Caller = Depends(require_key)):
-    """断点续传第一步。服务器上已有相同文件 (SHA-256 一致) 时直接返回那个分享, 不用再传。"""
+    """Resumable upload, step 1. If the server already has the same file (same SHA-256), that share is returned and nothing needs uploading."""
     sha = payload.sha256.lower()
     row = None if payload.one_time else await run_in_threadpool(get_active_file_by_sha256, sha)
     if row:
@@ -151,7 +152,7 @@ async def upload_init(payload: UploadInit, caller: Caller = Depends(require_key)
 @router.put("/uploads/{upload_id}")
 async def upload_chunk(upload_id: str, request: Request, background: BackgroundTasks,
                        offset: int = Query(ge=0), one_time: bool = False, caller: Caller = Depends(require_key)):
-    """断点续传第二步: 请求体是文件从 offset 开始的一段。最后一段收齐后校验 SHA-256 并返回分享。"""
+    """Resumable upload, step 2: the request body is the part of the file starting at offset. After the last part, the SHA-256 is checked and the share returned."""
     if len(upload_id) != 32 or any(c not in "0123456789abcdef" for c in upload_id):
         raise HTTPException(404, "upload not found")
     try:
@@ -194,7 +195,7 @@ async def create_text(request: Request, payload: TextIn, caller: Caller = Depend
 @router.get("/shares")
 async def my_shares(limit: int = Query(100, ge=1, le=1000), offset: int = Query(0, ge=0),
                     caller: Caller = Depends(require_key)):
-    """这个密钥创建的、仍然有效的分享 (新的在前)。"""
+    """Still-valid shares created with this key (newest first)."""
     rows, total = await run_in_threadpool(list_key_shares, caller.key_id, limit, offset)
     return {"total": total, "limit": limit, "offset": offset, "items": [_share(r, caller) for r in rows]}
 
@@ -209,7 +210,7 @@ async def get_share(token: str, caller: Caller = Depends(require_key)):
 
 @router.delete("/shares/{token}", status_code=204)
 async def delete_share(token: str, caller: Caller = Depends(require_key)):
-    """只能删除这个密钥自己创建的分享; 管理员锁定的分享不能删除。"""
+    """Only shares created by this key can be deleted; shares locked by the admin can't be deleted."""
     result = await run_in_threadpool(delete_key_share, token, caller.key_id) if 0 < len(token) <= 64 else "not_found"
     if result == "not_found":
         raise HTTPException(404, "share not found, expired, or not created by this key")
@@ -221,8 +222,8 @@ async def delete_share(token: str, caller: Caller = Depends(require_key)):
 
 @router.get("/codes/{code}")
 async def lookup_code(code: str, request: Request, caller: Caller = Depends(require_key)):
-    """按提取码 (4–8 位字母和数字, 不分大小写, O 当 0, I / L 当 1) 查分享。
-    输错次数与网页共用同一套限制 (按 IP: 连错冷却, 再错拉黑)。"""
+    """Find a share by its code (4–8 letters and digits, case-insensitive, O counts as 0, I / L as 1).
+    Wrong codes count toward the same limits as on the website (per IP: cooldown after repeated misses, then blocked)."""
     code = codes.normalize(code)
     if not codes.valid(code):
         raise HTTPException(422, "code must be 4 to 8 letters and digits")
@@ -241,6 +242,6 @@ async def lookup_code(code: str, request: Request, caller: Caller = Depends(requ
     if row is None:
         return JSONResponse({"detail": "invalid code", "fail_count": fail_count}, status_code=404)
     if row["e2e"]:
-        # 网页上创建的分享是端到端加密的, 只能在浏览器里用链接或提取码打开
+        # Shares created on the website are end-to-end encrypted and can only be opened in a browser with the link or code
         raise HTTPException(409, "end-to-end encrypted share: open it in a browser with its link or code")
     return _share(row, caller, with_text=True)

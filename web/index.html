@@ -23,9 +23,9 @@
       <div class="prefs" data-prefs data-prefs-layout></div>
     </header>
 
-    <!-- 宽屏时两栏: 左边上传 / 下载, 右边本地历史 (高度与左边对齐); 窄屏时上下排列 -->
+    <!-- Wide screens: two columns, upload / download on the left, local history on the right (matching the left's height); narrow screens: stacked -->
     <div class="home-grid">
-    <!-- 上传 / 下载两个面板叠放在同一格里 (见 .mode-stage), 卡片高度取两者中较高的, 切换时页面布局不变 -->
+    <!-- The upload and download panels are stacked in the same grid cell (see .mode-stage); the card takes the taller one's height, so switching doesn't change the layout -->
     <section class="card mode-init" id="mainCard" data-mode="upload">
       <div class="mode-switch" id="modeSwitch" role="tablist" data-mode="upload">
         <span class="mode-thumb" aria-hidden="true"></span>
@@ -34,12 +34,12 @@
       </div>
       <div class="mode-stage" data-mode="upload">
         <div class="mode-panel" id="panelUpload" role="tabpanel" aria-labelledby="tabUpload">
-          <!-- 一个输入框同时用于文字和文件: 打字 / 粘贴文字后点「生成文字共享」; 拖放、粘贴或点「选择文件」的文件直接上传 -->
-          <!-- 上传框和分享结果叠在同一格里: 创建分享后上传框淡出、结果在原位置淡入, 页面排版不变 -->
+          <!-- One input for both text and files: type / paste text, then click "Share text"; files dropped, pasted or picked with "Choose files" upload right away -->
+          <!-- The upload box and the share result share one grid cell: after a share is created the upload box fades out and the result fades in at the same spot, so the layout doesn't change -->
           <div class="compose-stage" id="composeStage">
           <div id="dropzone" class="compose">
             <textarea id="pasteArea" class="compose-text" placeholder="Type or paste text, or drop files here" data-i18n-placeholder="index.composePh"></textarea>
-            <!-- 端到端加密说明 (按提取码位数调整措辞, 见 app.js) -->
+            <!-- End-to-end encryption note (wording depends on the code length, see app.js) -->
             <p class="compose-e2e" id="e2eNote"><svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><span id="e2eNoteText" data-i18n="index.e2eNote8">End-to-end encrypted. Only people with the link or code can open your files, not even us.</span> <a href="/special#privacy" data-i18n="index.e2eHow">How it works</a></p>
             <div class="compose-bar">
               <input id="fileInput" type="file" hidden multiple>

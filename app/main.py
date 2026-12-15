@@ -44,7 +44,7 @@ logger = logging.getLogger(__name__)
 
 
 async def cleanup_loop():
-    # 都放进线程池: 清理过期文件可能要删 GitHub 镜像 (走网络), 直接调用会卡住整个事件循环
+    # All in the thread pool: cleaning up expired files may delete GitHub mirrors (over the network), which would block the whole event loop if called directly
     while True:
         try:
             await run_in_threadpool(cleanup_expired)
@@ -71,7 +71,7 @@ async def cleanup_loop():
 
 
 async def once_sweep_loop():
-    # 一次性分享的重试期到了就删除 (或恢复没下载完的); 正在传输的跳过
+    # Delete one-time shares whose retry window is over (or restore those not fully downloaded); skip ones being transferred
     while True:
         await asyncio.sleep(30)
         try:
@@ -95,7 +95,7 @@ async def lifespan(app: FastAPI):
         p.mkdir(parents=True, exist_ok=True)
     init_db()
     app_settings.load()
-    # 升级前建的分享 (4 位数字提取码) 还没有查找号: 后台补上, 不耽误启动
+    # Shares created before the upgrade (4-digit codes) have no lookup id yet: add them in the background without delaying startup
     threading.Thread(target=codes.fill_missing_lookups, name="code-lookups", daemon=True).start()
     task = asyncio.create_task(cleanup_loop())
     flusher = asyncio.create_task(visitor_flush_loop())
@@ -110,7 +110,7 @@ async def lifespan(app: FastAPI):
             except asyncio.CancelledError:
                 pass
         try:
-            visitors.flush()  # 退出前把内存里还没写入的访客记录存下来
+            visitors.flush()  # Before exiting, save visitor records still held in memory
         except Exception:
             logger.exception("final visitor flush failed")
 
@@ -119,7 +119,7 @@ app = FastAPI(title="ShareWeb", docs_url=None, redoc_url=None, lifespan=lifespan
 
 class NoCacheHTMLMiddleware(BaseHTTPMiddleware):
     async def dispatch(self, request, call_next):
-        # 记录访客 IP (只计页面和接口请求; 不含查询参数, 以免把分享链接里的参数之类记下来)
+        # Log visitor IPs (pages and API requests only; without the query string, so parameters such as those in share links aren't recorded)
         if visitors.should_record(request.url.path):
             visitors.record(client_ip(request), request.url.path, request.headers.get("user-agent"))
         response = await call_next(request)
@@ -132,22 +132,22 @@ class NoCacheHTMLMiddleware(BaseHTTPMiddleware):
         return response
 
 app.add_middleware(NoCacheHTMLMiddleware)
-# 一次性分享下载是否完整发完; 要在最外层 (后加的中间件在外层), 见 shareops.OnceWatchMiddleware
+# Whether a one-time share's download was sent completely; must be outermost (middleware added later wraps the earlier), see shareops.OnceWatchMiddleware
 app.add_middleware(OnceWatchMiddleware)
 app.mount("/static", StaticFiles(directory=settings.web_dir / "static"), name="static")
 
 class RedeemRequest(BaseModel):
-    # 提取码的查找号 (浏览器用 Argon2id 算好, 见 codes.py); 服务器不接收提取码本身
+    # Code lookup id (computed by the browser with Argon2id, see codes.py); the server never receives the code itself
     lookup: str = Field(pattern=r"^[0-9a-f]{32}$")
 
 class E2EFields(BaseModel):
-    """端到端加密分享: 浏览器加密好的文件信息, 以及提取码的查找号和用提取码包装的内容密钥 (见 web/static/js/e2e.js)。"""
-    # 多文件分享的文件清单也在这里 (最多 50 个文件名)
+    """End-to-end encrypted share: the file details encrypted by the browser, plus the code lookup id and the content key wrapped with the code (see web/static/js/e2e.js)."""
+    # The file list of a multi-file share is in here too (up to 50 file names)
     meta: str = Field(min_length=1, max_length=65536)
     lookup: Optional[str] = Field(default=None, pattern=r"^[0-9a-f]{32}$")
     wrap: Optional[str] = Field(default=None, max_length=200)
     code_len: Optional[int] = Field(default=None, ge=4, le=8)
-    # 多文件分享: 浏览器生成的缩略图 / 预览图, 加密后 base64 (上限约 4 MB 密文)
+    # Multi-file shares: thumbnails / previews made by the browser, encrypted, base64 (up to about 4 MB of ciphertext)
     thumbs: Optional[str] = Field(default=None, max_length=6_000_000, pattern=r"^[A-Za-z0-9+/=]*$")
 
 class ShareStatusRequest(BaseModel):
@@ -159,9 +159,9 @@ class UploadInitRequest(BaseModel):
     filename: str = Field(default="", max_length=4096)
     content_type: Optional[str] = Field(default=None, max_length=200)
     upload_id: Optional[str] = Field(default=None, pattern=r"^[0-9a-f]{32}$")
-    # 一次性分享: 不复用服务器上已有的相同文件, 另建一个分享
+    # One-time shares: don't reuse an identical file already on the server; create a separate share
     one_time: bool = False
-    # 端到端加密上传 (sha256 / size 是密文的); 不复用已有文件
+    # End-to-end encrypted upload (sha256 / size are of the ciphertext); never reuses existing files
     e2e: Optional[E2EFields] = None
 
 class BatchFile(BaseModel):
@@ -172,11 +172,11 @@ class BatchFile(BaseModel):
 
 class BatchInitRequest(BaseModel):
     files: list[BatchFile] = Field(min_length=1, max_length=batches.MAX_FILES)
-    # 整批续传: 带上上次的 batch_id 时, 已传完/传到一半的文件会被认领
+    # Resuming a whole batch: with the previous batch_id, files already or partly uploaded are claimed
     batch_id: Optional[str] = Field(default=None, pattern=r"^[0-9a-f]{32}$")
 
 class TextShareRequest(BaseModel):
-    # 端到端加密时是密文的 base64
+    # base64 of the ciphertext when end-to-end encrypted
     text: str = Field(min_length=1)
     one_time: bool = False
     e2e: Optional[E2EFields] = None
@@ -206,11 +206,11 @@ class AdminApiKeyRequest(BaseModel):
     name: str = Field(min_length=1, max_length=60)
 
 class AdminSettingsRequest(BaseModel):
-    # 只修改传了的字段。单文件上限 (MB); 0 = 不限制 (仍受磁盘剩余空间约束)
+    # Only fields that are sent are changed. Max file size (MB); 0 = unlimited (still bounded by free disk space)
     max_upload_mb: Optional[int] = Field(default=None, ge=0, le=app_settings.MAX_UPLOAD_MB_CAP)
-    # 磁盘不足时自动删除最旧的文件
+    # Delete the oldest files automatically when the disk runs short
     auto_evict: Optional[bool] = None
-    # 新分享的提取码位数 (4 / 6 / 8, 字母 + 数字)
+    # Code length for new shares (4 / 6 / 8, letters + digits)
     code_length: Optional[int] = None
 
 @app.get("/", response_class=HTMLResponse)
@@ -233,19 +233,19 @@ async def admin_page():
 
 @app.get("/api/config")
 async def public_config():
-    """首页展示上传限制、上传前预检文件大小用。"""
+    """For the home page: shows the upload limits and checks file sizes before uploading."""
     return {"max_upload_bytes": settings.max_upload_bytes, "max_text_bytes": settings.max_text_bytes,
             "retention_days": settings.retention_days,
-            # 端到端加密: 新提取码的位数, 以及浏览器计算提取码查找号用的站点盐和 Argon2id 参数
+            # End-to-end encryption: the length of new codes, plus the site salt and Argon2id parameters the browser uses to compute code lookup ids
             "code_length": await run_in_threadpool(codes.length), "code_salt": await run_in_threadpool(codes.salt_b64),
-            # 取件框的格子数: 新提取码的位数, 或仍有效的分享里更长的旧提取码
+            # Boxes in the retrieve field: the length of new codes, or a longer older code among still-valid shares
             "code_input_len": await run_in_threadpool(codes.input_length),
             "argon2": codes.ARGON}
 
 @app.post("/api/share-status")
 async def share_status_api(request: Request, payload: ShareStatusRequest):
-    """首页本地历史用: 标注「已删除 / 已过期」, 并补上还有效的分享的提取码 (旧的历史记录里没存)。
-    持有链接 (token) 就能打开分享, 提取码与链接等价, 返回给 token 持有者不会多泄露什么。"""
+    """For the home page's local history: mark "deleted / expired", and fill in codes of still-valid shares (older history entries didn't store them).
+    Holding the link (token) opens the share anyway, so the code is equivalent to the link; returning it to the token holder reveals nothing more."""
     ensure_not_blacklisted(request)
     tokens = [t for t in payload.tokens if isinstance(t, str) and 0 < len(t) <= 64]
     status, codes = await run_in_threadpool(share_status, tokens)
@@ -253,19 +253,19 @@ async def share_status_api(request: Request, payload: ShareStatusRequest):
 
 @app.post("/api/upload/init")
 async def upload_init(request: Request, payload: UploadInitRequest):
-    """断点续传第一步: 服务器已有相同文件时直接返回它; 否则返回会话 id 和已收到的字节数 (见 resumable.py)。"""
+    """Resumable upload, step 1: if the server already has the same file, return it; otherwise return the session id and the bytes received so far (see resumable.py)."""
     ip = ensure_not_blacklisted(request)
     sha = payload.sha256.lower()
     e2e = payload.e2e
     if e2e and e2e.lookup and await run_in_threadpool(lookup_taken, e2e.lookup):
-        # 浏览器随机生成的提取码撞上了别的分享 (位数少时偶尔发生): 换一个再来
+        # The code the browser picked at random collides with another share (happens now and then with short codes): pick another and retry
         raise HTTPException(409, "code taken")
     row = None if (payload.one_time or e2e) else await run_in_threadpool(get_active_file_by_sha256, sha)
     if row:
         return {"exists": True, **_share_payload(row)}
     limit = settings.max_upload_bytes
     if limit is not None and e2e:
-        limit += (limit // 1048576 + 2) * 48   # 加密后每 1 MiB 多 48 字节
+        limit += (limit // 1048576 + 2) * 48   # Encryption adds 48 bytes per 1 MiB
     if limit is not None and payload.size > limit:
         raise HTTPException(413, "file too large")
     upload_id, offset = await run_in_threadpool(
@@ -280,7 +280,7 @@ async def upload_init(request: Request, payload: UploadInitRequest):
 
 @app.put("/api/upload/{upload_id}")
 async def upload_chunk(upload_id: str, offset: int, request: Request, background: BackgroundTasks, one_time: int = 0):
-    """断点续传第二步: 请求体是文件从 offset 开始的一段; 收齐后自动校验 SHA-256 并生成分享 (one_time=1 时为一次性分享)。"""
+    """Resumable upload, step 2: the request body is the part of the file starting at offset; once complete, the SHA-256 is checked and the share created (one-time with one_time=1)."""
     ip = ensure_not_blacklisted(request)
     if len(upload_id) != 32 or any(c not in "0123456789abcdef" for c in upload_id):
         raise HTTPException(404, "upload not found")
@@ -304,7 +304,7 @@ async def upload_chunk(upload_id: str, offset: int, request: Request, background
     if not done:
         return {"done": False, "offset": received}
     if row["batch_id"]:
-        # 多文件上传: 文件先暂存, 等整批收齐后由 /api/batch/{id}/complete 统一打包
+        # Multi-file uploads: files are staged first and zipped together by /api/batch/{id}/complete once the whole batch is in
         return {"done": True, "staged": True}
     stored_name, rel_path = done
     e2e = ({"meta": row["e2e_meta"], "lookup": row["code_lookup"], "wrap": row["code_wrap"], "code_len": row["code_len"],
@@ -315,7 +315,7 @@ async def upload_chunk(upload_id: str, offset: int, request: Request, background
 
 @app.post("/api/batch/init")
 async def batch_init(request: Request, payload: BatchInitRequest):
-    """多文件上传第一步: 为每个文件建立 (或找回) 上传会话, 之后仍用 PUT /api/upload/{id} 传分块。"""
+    """Multi-file upload, step 1: create (or find) an upload session for every file; chunks are then sent with PUT /api/upload/{id} as usual."""
     ip = ensure_not_blacklisted(request)
     files = [{"sha256": f.sha256.lower(), "size": f.size, "filename": f.filename,
               "content_type": f.content_type} for f in payload.files]
@@ -323,9 +323,9 @@ async def batch_init(request: Request, payload: BatchInitRequest):
 
 @app.post("/api/batch/{batch_id}/complete")
 async def batch_complete(batch_id: str, request: Request, background: BackgroundTasks, lang: str = "zh", one_time: int = 0):
-    """多文件上传最后一步: 把暂存的文件打包成一个 zip, 建成一个普通文件分享。
+    """Multi-file upload, last step: zip the staged files into one zip and create an ordinary file share from it.
 
-    lang=en / zh 决定 zip 文件名里的数量后缀 (文件名会存进数据库并用于下载, 所以按创建时的界面语言生成)。
+    lang=en / zh decides the count suffix in the zip's name (the name is stored in the database and used for the download, so it's built in the page language at creation time).
     """
     ip = ensure_not_blacklisted(request)
     if len(batch_id) != 32 or any(c not in "0123456789abcdef" for c in batch_id):
@@ -333,7 +333,7 @@ async def batch_complete(batch_id: str, request: Request, background: Background
     need, count = await run_in_threadpool(batches.staged_size, batch_id)
     if not count:
         raise HTTPException(404, "batch not found")
-    await _ensure_space(need, ip)  # 打包时磁盘上会同时存在暂存文件和 zip
+    await _ensure_space(need, ip)  # While zipping, the staged files and the zip are on disk at the same time
     staged = await run_in_threadpool(batches.build_zip, batch_id, lang if lang in ("zh", "en") else "zh")
     try:
         payload = _create_file_share(request, background, staged["filename"], "application/zip",
@@ -345,7 +345,7 @@ async def batch_complete(batch_id: str, request: Request, background: Background
         raise
     finally:
         await run_in_threadpool(batches.finish, batch_id)
-    # 后台先把图片缩略图生成好, 收件人打开分享页时图库就能直接显示
+    # Make the image thumbnails in the background first, so the gallery shows right away when the recipient opens the share page
     if any(e["view"] for e in staged["entries"]):
         background.add_task(_warm_thumbnails, payload["token"])
     log_event(ip, "UPLOAD_BATCH", "SUCCESS", payload["id"],
@@ -355,7 +355,7 @@ async def batch_complete(batch_id: str, request: Request, background: Background
 
 @app.post("/api/upload")
 async def upload_file(request: Request, background: BackgroundTasks, one_time: int = 0):
-    """一次性上传 (multipart); 网页正常走上面的断点续传, 这里是算不出 SHA-256 时的后备。"""
+    """Upload in one request (multipart); the website normally uses the resumable upload above; this is the fallback when the SHA-256 can't be computed."""
     ip = ensure_not_blacklisted(request)
     try:
         length = int(request.headers.get("content-length") or 0)
@@ -367,7 +367,7 @@ async def upload_file(request: Request, background: BackgroundTasks, one_time: i
     await _ensure_space(length, ip)
     stored_name = secrets.token_hex(16) + ".share"
     try:
-        # 流式写入 data 目录, 不经过 /tmp; 失败/断开时半成品会被删除。
+        # Streamed into the data directory, not through /tmp; the partial file is deleted on failure/disconnect.
         rel_path, size, sha, filename, content_type = await save_upload_stream(request, stored_name, on_disk_full=_disk_full_handler(ip))
     except UploadTooLarge:
         raise HTTPException(413, "file too large")
@@ -392,7 +392,7 @@ async def upload_text(request: Request, payload: TextShareRequest):
     if e2e and e2e["lookup"] and await run_in_threadpool(lookup_taken, e2e["lookup"]):
         raise HTTPException(409, "code taken")
     try:
-        # 端到端加密的文字是密文的 base64, 比原文大约 1/3
+        # End-to-end encrypted text is base64 of the ciphertext, about 1/3 larger than the original
         rel_path, size, sha = save_text(payload.text, stored_name, settings.max_text_bytes * 4 // 3 + 4096 if e2e else None)
     except ValueError:
         raise HTTPException(413, "text too large")
@@ -408,19 +408,19 @@ async def share_meta(token: str, request: Request):
     row, owner = find_share(token, request)
     if not row:
         raise HTTPException(404, "share not found or expired")
-    # 一次性文字分享: 读出正文即认领, 之后只有这个浏览器能在重试期内再打开 (见 shareops.read_text_once)
+    # One-time text share: reading the text claims it; afterwards only this browser can open it again within the retry window (see shareops.read_text_once)
     once = is_one_time(row)
     text, secret = await run_in_threadpool(read_text_once, row, owner) if row["type"] == "text" else (None, None)
     claimed = once and bool(owner or secret)
-    # 密钥对持有分享链接的人可见 (加密下载的授权对象即链接持有者)。端到端加密分享服务器没有密钥, 网页自己生成加密文本。
+    # The key is visible to whoever holds the share link (the link holder is who encrypted downloads are for). For end-to-end encrypted shares the server has no key; the page creates the encrypted text itself.
     e2e = bool(row["e2e"])
     enc_key = row["enc_key"] if row["type"] == "file" and not e2e else None
-    # 一次性分享也能通过 GitHub 下载 (只给认领者, 见 share_github_url); 多文件里的单个文件不行 (只能整包下载)
+    # One-time shares can also be downloaded via GitHub (only by the claimer, see share_github_url); single files inside a multi-file share can't (whole package only)
     github_available = github_mirror.enabled() and row["type"] == "file" and github_mirror.fits(row["size"] or 0)
     bundle = bundles.public_entries(row) if row["type"] == "file" else None
-    # github_items: 多文件分享里的单个文件也能通过 GitHub 下载
+    # github_items: single files of a multi-file share can also be downloaded via GitHub
     return set_claim_cookie(JSONResponse({"one_time": once, "claimed": claimed, "retry_minutes": int(ONCE_RETRY.total_seconds() // 60), "bundle": bundle, "github_items": bool(bundle) and github_mirror.enabled() and not once, "token": row["token"], "code": row["code"] or None, "url": f"{settings.public_base_url}/share/{row['token']}", "type": row["type"],
-        # 端到端加密分享: 文件名 / 类型 / 明文 SHA-256 都在 e2e_meta 里 (只有持有密钥的浏览器能解开); size 和 sha256 是密文的
+        # End-to-end encrypted shares: the file name / type / plaintext SHA-256 are in e2e_meta (only a browser with the key can open it); size and sha256 are of the ciphertext
         "e2e": e2e, "e2e_meta": row["e2e_meta"], "has_code": bool(row["code_lookup"]), "code_len": (row["code_len"] if "code_len" in row.keys() else None),
         "e2e_thumbs": bool(row["e2e_thumbs"]),
         "filename": row["original_name"], "size": row["size"], "sha256": None if e2e else row["sha256"], "mime_type": None if e2e else row["mime_type"], "text": text, "created_at": row["created_at"], "expires_at": None if row["locked"] else row["expires_at"], "download_count": row["download_count"], "enc_key": enc_key, "github": github_available}), row["token"], secret)
@@ -428,7 +428,7 @@ async def share_meta(token: str, request: Request):
 
 @app.get("/api/share/{token}/thumbs")
 async def share_thumbs(token: str, request: Request):
-    """端到端加密的多文件分享: 加密的缩略图 / 预览图包 (只有持有密钥的浏览器能解开)。只是看缩略图, 不认领一次性分享。"""
+    """End-to-end encrypted multi-file share: the encrypted thumbnail / preview bundle (only a browser with the key can open it). Just viewing thumbnails doesn't claim a one-time share."""
     ensure_not_blacklisted(request)
     row, _ = find_share(token, request)
     if not row or not row["e2e"] or not row["e2e_thumbs"]:
@@ -438,8 +438,8 @@ async def share_thumbs(token: str, request: Request):
 
 @app.post("/api/share/{token}/claim")
 async def claim_share(token: str, request: Request):
-    """网页上点下载 (或生成加密文本) 前先认领一次性分享, 认领 cookie 随这个普通请求发下来。
-    这样即使下载那一步被代理 / 浏览器拦截改写, 这个浏览器也还能重试。"""
+    """Claim a one-time share before the page downloads (or creates encrypted text); the claim cookie comes with this ordinary request.
+    That way, even if a proxy / the browser blocks or rewrites the download itself, this browser can still retry."""
     ensure_not_blacklisted(request)
     row, owner = find_share(token, request)
     if not row or row["type"] != "file" or not is_one_time(row):
@@ -450,7 +450,7 @@ async def claim_share(token: str, request: Request):
 
 @app.post("/api/share/{token}/confirm")
 async def confirm_share(token: str, request: Request):
-    """端到端加密的一次性分享: 收件人浏览器已拿到完整文件 (或文字) 并校验无误, 立即删除 (见 shareops.confirm_once)。"""
+    """End-to-end encrypted one-time share: the recipient's browser has the complete file (or text) and verified it; delete it now (see shareops.confirm_once)."""
     ip = ensure_not_blacklisted(request)
     row, owner = find_share(token, request)
     if not row or not row["e2e"] or not await run_in_threadpool(confirm_once, row, owner):
@@ -461,7 +461,7 @@ async def confirm_share(token: str, request: Request):
 
 @app.get("/api/share/{token}/github")
 async def share_github_url(token: str, request: Request):
-    """返回该文件的 GitHub 短时效下载直链 (token 不外泄，仅返回临时链接) 及下载后的文件名。"""
+    """Return a short-lived GitHub download link for the file (the token never leaves the server; only a temporary link is returned) and the file name after download."""
     ip = ensure_not_blacklisted(request)
     if not github_mirror.enabled():
         raise HTTPException(404, "github mirror not configured")
@@ -470,32 +470,32 @@ async def share_github_url(token: str, request: Request):
         raise HTTPException(404, "file not found or expired")
     if not github_mirror.fits(row["size"] or 0):
         raise HTTPException(413, "file too large for github mirror")
-    # 一次性分享: 认领后才给链接 (已被别人认领时 404)。服务器看不到 GitHub 上的下载是否完成,
-    # 拿到链接就算下载过一次; 链接只给认领的浏览器, GitHub 上的副本随分享删除。
+    # One-time shares: the link is only given after claiming (404 if someone else claimed it). The server can't see whether the GitHub download finished,
+    # so getting the link counts as one download; the link only goes to the claiming browser, and the GitHub copy is deleted with the share.
     once = await run_in_threadpool(_claim, row, owner) if is_one_time(row) else None
-    # 未镜像时这里会同步上传到 GitHub, 放进线程池以免卡住整个事件循环。上传期间认领不会因到期被恢复。
+    # If not mirrored yet, this uploads to GitHub synchronously, so it runs in the thread pool to avoid blocking the event loop. The claim isn't restored by expiry during the upload.
     with _busy(row["id"]):
         link = await run_in_threadpool(get_github_download_url, row["id"])
     if not link:
-        if once and once[1]:   # 这次才认领的: 拿不到链接就恢复, 别让分享卡在认领状态
+        if once and once[1]:   # Claimed just now: if there's no link, restore it so the share doesn't stay stuck as claimed
             await run_in_threadpool(finish_claim, row["id"], once[0], "cut")
         raise HTTPException(503, "github mirror not ready, please retry")
     log_event(ip, "GITHUB_LINK", "SUCCESS", row["id"], "", request.headers.get("user-agent", "-"))
-    # direct: 网页能直接读取这个链接 (仓库文件, 允许跨域); Release 文件不允许, 端到端加密分享只能下载后在分享页解密
+    # direct: the page can read this link itself (repo files, cross-origin allowed); release files can't be, so end-to-end encrypted ones must be downloaded and then decrypted on the share page
     body = {"url": link["url"], "filename": link["filename"], "direct": not link["release"]}
     if link.get("pieces"):
-        # 切块镜像: url 是第一块; 其余各块在取之前用 /github/piece/<i> 要 (直链临时有效)
+        # Pieces mirror: url is the first piece; the page asks for each other piece with /github/piece/<i> right before fetching it (links are temporary)
         body["pieces"] = link["pieces"]
     if once:
         window = once_github_window(row["size"])
         await run_in_threadpool(finish_claim, row["id"], once[0], "complete", window)
         body["retry_minutes"] = int(window.total_seconds() // 60)
-    # filename: 通过该链接下载后的实际文件名 (大文件走 Release 时 GitHub 会去掉中文等字符)。
+    # filename: the actual name after downloading through this link (for large files on releases, GitHub strips non-ASCII characters).
     return set_claim_cookie(JSONResponse(body), token, once[1] if once else None)
 
 @app.get("/api/share/{token}/github/piece/{i}")
 async def share_github_piece(token: str, i: int, request: Request):
-    """切块镜像的第 i 块的短时效直链。一次性分享只给已认领的浏览器 (先请求过 /github, 带着认领 cookie)。"""
+    """Short-lived link to piece i of a pieces mirror. One-time shares: only for the browser that claimed it (it requested /github first and has the claim cookie)."""
     ensure_not_blacklisted(request)
     if not github_mirror.enabled():
         raise HTTPException(404, "github mirror not configured")
@@ -509,7 +509,7 @@ async def share_github_piece(token: str, i: int, request: Request):
 
 @app.get("/api/share/{token}/item/{idx}/github")
 async def share_item_github_url(token: str, idx: int, request: Request):
-    """多文件分享里单个文件的 GitHub 短时效直链 (第一次请求时把该文件单独传到 GitHub)。"""
+    """Short-lived GitHub link to a single file of a multi-file share (the first request uploads that file to GitHub on its own)."""
     ip = ensure_not_blacklisted(request)
     if not github_mirror.enabled():
         raise HTTPException(404, "github mirror not configured")
@@ -541,12 +541,12 @@ async def redeem(request: Request, payload: RedeemRequest):
         raise HTTPException(403, "IP blacklisted")
     if row is None:
         return JSONResponse({"ok": False, "error": "invalid_code", "fail_count": fail_count}, status_code=404)
-    # wrap: 端到端加密分享的内容密钥, 用提取码加密过, 只有知道提取码的浏览器能解开 (服务器只有查找号)
+    # wrap: the content key of an end-to-end encrypted share, encrypted with the code; only a browser that knows the code can open it (the server only has the lookup id)
     return {"ok": True, "token": row["token"], "url": f"/share/{row['token']}", "e2e": bool(row["e2e"]), "wrap": row["code_wrap"]}
 
-# 从分享里直接显示上传的内容时附带: 禁止脚本 / 外部资源, 只当静态内容看
+# Added when showing uploaded content straight from a share: no scripts / external resources, view it as static content only
 _UPLOAD_CSP = "default-src 'none'; img-src 'self' data:; style-src 'unsafe-inline'; media-src 'self'; sandbox"
-# 同一时间只生成一张缩略图 (服务器内存小); 排队在事件循环里等, 不占线程池
+# Only one thumbnail is made at a time (the server has little memory); requests wait in the event loop, not in the thread pool
 _thumb_sem = asyncio.Semaphore(1)
 
 
@@ -560,7 +560,7 @@ def _warm_thumbnails(token: str):
 
 
 def _bundle_row(token: str, request: Request):
-    """多文件分享的记录和 zip 路径; 不存在 / 不是多文件分享时 404。"""
+    """The record and zip path of a multi-file share; 404 if missing / not a multi-file share."""
     ip = ensure_not_blacklisted(request)
     row, _ = find_share(token, request)
     if not row or row["type"] != "file" or not bundles.entries(row):
@@ -575,7 +575,7 @@ def _content_disposition(kind: str, filename: str) -> str:
 
 @app.get("/download/{token}/item/{idx}")
 async def download_item(token: str, idx: int, request: Request, dl: int = 0):
-    """多文件分享里的单个文件 (从 zip 里流式读出)。默认 inline 供图库显示; dl=1 作为附件下载并计入下载次数。"""
+    """A single file of a multi-file share (streamed out of the zip). Inline by default for the gallery; dl=1 downloads it as an attachment and counts the download."""
     ip, row, zip_path = _bundle_row(token, request)
     try:
         entry, info = await run_in_threadpool(bundles.entry_info, zip_path, row, idx)
@@ -584,7 +584,7 @@ async def download_item(token: str, idx: int, request: Request, dl: int = 0):
     name = entry["name"]
     headers = {"Content-Length": str(info.file_size), "X-Content-Type-Options": "nosniff"}
     if is_one_time(row):
-        # 一次性分享只能整包下载 (原图在线查看也等于下载; 单个下载会让其余文件随分享一起被删)
+        # One-time shares can only be downloaded whole (viewing an original online is a download too; downloading one file would delete the rest with the share)
         raise HTTPException(403, "one-time shares can only be downloaded as a whole")
     if dl:
         await run_in_threadpool(touch_download, row["id"], ip, request.headers.get("user-agent", "-"))
@@ -593,7 +593,7 @@ async def download_item(token: str, idx: int, request: Request, dl: int = 0):
     else:
         headers["Content-Disposition"] = _content_disposition("inline", name)
         headers["Content-Security-Policy"] = _UPLOAD_CSP
-        # 分享里的文件不会变; 允许浏览器缓存, 图库来回翻看时不用重复下载
+        # Files in a share never change; let the browser cache them so flipping through the gallery doesn't download again
         headers["Cache-Control"] = "private, max-age=3600"
     return StreamingResponse(bundles.iter_entry(zip_path, info), media_type=entry.get("mime") or "application/octet-stream",
                              headers=headers)
@@ -601,12 +601,12 @@ async def download_item(token: str, idx: int, request: Request, dl: int = 0):
 
 @app.get("/download/{token}/item/{idx}/{kind}")
 async def download_item_image(token: str, idx: int, kind: str, request: Request):
-    """图库用的缩略图 (thumb) / 浏览器不能直接显示的格式 (HEIC/TIFF) 转换后的预览图 (preview), WebP。"""
+    """Thumbnails for the gallery (thumb) / previews converted from formats browsers can't show (HEIC/TIFF) (preview), as WebP."""
     if kind not in ("thumb", "preview"):
         raise HTTPException(404, "not found")
     _, row, zip_path = _bundle_row(token, request)
     if kind == "preview" and is_one_time(row):
-        # 一次性分享的图库只给小缩略图浏览, 不给大图
+        # The gallery of a one-time share only shows small thumbnails, no large images
         raise HTTPException(403, "no preview for one-time shares")
     path = bundles.cached(row, idx, kind)
     if not path:
@@ -622,10 +622,10 @@ async def download_item_image(token: str, idx: int, kind: str, request: Request)
 
 @app.get("/download/{token}")
 async def download(token: str, request: Request, enc: int = 0, inline: int = 0):
-    """明文下载 (FastAPI 直出, 原生支持 Range/断点续传)。
+    """Plain download (served directly by FastAPI, with native Range/resume support).
 
-    带 ?enc=1 时返回 AES-256-CBC 加密的不可识别 .dat 混淆块。
-    带 ?inline=1 时以 inline 方式返回 (供 <video>/<audio> 在线播放, 不计下载次数)。
+    With ?enc=1, returns an unrecognisable AES-256-CBC encrypted .dat block.
+    With ?inline=1, returns it inline (for <video>/<audio> playback; not counted as a download).
     """
     ip = ensure_not_blacklisted(request)
     row, owner = find_share(token, request)
@@ -633,15 +633,15 @@ async def download(token: str, request: Request, enc: int = 0, inline: int = 0):
         raise HTTPException(404, "file not found or expired")
     abs_path = _resolve_share_path(row)
     if enc and row["e2e"]:
-        # 端到端加密分享: 服务器只有密文, 加密文本由网页在浏览器里生成
+        # End-to-end encrypted shares: the server only has ciphertext; the page creates the encrypted text in the browser
         raise HTTPException(400, "end-to-end encrypted share: no server-side encrypted download")
 
     if inline and not enc and is_one_time(row):
-        # 一次性分享不提供在线预览 (预览不算下载, 会让内容被反复查看)
+        # No online preview for one-time shares (previews don't count as downloads and would let the content be viewed repeatedly)
         raise HTTPException(403, "no preview for one-time shares")
     if inline and not enc:
-        # 在线播放/预览: inline 返回, 支持 Range; 播放会产生大量分段请求, 故不计入下载次数。
-        # MOV/M4V 与 MP4 同为 ISO BMFF, 用 video/mp4 发送可让 Chrome 播放其中的 H.264。
+        # Online playback/preview: returned inline with Range support; playback makes many partial requests, so it isn't counted as a download.
+        # MOV/M4V are ISO BMFF like MP4; sending them as video/mp4 lets Chrome play the H.264 inside.
         mime = (row["mime_type"] or "")
         if not mime or mime == "application/octet-stream":
             guessed, _ = mimetypes.guess_type(row["original_name"] or "")
@@ -651,11 +651,11 @@ async def download(token: str, request: Request, enc: int = 0, inline: int = 0):
             abs_path,
             media_type=mime,
             content_disposition_type="inline",
-            # sandbox: 直接打开上传的 SVG / HTML 时不执行其中的脚本 (不影响 <img>/<video> 显示)
+            # sandbox: opening an uploaded SVG / HTML directly doesn't run its scripts (doesn't affect showing it in <img>/<video>)
             headers={"Cache-Control": "private, no-store", "Content-Security-Policy": _UPLOAD_CSP},
         )
 
-    # 一次性分享: 认领 (已被别人认领时 404), 记下这次有没有完整发完 (见 shareops.OnceTracked)
+    # One-time shares: claim (404 if someone else claimed it) and record whether this transfer completed (see shareops.OnceTracked)
     once = await run_in_threadpool(_claim, row, owner) if is_one_time(row) else None
 
     def tracked(resp):
@@ -691,9 +691,9 @@ async def download(token: str, request: Request, enc: int = 0, inline: int = 0):
     ))
 
 async def _check_admin_password(ip: str, password: str, action: str, request: Request) -> JSONResponse | None:
-    """核对管理员密码。输错 / 已被锁定时返回要直接回给客户端的响应 (401 附剩余次数, 或 429 附解锁时间); 正确时返回 None。
+    """Check the admin password. On a wrong password / while locked, return the response to send back as-is (401 with attempts left, or 429 with the unlock time); None if correct.
 
-    输错次数按 IP 计 (见 security.record_admin_failure), 锁定期间不再核对密码。
+    Wrong attempts are counted per IP (see security.record_admin_failure); while locked, the password isn't checked at all.
     """
     ua = request.headers.get("user-agent", "-")
     if until := await run_in_threadpool(admin_locked_until, ip):
@@ -736,11 +736,11 @@ def require_admin(shareweb_admin: str | None = Cookie(default=None)):
     if not require_admin_session(shareweb_admin):
         raise HTTPException(401, "admin authentication required")
 
-# 除登录/登出外的 /api/admin/* 接口都挂在这里, 统一校验管理员会话
+# Every /api/admin/* endpoint except login/logout hangs off this, which checks the admin session
 admin_api = APIRouter(prefix="/api/admin", dependencies=[Depends(require_admin)])
 
 def _local_tz(tz: int) -> timezone:
-    """tz 为浏览器的 Date.getTimezoneOffset() (分钟, UTC 减本地时间; 东八区为 -480)。"""
+    """tz is the browser's Date.getTimezoneOffset() (minutes, UTC minus local time; -480 for UTC+8)."""
     return timezone(timedelta(minutes=-max(-840, min(840, tz))))
 
 def _local_day_start(tz: int, days_ago: int = 0) -> datetime:
@@ -751,7 +751,7 @@ def _local_day_start(tz: int, days_ago: int = 0) -> datetime:
 @admin_api.get("/stats")
 async def admin_stats(tz: int = 0):
     now = iso(utcnow())
-    today = iso(_local_day_start(tz))  # 「今日」按管理员浏览器所在时区计算
+    today = iso(_local_day_start(tz))  # "Today" follows the time zone of the admin's browser
     with connect() as conn:
         shares = conn.execute("SELECT COUNT(*) c FROM shares WHERE active=1 AND (expires_at>? OR locked=1)", (now,)).fetchone()["c"]
         file_count_row = conn.execute("SELECT COUNT(*) c, COALESCE(SUM(size),0) b FROM shares WHERE type='file' AND active=1 AND (expires_at>? OR locked=1)", (now,)).fetchone()
@@ -829,7 +829,7 @@ def _overview(days: int, tz: int):
 
 @admin_api.get("/overview")
 async def admin_overview(days: int = 14, tz: int = 0):
-    """总览页图表数据: 每日上传/下载、按类型的存储占用、磁盘、访客来源国家。"""
+    """Chart data for Overview: daily uploads/downloads, storage by type, disk, visitor countries."""
     if days not in (7, 14, 30):
         raise HTTPException(400, "days must be 7, 14 or 30")
     return await run_in_threadpool(_overview, days, tz)
@@ -881,7 +881,7 @@ async def admin_put_settings(request: Request, payload: AdminSettingsRequest):
 @admin_api.post("/password")
 async def admin_change_password(request: Request, payload: AdminPasswordRequest,
                                 shareweb_admin: str | None = Cookie(default=None)):
-    """修改管理员密码 (要求输入当前密码); 成功后其他设备上的登录全部失效, 当前这个保留。"""
+    """Change the admin password (current password required); on success, logins on other devices are signed out, this one stays."""
     ip = client_ip(request)
     if failed := await _check_admin_password(ip, payload.current, "ADMIN_PASSWORD", request):
         return failed
@@ -896,7 +896,7 @@ async def admin_change_password(request: Request, payload: AdminPasswordRequest,
 async def admin_cleanup(request: Request, payload: AdminCleanupRequest):
     if payload.days not in (None, 7, 14):
         raise HTTPException(400, "days must be 7, 14 or null")
-    # 删除 GitHub 镜像要走网络, 放进线程池以免卡住整个事件循环。
+    # Deleting GitHub mirrors goes over the network; run in the thread pool to avoid blocking the event loop.
     removed, removed_bytes = await run_in_threadpool(cleanup_old_files, payload.days)
     label = "ALL" if payload.days is None else f"{payload.days}D"
     log_event(client_ip(request), "ADMIN_CLEANUP", "SUCCESS", detail=f"RANGE={label} REMOVED={removed} BYTES={removed_bytes}")
@@ -919,7 +919,7 @@ async def admin_lock_files(request: Request, payload: AdminLockFilesRequest):
     return {"ok": True, "changed": changed}
 
 def _visitor_list(current_ip: str):
-    """访客 + 黑名单合并列表 (最近访问的 2000 个 IP, 加上所有仍生效的黑名单 IP), 带地理信息。"""
+    """Combined visitors + blocklist (the 2000 most recent IPs, plus every IP still blocked), with location info."""
     now = iso(utcnow())
     with connect() as conn:
         vis = conn.execute("SELECT * FROM visitors ORDER BY last_seen DESC LIMIT 2000").fetchall()
@@ -954,7 +954,7 @@ def _valid_ips(ips):
 
 @admin_api.get("/visitors")
 async def admin_visitors(request: Request):
-    await run_in_threadpool(visitors.flush)  # 让刚刚的访问也出现在列表里
+    await run_in_threadpool(visitors.flush)  # So the request just made shows up in the list too
     me = client_ip(request)
     return {"items": await run_in_threadpool(_visitor_list, me), "me": me}
 
@@ -962,7 +962,7 @@ async def admin_visitors(request: Request):
 async def admin_block_ips(request: Request, payload: AdminIpsRequest):
     me = client_ip(request)
     ips = _valid_ips(payload.ips)
-    # 不允许封禁管理员自己当前的 IP, 以免把自己挡在网站外面
+    # Don't allow blocking the admin's own current IP, which would lock the admin out of the site
     targets = [ip for ip in ips if ip != me]
     reason = (payload.reason or "").strip() or "blocked from visitor list"
     now = iso(utcnow())
@@ -985,7 +985,7 @@ async def admin_allow_ips(request: Request, payload: AdminIpsRequest):
     log_event(client_ip(request), "ADMIN_ALLOW_IPS", "SUCCESS", detail=f"IPS={','.join(ips[:50])} CHANGED={changed}")
     return {"ok": True, "allowed": changed}
 
-# ---- 外部 API 密钥 (见 apikeys.py / api_v1.py) ----
+# ---- External API keys (see apikeys.py / api_v1.py) ----
 @admin_api.get("/api-keys")
 async def admin_list_api_keys():
     return {"keys": await run_in_threadpool(apikeys.list_keys)}
@@ -994,11 +994,11 @@ async def admin_list_api_keys():
 async def admin_create_api_key(request: Request, payload: AdminApiKeyRequest):
     key = await run_in_threadpool(apikeys.create_key, payload.name.strip() or "API key")
     log_event(client_ip(request), "API_KEY_CREATE", "SUCCESS", detail=f"ID={key['id']} NAME={key['name']}")
-    return key  # 明文密钥只在这里返回一次
+    return key  # The key itself is only returned here, once
 
 @admin_api.get("/llm-doc")
 async def admin_llm_doc():
-    """「API」页里给 AI agent / LLM 看的说明 (与 /api/v1/llms.txt 相同)。"""
+    """The description for AI agents / LLMs on the API tab (same as /api/v1/llms.txt)."""
     return PlainTextResponse(llm_doc.render(), media_type="text/markdown; charset=utf-8")
 
 @admin_api.delete("/api-keys/{key_id}")
@@ -1014,7 +1014,7 @@ async def special_page(request: Request):
 
 @app.get("/sw.js")
 async def service_worker():
-    """端到端加密分享的下载 / 在线播放用的 service worker (见 web/static/js/sw.js); 放在根路径, 作用于整个站点。"""
+    """Service worker for downloading / playing end-to-end encrypted shares (see web/static/js/sw.js); served at the root so it covers the whole site."""
     return FileResponse(settings.web_dir / "static" / "js" / "sw.js", media_type="text/javascript",
                         headers={"Cache-Control": "no-cache", "Service-Worker-Allowed": "/"})
 

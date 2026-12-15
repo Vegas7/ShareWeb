@@ -1,9 +1,9 @@
-# 追加到 /etc/caddy/Caddyfile, 把域名换成自己的; Caddy 会自动申请 HTTPS 证书。
+# Append to /etc/caddy/Caddyfile and replace the domain with yours; Caddy gets the HTTPS certificate automatically.
 share.example.com {
     encode zstd gzip
 
-    # 不限制请求体大小: 单文件上限由 ShareWeb 管理后台「高级设置」控制
-    # (应用内按设置值及磁盘剩余空间拦截)。
+    # No request body size limit here: the max file size is set under ShareWeb Admin → Advanced
+    # (the app enforces that setting and the free disk space).
 
     header {
         Strict-Transport-Security "max-age=31536000"
@@ -11,13 +11,13 @@ share.example.com {
         Referrer-Policy           "same-origin"
     }
 
-    # 浏览器默认请求的 /favicon.ico 指向静态文件
+    # Point the /favicon.ico that browsers request by default at the static file
     rewrite /favicon.ico /static/favicon.ico
 
     reverse_proxy 127.0.0.1:8000 {
-        # 与 app/deps.py 的 client_ip() 配合, 取到访客真实 IP
+        # Works with client_ip() in app/deps.py to get the visitor's real IP
         header_up X-Real-IP {remote_host}
-        # 大文件上传: 不缓冲上行请求体, 边收边转发
+        # Large uploads: don't buffer the request body, forward it as it arrives
         flush_interval -1
     }
 }

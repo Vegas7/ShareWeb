@@ -1,10 +1,10 @@
-// ShareWeb service worker: 端到端加密分享的下载和在线播放在这里边收密文边解密 (文件不必整个放进内存)。
-// 分享页把下载任务 (密文地址、内容密钥、文件名等) 交给这里, 然后打开 /__e2e/<任务号>/<文件名>:
-//   - 普通下载: 解密后的数据直接交给浏览器的下载管理器;
-//   - 在线播放 (inline): 按播放器的 Range 请求, 只取、只解密需要的那几条记录。
-//   - 多文件分享 (zip 不压缩, 每个文件是明文里连续的一段): /__e2e/<任务号>/i/<序号>/<文件名> 取出第几个文件
-//     (图库看图、播放; 加 ?dl=1 是下载这个文件)。
-// 任务也存进 IndexedDB: 浏览器闲置时会停掉 service worker, 视频播到一半再来请求时还能找回密钥。任务最多保留一天。
+// ShareWeb service worker: downloads and playback of end-to-end encrypted shares are decrypted here as the ciphertext arrives (the file never has to fit in memory).
+// The share page hands a download job (ciphertext address, content key, file name etc.) to this worker, then opens /__e2e/<job id>/<file name>:
+//   - normal download: the decrypted data goes straight to the browser's download manager;
+//   - playback (inline): following the player's Range requests, only the records needed are fetched and decrypted.
+//   - multi-file shares (uncompressed zip, each file a contiguous range of the plaintext): /__e2e/<job id>/i/<index>/<file name> gets one file
+//     (gallery viewing, playback; ?dl=1 downloads that file).
+// Jobs are also stored in IndexedDB: browsers stop idle service workers, and a video request halfway through playback must still find the key. Jobs are kept at most a day.
 importScripts('/static/js/sha256.js?v=20261217-1', '/static/js/e2e.js?v=20261217-1');
 
 const DB = 'shareweb-sw', STORE = 'jobs', MAX_AGE = 86400000, STREAM_RECORDS = 8;
@@ -52,10 +52,10 @@ self.addEventListener('fetch', e => {
 async function notify(id, ok, error) {
   for (const c of await self.clients.matchAll({ includeUncontrolled: true })) c.postMessage({ type: 'e2e-done', id, ok, error });
 }
-// 下载的数据流: 读完、出错或被取消时通知页面 (nid 为空时不通知)。
-// 「被取消」多半是 IDM 等下载管理器接管了这次下载: 它们停掉浏览器的下载, 自己再向服务器要这个地址,
-// 但这个地址只存在于本浏览器 (服务器上没有明文), 所以页面要提示改用「在这里保存」。
-// 小文件可能在下载管理器停掉它之前就传完了: 结束前至少等到开始后 HOLD 毫秒, 这样接管也能被发现。
+// Download stream: tells the page when it's fully read, fails or is cancelled (no message when nid is empty).
+// "Cancelled" usually means a download manager such as IDM took over: it stops the browser's download and requests the address from the server itself,
+// but that address only exists in this browser (the server has no plaintext), so the page must suggest "Save here" instead.
+// A small file may finish before the download manager stops it: wait at least HOLD ms after the start before finishing, so a takeover is still noticed.
 const HOLD = 2000;
 function watched(body, nid) {
   const r = body.getReader(), t0 = Date.now(); let sent = false;
@@ -67,7 +67,7 @@ function watched(body, nid) {
         if (!done) { ctl.enqueue(value); return; }
         const wait = HOLD - (Date.now() - t0);
         if (wait > 0) await new Promise(res => setTimeout(res, wait));
-        if (sent) return;   // 等待期间被取消了
+        if (sent) return;   // Cancelled while waiting
         ctl.close(); tell(true);
       }
       catch (e) { tell(false, (e && e.code) || String((e && e.message) || e)); ctl.error(e); }
@@ -75,10 +75,10 @@ function watched(body, nid) {
     cancel(reason) { tell(false, 'cancelled'); return r.cancel(reason).catch(() => {}); },
   });
 }
-// 密文: 用户选的本地文件, 或服务器 / GitHub 上的地址; range 为 [起, 止] (含) 时只取这一段
+// Ciphertext: a local file the user chose, or an address on the server / GitHub; with range [start, end] (inclusive) only that part is fetched
 async function source(job, range) {
   if (job.file) return (range ? job.file.slice(range[0], range[1] + 1) : job.file).stream();
-  if (job.pieces) return E2E.piecesStream(job.pieces);   // GitHub 上切块存放的 (只用于整个下载)
+  if (job.pieces) return E2E.piecesStream(job.pieces);   // Stored as pieces on GitHub (whole downloads only)
   const headers = range ? { Range: `bytes=${range[0]}-${range[1]}` } : undefined;
   const r = await fetch(job.url, { headers, credentials: job.cross ? 'omit' : 'same-origin', cache: 'no-store' });
   if (!r.ok && r.status !== 206) throw new Error('HTTP ' + r.status);
@@ -94,7 +94,7 @@ async function handle(request, u, event) {
     const it = job.items[Number(parts[4])];
     if (!it) return new Response('No such file', { status: 404 });
     if (u.searchParams.get('dl') === '1') {
-      // 下载 zip 里的一个文件: 整段边取边解密 (每条记录都有校验, 被改动会中断下载)
+      // Download one file of the zip: the whole range is decrypted as it's fetched (every record is checked; tampering aborts the download)
       try {
         const body = it.len ? await plainRange(job, k, L, it.off, it.off + it.len - 1) : new Blob([]).stream();
         return new Response(watched(body, u.searchParams.get('n')), { headers: { 'Content-Type': 'application/octet-stream', 'Content-Length': String(it.len), 'Content-Disposition': attachment(it.name || 'download.bin') } });
@@ -103,7 +103,7 @@ async function handle(request, u, event) {
     return stream(request, job, k, L, it.off, it.len, it.type);
   }
   if (job.inline) return stream(request, job, k, L, 0, job.size, job.mime);
-  // 下载: 整个文件按顺序解密, 每条记录的 HMAC 都要核对通过; 出错就让这次下载失败 (浏览器显示「失败」, 不会留下一个坏文件当成好的)
+  // Download: the whole file is decrypted in order, and every record's HMAC must check out; on an error the download fails (the browser shows "Failed" rather than keeping a broken file as good)
   mem.delete(id); event.waitUntil(del(id));
   let body;
   try { body = await source(job); } catch (err) { notify(id, false, String(err.message || err)); return new Response('Download failed: ' + (err.message || err), { status: 502 }); }
@@ -114,7 +114,7 @@ async function handle(request, u, event) {
     'Content-Disposition': attachment(name),
   } });
 }
-// 明文 [a, b] (含) 这一段: 取覆盖它的那几条记录的密文, 解密后切出需要的部分
+// Plaintext range [a, b] (inclusive): fetch the ciphertext of the records covering it, decrypt, and cut out the part needed
 async function plainRange(job, k, L, a, b) {
   const r0 = Math.floor(a / E2E.REC), r1 = Math.floor(b / E2E.REC);
   const src = await source(job, [r0 * E2E.RS, r1 * E2E.RS + E2E.cipherLen(L, r1) - 1]);
@@ -129,13 +129,13 @@ async function plainRange(job, k, L, a, b) {
     },
   }));
 }
-// 在线播放 / 看图: 播放器按 Range 取 (文件内) 明文的一段; base / len 是这个文件在整个明文里的位置 (单个文件时为 0 / 全长)
+// Playback / image viewing: the player fetches a range of the (file's) plaintext; base / len are the file's position in the whole plaintext (0 / full length for a single file)
 async function stream(request, job, k, L, base, len, mime) {
   const m = /bytes=(\d+)-(\d*)/.exec(request.headers.get('range') || ''), type = mime || 'application/octet-stream';
   if (!len) return new Response(new Uint8Array(0), { headers: { 'Content-Type': type, 'Accept-Ranges': 'bytes' } });
   const a = m ? Number(m[1]) : 0;
   if (a >= len) return new Response(null, { status: 416, headers: { 'Content-Range': `bytes */${len}` } });
-  // 没有 Range 的请求 (图片) 给整个文件, 有 Range 的 (视频) 每次最多给几条记录
+  // Requests without Range (images) get the whole file; Range requests (video) get at most a few records each time
   const b = m ? Math.min(m[2] ? Number(m[2]) : len - 1, len - 1, a + STREAM_RECORDS * E2E.REC - 1) : len - 1;
   try {
     const body = await plainRange(job, k, L, base + a, base + b);

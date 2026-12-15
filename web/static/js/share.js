@@ -138,7 +138,7 @@ I18N.add({
     'bundle.ghReady': 'GitHub 下载会在新标签页打开；若没有打开，请点这个链接（几分钟后失效）：',
   },
 });
-// 一次性分享 (第一次下载后删除)
+// One-time share (deleted after the first download)
 I18N.add({
   en: {
     'once.file': 'One-time share: it is deleted after the first complete download. Previews are turned off.',
@@ -160,7 +160,7 @@ I18N.add({
   },
 });
 const ONCE_ICON = '<svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></svg>';
-// 端到端加密分享
+// End-to-end encrypted share
 I18N.add({
   en: {
     'share.e2eBadge': 'End-to-end encrypted',
@@ -235,14 +235,14 @@ const LOCK_ICON = '<svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke=
 const onceNote = (key, args) => `<p class="once-note" id="onceNote">${ONCE_ICON}<span>${S(key, args)}</span></p>`;
 const t = I18N.t, S = I18N.span, H = I18N.htmlSpan, setKey = I18N.setKey;
 
-// GitHub 没有 emoji, 用官方 mark (octicon mark-github), 颜色跟随按钮文字。
+// No GitHub emoji exists, so use the official mark (octicon mark-github), coloured like the button text.
 const GITHUB_ICON = '<svg class="btn-icon" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg>';
 
 const token = decodeURIComponent(location.pathname.split('/').pop());
 const box = document.querySelector('#shareState');
 
-// 按钮临时显示 "已复制" 等状态, 2 秒后恢复; 用文案 key 而不是文字, 期间切换语言也能正确显示。
-// 同一时间只保留一个「已复制」: 点了另一个时, 上一个立即恢复, 不等超时。
+// Buttons show a status such as "Copied" for 2 seconds, then revert; uses a string key rather than text, so switching language meanwhile still shows it correctly.
+// Only one "Copied" at a time: clicking another reverts the previous one immediately, without waiting for the timeout.
 let lastFlash = null;
 function takeFlash(el, reset) {
   if (lastFlash && lastFlash.el !== el) lastFlash.reset();
@@ -255,17 +255,17 @@ function flash(btn, key, restoreKey) {
   clearTimeout(btn._flash);
   btn._flash = setTimeout(reset, 2000);
 }
-// SHA-256: 与首页上传结果同款 —— 标题行 (左标题 / 右「点击复制」) + 透明的校验码, 点击即复制
+// SHA-256: same style as the home page upload result — a heading row (title on the left / "click to copy" on the right) + the checksum on a clear background; click to copy
 function shaBlock(sha) {
   return `<div class="copy-block share-sha"><div class="copy-head"><span class="copy-label">${S('share.sha')}</span><span class="copy-hint" data-i18n="share.clickToCopy">${esc(t('share.clickToCopy'))}</span></div><button type="button" class="copy-sha" id="copyShaBtn">${esc(sha || '-')}</button></div>`;
 }
-// 提取码: 与首页上传结果同款的数字格 (小一号), 点击复制
+// Code: the same boxes as the home page upload result (one size smaller); click to copy
 function codeBlock(d) {
   if (!d.code) return '';
   const digits = String(d.code).split('').map(c => `<span class="cbox">${esc(c)}</span>`).join('');
   return `<div class="copy-block share-code"><div class="copy-head"><span class="copy-label">${S('share.code')}</span><span class="copy-hint" data-i18n="share.clickToCopy">${esc(t('share.clickToCopy'))}</span></div><button type="button" class="copy-code-group" id="copyCodeBtn" data-len="${String(d.code).length}" aria-label="${esc(d.code)}">${digits}</button></div>`;
 }
-// 点击复制: 元素变绿、标题行提示变成「已复制 ✓」, 2 秒后恢复 (提取码与 SHA-256 共用)
+// Click to copy: the element turns green and the heading hint becomes "Copied ✓", reverting after 2 seconds (shared by the code and SHA-256)
 function bindCopy(el, value) {
   if (!el) return;
   const hint = el.closest('.copy-block').querySelector('.copy-hint');
@@ -278,7 +278,7 @@ function bindCopy(el, value) {
     el._flash = setTimeout(reset, 2000);
   };
 }
-// 提取码和 SHA-256 的点击复制 (每个页面都有这两块)
+// Click-to-copy for the code and SHA-256 (every page has both)
 function bindCodeAndSha(d) {
   bindCopy(document.querySelector('#copyCodeBtn'), d.code);
   bindCopy(document.querySelector('#copyShaBtn'), d.sha256);
@@ -304,13 +304,13 @@ fetch('/api/share/' + encodeURIComponent(token))
   .then(async r => { if (!r.ok) throw new Error('not_found'); return r.json(); })
   .then(async d => {
     if (d.e2e && !await openE2E(d)) return;
-    // 文本分享没有文件名时, 历史记录里存当前语言的 "文本内容"。
+    // A text share without a file name is stored in history as "Text" in the current language.
     const filename = d.filename || (d.type === 'text' ? t('share.textName') : 'download.bin');
     const isImage = d.type === 'file' && (d.mime_type || '').toLowerCase().startsWith('image/');
-    // 端到端加密分享的链接要带着 # 后面的密钥, 历史记录里存完整的地址
+    // Links of end-to-end encrypted shares need the key after #, so history stores the full address
     addHistory({ token: d.token, name: filename, filename, type: d.type || 'file', size: d.size || 0, role: 'receiver', code: d.code, url: d.e2e ? location.href : d.url });
     setKey(box, null);
-    // 有效期作为 {date} 变量, 切换语言时按新语言重新格式化; 没有则显示 "永久有效"。
+    // The expiry is a {date} variable, re-formatted when the language changes; without one, "never expires" is shown.
     const exp = { date: d.expires_at || '' };
     if (d.type === 'text') { renderText(d, exp); return; }
     if (isImage && !d.one_time && !(d.e2e && d.size > E2EDL.IMAGE_CAP)) { renderImage(d, filename, exp); return; }
@@ -318,7 +318,7 @@ fetch('/api/share/' + encodeURIComponent(token))
   })
   .catch(() => renderExpired());
 
-// 「通过 GitHub 下载」区块: 文件页与图片页共用; 未开启镜像 (或文件太大) 时不显示
+// "Download via GitHub" block: shared by the file and image pages; hidden when mirroring is off (or the file is too big)
 function githubBlock(d) {
   if (!d.github) return '';
   return `
@@ -340,15 +340,15 @@ function githubBlock(d) {
         </div>
       </div>`;
 }
-// once: 一次性分享的回调 —— taken() 已被别人认领, retry(分钟) 拿到链接后可重试的时长
+// once: callbacks for one-time shares — taken() someone else claimed it, retry(minutes) how long retrying is possible after getting the link
 function bindGithub(d, filename, once) {
   if (!d.github) return;
   const ghBtn = document.querySelector('#ghBtn');
-  const ghLabel = document.querySelector('#ghBtnLabel');  // 只改文字, 保留 GitHub 图标
+  const ghLabel = document.querySelector('#ghBtnLabel');  // Change only the text, keep the GitHub icon
   ghBtn.onclick = async () => {
     const msg = document.querySelector('#ghMsg');
     ghBtn.disabled = true; setKey(ghLabel, 'gh.loading'); setKey(msg, null);
-    // 大文件首次获取要先传到 GitHub, 超过 3 秒提示一下。
+    // The first fetch of a large file has to upload it to GitHub first; after 3 seconds, say so.
     const slow = setTimeout(() => setKey(ghLabel, 'gh.preparing'), 3000);
     try {
       const r = await fetch(`/api/share/${encodeURIComponent(token)}/github`);
@@ -357,10 +357,10 @@ function bindGithub(d, filename, once) {
       if (!r.ok || !j.url) throw new Error(j.detail || t('gh.unavailable'));
       if (once && j.retry_minutes) once.retry(j.retry_minutes);
       if (d.e2e && j.direct) {
-        // 端到端加密, 文件在 GitHub 仓库里: 网页可以直接取回密文并解密
+        // End-to-end encrypted and in the GitHub repo: the page can fetch the ciphertext itself and decrypt it
         clearTimeout(slow); setKey(ghLabel, 'gh.btn'); ghBtn.disabled = false;
         setKey(msg, 'gh.e2eDirect');
-        // 大文件在 GitHub 上切成了几块: 逐块取回 (每块的直链取之前再向服务器要)
+        // The large file is split into pieces on GitHub: fetch them one by one (each piece's link is requested from the server right before)
         const src = j.pieces ? { url: j.url, cross: true, pieces: { n: j.pieces, api: `/api/share/${encodeURIComponent(token)}/github/piece/` } } : { url: j.url, cross: true };
         e2eSave(d, src, once && once.ctl ? once.ctl(true) : null, { anchor: msg });
         return;
@@ -378,7 +378,7 @@ function bindGithub(d, filename, once) {
       }
       wrap.classList.remove('hidden');
       if (d.e2e) {
-        // GitHub 发布页的文件网页取不到 (没有跨域许可): 用户下载密文后, 选择它在这里解密
+        // The page can't read files on GitHub's releases (no cross-origin permission): the user downloads the ciphertext, then picks it here to decrypt
         renamed.classList.add('hidden');
         setKey(document.querySelector('#ghNote'), 'gh.e2eRelease');
         const pick = document.querySelector('#ghDecrypt'); pick.classList.remove('hidden');
@@ -398,10 +398,10 @@ function bindGithub(d, filename, once) {
   };
 }
 
-// ---------------------------------------------------------------- 端到端加密 (见 e2e.js / e2e-dl.js)
-// 用链接 # 后面的密钥解开文件信息 (文件名、类型、大小、SHA-256) 和文字内容; 没有密钥或密钥不对时显示说明页
+// ---------------------------------------------------------------- End-to-end encryption (see e2e.js / e2e-dl.js)
+// Open the file details (name, type, size, SHA-256) and the text with the key after # in the link; without a key, or with a wrong one, show an explanation
 async function openE2E(d) {
-  // 改了地址栏里 # 后面的部分 (比如补全了被截断的链接) 浏览器不会重新加载, 这里重新打开
+  // Changing the part after # in the address bar (e.g. completing a truncated link) doesn't reload the page, so reopen here
   addEventListener('hashchange', () => location.reload());
   const frag = E2E.parseFragment(location.hash);
   if (!frag.ck) { renderNoKey('noKey'); return false; }
@@ -413,13 +413,13 @@ async function openE2E(d) {
       const plain = await E2E.openBytes(k, E2E.unb64(d.text || ''), m.size);
       if (m.sha256 && new SHA256().update(plain).digest() !== m.sha256) throw new E2E.E2EError('checksum');
       d.text = new TextDecoder().decode(plain);
-      // 一次性文字: 已经解密并核对无误, 立即从服务器删除
+      // One-time text: already decrypted and verified, so delete it from the server now
       if (d.one_time) d.destroyed = await confirmOnce();
     }
   } catch (e) { renderNoKey('badKey'); return false; }
   return true;
 }
-// 端到端加密的多文件分享: 清单在加密的文件信息里, 缩略图在单独的加密包里, 单个文件经 service worker 按位置取出解密
+// End-to-end encrypted multi-file share: the list is in the encrypted file details, thumbnails in a separate encrypted bundle, and single files are extracted by position and decrypted by the service worker
 let E2EG = null;
 const IMG_TYPES = { jpg: 'image/jpeg', jpeg: 'image/jpeg', jfif: 'image/jpeg', pjpeg: 'image/jpeg', png: 'image/png', apng: 'image/apng', gif: 'image/gif',
   webp: 'image/webp', avif: 'image/avif', bmp: 'image/bmp', ico: 'image/x-icon', svg: 'image/svg+xml' };
@@ -433,13 +433,13 @@ async function openBundle(d, m) {
       const pack = await E2EDL.thumbPack(token, d.ck, m.thumbs_size);
       const url = r => URL.createObjectURL(new Blob([pack.subarray(r[0], r[0] + r[1])], { type: 'image/jpeg' }));
       if (pack) items.forEach((e, i) => { if (e.thumb) g.thumbs.set(i, url(e.thumb)); if (e.preview) g.previews.set(i, url(e.preview)); });
-    } catch (e) { /* 缩略图坏了: 图库显示原图或占位图标 */ }
+    } catch (e) { /* Broken thumbnails: the gallery shows the original or a placeholder icon */ }
   }
-  // 一次性分享只显示缩略图, 不取单个文件
+  // One-time shares only show thumbnails; single files aren't fetched
   if (!d.one_time) g.id = await E2EDL.galleryJob({ url: `/download/${encodeURIComponent(token)}?inline=1` }, g.info, items).catch(() => null);
   E2EG = g;
 }
-// 第 i 个文件的地址: 有 service worker 时同步可用; 否则在页面里解密进内存 (异步, 结果缓存)
+// Address of file i: available right away with a service worker; otherwise decrypted into memory in the page (async, result cached)
 const swItem = i => `/__e2e/${E2EG.id}/i/${i}/${encodeURIComponent(E2EG.items[i].name)}`;
 async function e2eItem(i) {
   if (E2EG.id) return swItem(i);
@@ -463,7 +463,7 @@ function renderNoKey(kind) {
       <a class="primary accent button" style="margin-top:12px;" href="/">${S('common.home')}</a>
     </div>`;
 }
-// 「端到端加密」标记和说明: 提取码太短 (4 / 6 位) 时如实说明它挡不住服务器
+// "End-to-end encrypted" badge and note: with short codes (4 / 6 characters), say honestly that they don't stop the server
 function e2eNote(d) {
   if (!d.e2e) return '';
   const n = d.code_len || (d.code ? d.code.length : 0);
@@ -481,15 +481,15 @@ function dlStatus(key, args, frac) {
   setKey(document.querySelector('#dlMsg'), key, args);
   if (frac != null) document.querySelector('#dlBar').style.width = Math.round(frac * 100) + '%';
 }
-// 进度条放到发起这次下载的按钮下面 (直接下载 / 经 GitHub 下载), 「改为在这里保存」等按钮跟着它
+// Put the progress bar under the button that started this download (direct / via GitHub); buttons such as "Save here instead" follow it
 function placeProgress(anchor) {
   const p = document.querySelector('#dlProgress'); if (!p || !anchor || anchor.nextElementSibling === p) return;
   const extra = ['#saveHereBtn', '#saveAgainBtn'].map(sel => document.querySelector(sel)).filter(Boolean);
   anchor.after(p); p.after(...extra);
 }
 let saveAgainBlob = null;
-// 一次性分享销毁后: 文件信息和下载入口「化为尘土」(snap.js, 用到时才加载), 卡片收成一条确认信息。
-// 标题也一起消失。留下的: 「重新保存」按钮; 生成加密文本时整个加密文本区 (文字还要复制)。
+// After a one-time share is destroyed: the file details and download buttons "turn to dust" (snap.js, loaded only when needed), and the card shrinks to a confirmation.
+// The title goes too. What stays: the "Save again" button; and when encrypted text was generated, the whole encrypted text area (the text still needs copying).
 let snapLoad = null;
 function loadSnap() {
   return snapLoad || (snapLoad = new Promise((res, rej) => {
@@ -501,7 +501,7 @@ async function snapAway(msgKey) {
   const card = document.querySelector('#shareState > .result-box'); if (!card) return;
   const keepText = msgKey === 'once.destroyedText';
   const again = document.querySelector('#saveAgainBtn');
-  if (again) again.remove();   // 它可能跟着进度条在 GitHub 区里; 先拿出来, 最后放进确认信息
+  if (again) again.remove();   // It may be in the GitHub block along with the progress bar; take it out first and put it in the confirmation at the end
   const gone = [...card.children].filter(el => !(keepText && el.matches('.enc-box')));
   const panel = document.createElement('div');
   panel.className = 'once-gone'; panel.setAttribute('role', 'status');
@@ -510,7 +510,7 @@ async function snapAway(msgKey) {
     <p class="meta" data-i18n="${msgKey}">${esc(t(msgKey))}</p>`;
   try { await loadSnap(); await Snap.dust(gone); }
   catch (e) { for (const el of gone) el.style.visibility = 'hidden'; }
-  // 卡片高度平滑收起: 先量好前后高度再过渡
+  // Shrink the card height smoothly: measure the heights before and after, then transition
   const h0 = card.offsetHeight;
   for (const el of gone) el.remove();
   card.prepend(panel);
@@ -532,7 +532,7 @@ function showSaveAgain(name) {
   b.onclick = () => E2EDL.saveBlob(saveAgainBlob, name);
   document.querySelector('#dlProgress').after(b);
 }
-// 进度条下面的一个按钮: 点击后 retry() (在点击里调用, 浏览器才允许打开「另存为」)
+// A button under the progress bar: clicking calls retry() (called inside the click so the browser allows opening "Save as")
 function saveButton(msgKey, btnKey, retry) {
   dlStatus(msgKey, null, 0);
   let b = document.querySelector('#saveHereBtn');
@@ -544,13 +544,13 @@ function saveButton(msgKey, btnKey, retry) {
   b.dataset.i18n = btnKey; b.textContent = t(btnKey);
   b.onclick = () => { b.remove(); retry(); };
 }
-// 下载被停掉 (多半是下载管理器接管了): 提示, 并给一个「改为在这里保存」按钮 (不再交给浏览器下载)
+// The download was stopped (most likely a download manager took over): say so, and offer a "Save here instead" button (no longer handing it to the browser's download)
 const takenOver = retry => saveButton('e2e.takenOver', 'e2e.saveHere', retry);
 const errMsg = e => e && e.code === 'checksum' ? t('e2e.checksum') : e && e.code === 'gone' ? t('e2e.gone') : (e && e.message) || String(e);
-// 保存端到端加密的文件。要在点击事件里直接调用 (Chrome 的「另存为」对话框必须在用户点击的当下打开)。
-// src: { url } 服务器 / GitHub 上的密文, 或 { file } 用户选的本地密文文件
-// once: 一次性分享 —— { claimed: 已认领 (通过 GitHub 拿过链接), claim(): 认领, setNote(key, args) } ;
-//   能确认文件完整保存时 (「另存为」写完, 或已在内存里解密并核对) 立即通知服务器删除
+// Save an end-to-end encrypted file. Must be called directly in the click handler (Chrome's "Save as" dialog has to open at the moment of the user's click).
+// src: { url } ciphertext on the server / GitHub, or { file } a local ciphertext file the user chose
+// once: one-time share — { claimed: already claimed (got a link via GitHub), claim(): claim it, setNote(key, args) } ;
+//   as soon as the file is confirmed saved completely ("Save as" finished writing, or it was decrypted in memory and verified), tell the server to delete it
 async function e2eSave(d, src, once, opt = {}) {
   if (opt.anchor) placeProgress(opt.anchor);
   const info = e2eInfo(d), total = E2E.layout(d.size).total;
@@ -558,13 +558,13 @@ async function e2eSave(d, src, once, opt = {}) {
   const claim = async () => !once || once.claimed || await once.claim();
   const fail = e => { dlStatus('e2e.failed', { msg: errMsg(e) }); };
   try {
-    // 电脑版 Chrome / Edge: 一律用「另存为」, 由网页自己写文件。这不是浏览器下载, IDM 等下载管理器不会接管
+    // Desktop Chrome / Edge: always use "Save as", with the page writing the file itself. This isn't a browser download, so download managers such as IDM don't take over
     if (E2EDL.canFSA) {
       let handle = null;
       try { handle = await E2EDL.pickFile(info.name); } catch (e) { handle = undefined; }
-      if (handle === null) return;   // 用户取消
-      // 浏览器不让打开「另存为」: 离上次点击太久 (比如选了一会儿要解密的文件, 或先从 GitHub 取了文件)。
-      // 不要改成浏览器下载 (IDM 等下载管理器会接管, 而它拿不到解密后的文件), 请用户再点一下
+      if (handle === null) return;   // The user cancelled
+      // The browser won't open "Save as": too long since the last click (e.g. spent a while choosing the file to decrypt, or fetched the file from GitHub first).
+      // Don't switch to a browser download (download managers such as IDM would take over and can't get the decrypted file); ask the user to click again
       if (handle === undefined && !opt.asked) {
         saveButton('e2e.clickToSave', 'e2e.saveDecrypted', () => e2eSave(d, src, once, { ...opt, asked: true }));
         return;
@@ -577,7 +577,7 @@ async function e2eSave(d, src, once, opt = {}) {
         return;
       }
     }
-    // opt.noSW: 浏览器下载刚被下载管理器接管过, 这次不再交给浏览器下载
+    // opt.noSW: a download manager just took over the browser download, so don't hand it to the browser's download this time
     const useSW = !opt.noSW && (!once || d.size > E2EDL.MEM_CAP) && await E2EDL.sw();
     if (!useSW) {
       if (d.size > E2EDL.MEM_CAP) { dlStatus(opt.noSW ? 'e2e.takenOverBig' : 'e2e.tooBig'); return; }
@@ -588,7 +588,7 @@ async function e2eSave(d, src, once, opt = {}) {
       E2EDL.saveBlob(saveAgainBlob, info.name);
       return;
     }
-    // service worker 边下边解密 (大的一次性分享也走这里: 服务器看到传输完成后, 这个浏览器还能在重试期内重新下载)
+    // The service worker decrypts while downloading (large one-time shares go this way too: after the server sees the transfer complete, this browser can still download again within the retry window)
     if (!await claim()) return;
     dlStatus('e2e.downloading', null, 0);
     const job = await E2EDL.viaSW(src, info);
@@ -630,7 +630,7 @@ function renderText(d, exp) {
 function renderImage(d, filename, exp) {
   box.className = '';
   const url = `/download/${encodeURIComponent(token)}`;
-  // 端到端加密的图片: 解密进内存后用 blob 地址显示 (复制图片也用它)
+  // End-to-end encrypted images: decrypted into memory and shown via a blob address (also used for copying the image)
   let imgUrl = `${url}?inline=1`;
   box.innerHTML = `
     <div class="result-box" style="margin-top:0;">
@@ -656,7 +656,7 @@ function renderImage(d, filename, exp) {
     const ready = E2EDL.toBlob({ url }, e2eInfo(d)).then(b => {
       blob = b; imgUrl = URL.createObjectURL(b); document.querySelector('#shareImg').src = imgUrl; return b;
     }).catch(e => { dlStatus('e2e.failed', { msg: errMsg(e) }); throw e; });
-    // 图片已经在内存里解密好了, 下载就直接保存它
+    // The image is already decrypted in memory, so a download just saves it
     document.querySelector('#dlBtn').addEventListener('click', async e => {
       e.preventDefault();
       try { E2EDL.saveBlob(blob || await ready, filename); } catch (_) {}
@@ -669,7 +669,7 @@ function renderImage(d, filename, exp) {
   };
 }
 
-// 取图片并转成 PNG (剪贴板对 PNG 支持最好)
+// Fetch the image and convert it to PNG (clipboards support PNG best)
 async function imagePng(url) {
   const blob = await (await fetch(url)).blob();
   if (blob.type === 'image/png') return blob;
@@ -678,8 +678,8 @@ async function imagePng(url) {
   c.getContext('2d').drawImage(bmp, 0, 0);
   return await new Promise((res, rej) => c.toBlob(b => b ? res(b) : rej(new Error('toBlob')), 'image/png'));
 }
-// 复制图片到剪贴板, 返回是否成功。先把 Promise 交给 ClipboardItem (Safari 要求在点击当下就调用 write),
-// 不支持 Promise 的浏览器再等图片取回后写入。
+// Copy the image to the clipboard; returns whether it worked. First hand a Promise to ClipboardItem (Safari requires write to be called at the moment of the click);
+// browsers that don't accept a Promise get it written once the image has been fetched.
 async function copyImage(url) {
   if (!window.ClipboardItem || !navigator.clipboard?.write) return false;
   try {
@@ -705,8 +705,8 @@ function renderFile(d, filename, exp) {
   const once = !!d.one_time;
   const isVideo = !bundle && (mime.startsWith('video/') || VIDEO_EXT.includes(ext));
   const isAudio = !bundle && !isVideo && (mime.startsWith('audio/') || AUDIO_EXT.includes(ext));
-  // 不用 <source type=...> 过滤：直接给 src，让浏览器按实际内容尝试解码
-  // (否则 .mov=video/quicktime 等会被 Chrome 依据 type 字符串直接判为不支持而根本不尝试)。
+  // No <source type=...> filtering: set src directly and let the browser try decoding the actual content
+  // (otherwise Chrome rejects .mov=video/quicktime etc. as unsupported from the type string without even trying).
   const playerHtml = once && !bundle ? ''
     : isVideo
     ? `<video id="mediaEl" controls preload="metadata" playsinline style="width:100%;max-height:70vh;border-radius:12px;background:#000;margin:8px 0"></video><div id="mediaFallback" class="note hidden"></div>`
@@ -772,7 +772,7 @@ function renderFile(d, filename, exp) {
   const mediaEl = document.querySelector('#mediaEl');
   if (mediaEl) {
     if (!d.e2e) mediaEl.src = downloadUrl + '?inline=1';
-    // 端到端加密: 经 service worker 按播放进度解密; 不能用时, 不太大的文件整个解密后播放
+    // End-to-end encrypted: decrypted by the service worker as playback proceeds; without one, files that aren't too big are decrypted whole and then played
     else (async () => {
       const src = await E2EDL.mediaUrl({ url: downloadUrl + '?inline=1' }, e2eInfo(d)).catch(() => null);
       if (src) { mediaEl.src = src; return; }
@@ -790,8 +790,8 @@ function renderFile(d, filename, exp) {
     }, true);
   }
 
-  // 一次性分享: 下载 (或生成加密文本) 前先认领。认领后这个浏览器在重试期内还能再下载 (下载被拦截时补救);
-  // 下载没完成会自动恢复。已被别人认领时两个入口都不能再用。
+  // One-time shares: claim before downloading (or creating encrypted text). After claiming, this browser can download again within the retry window (a fallback if the download is blocked);
+  // an incomplete download is restored automatically. If someone else claimed it, neither button works any more.
   const setNote = (key, args) => { const n = document.querySelector('#onceNote span'); if (n) setKey(n, key, args); };
   const taken = () => {
     const dl = document.querySelector('#dlBtn');
@@ -805,10 +805,10 @@ function renderFile(d, filename, exp) {
       const r = await fetch(`/api/share/${encodeURIComponent(token)}/claim`, { method: 'POST' });
       if (r.status === 404) { taken(); return false; }
       if (r.ok) setNote('once.retry', { m: (await r.json()).retry_minutes });
-    } catch (e) {}   // 网络抖动: 照常下载, 下载请求本身也会认领
+    } catch (e) {}   // Network hiccup: download as usual; the download request claims it too
     return true;
   };
-  // 一次性的端到端加密分享: 能确认文件已完整保存时立即销毁, 页面上的按钮随之停用
+  // One-time end-to-end encrypted share: destroyed as soon as the file is confirmed saved completely; the page's buttons are disabled with it
   let destroyed = false;
   const destroyedUi = (msgKey = 'once.destroyed') => {
     if (destroyed) return;
@@ -846,7 +846,7 @@ function renderFile(d, filename, exp) {
     try {
       let buf;
       if (d.e2e) {
-        // 端到端加密: 在这里解密后, 用一把新的随机密钥重新打包成「加密文本」的格式 (解密工具不变)
+        // End-to-end encrypted: decrypt here, then repackage in the "encrypted text" format with a new random key (the decryption tools stay the same)
         if (d.size > E2EDL.MEM_CAP) throw new Error(t('e2e.tooBig'));
         const plain = new Uint8Array(await (await E2EDL.toBlob({ url: downloadUrl }, e2eInfo(d), n => { bar.style.width = (10 + 60 * n / E2E.layout(d.size).total) + '%'; })).arrayBuffer());
         const c = await E2E.legacyContainer(plain, filename, d.sha256);
@@ -863,7 +863,7 @@ function renderFile(d, filename, exp) {
       document.querySelector('#keyReveal').classList.remove('hidden');
       renderEncText(wrap, b64);
       setKey(btn, 'enc.generated');
-      if (d.e2e && once && await confirmOnce()) destroyedUi('once.destroyedText');   // 加密文本已生成, 一次性分享随即销毁
+      if (d.e2e && once && await confirmOnce()) destroyedUi('once.destroyedText');   // The encrypted text has been created, so the one-time share is destroyed right away
     } catch (e) {
       setKey(msg, 'enc.failed', { msg: e.message });
       btn.disabled = false; setKey(btn, 'enc.textBtn');
@@ -873,7 +873,7 @@ function renderFile(d, filename, exp) {
 
 function renderEncText(wrap, b64) {
   wrap.classList.remove('hidden');
-  const LIMIT = 8 * 1024 * 1024; // 单块上限，超过则分块
+  const LIMIT = 8 * 1024 * 1024; // Max size of one chunk; larger ones are split
   if (b64.length <= LIMIT) {
     wrap.innerHTML = `
       <textarea class="textpaste" id="encArea" readonly style="height:150px;font-family:ui-monospace,Consolas,monospace;font-size:12px"></textarea>
@@ -891,9 +891,9 @@ function renderEncText(wrap, b64) {
   }
 }
 
-// ---------------------------------------------------------------- 多文件分享: 图库 + 文件列表
-// 每个文件都可以单独取: /download/<token>/item/<i> (inline 显示; ?dl=1 下载),
-// 图片另有 /thumb 缩略图, HEIC/TIFF 等浏览器不能直接显示的有 /preview 预览图。
+// ---------------------------------------------------------------- Multi-file shares: gallery + file list
+// Each file can be fetched on its own: /download/<token>/item/<i> (shown inline; ?dl=1 downloads),
+// images also have a /thumb thumbnail, and formats browsers can't show directly, such as HEIC/TIFF, have a /preview.
 const DL_ICON = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11"/><path d="m7 10 5 5 5-5"/><path d="M5 20h14"/></svg>';
 const itemUrl = i => `/download/${encodeURIComponent(token)}/item/${i}`;
 const thumbUrl = (e, i) => E2EG ? E2EG.thumbs.get(i) || (e.view === 'orig' && E2EG.id ? swItem(i) : '')
@@ -905,7 +905,7 @@ const FILE_ICONS = [[/^video\//, '🎬'], [/^audio\//, '🎵'], [/^text\/|json|x
   [/zip|rar|7z|tar|gzip|compressed/, '🗜️'], [/sheet|excel|csv/, '📊'], [/presentation|powerpoint/, '📽️'], [/word|document/, '📄']];
 const fileIcon = mime => (FILE_ICONS.find(([re]) => re.test(mime || '')) || [0, '📄'])[1];
 
-// once: 一次性分享只显示缩略图, 不能打开大图, 也没有单个文件的下载按钮
+// once: one-time shares only show thumbnails; no opening large images and no per-file download buttons
 function bundleHtml(bundle, once = false) {
   const images = [], files = [];
   bundle.forEach((e, i) => (e.view ? images : files).push([e, i]));
@@ -943,8 +943,8 @@ function bundleHtml(bundle, once = false) {
 
 function bindBundle(bundle, d) {
   ghItems = !!d.github_items;
-  // 端到端加密时单个文件的下载: 有 service worker 时用隐藏的 iframe 打开它的下载地址 (Chrome 会取消 <a download> 指向 service worker 的下载),
-  // 没有时在页面里解密后保存
+  // Downloading a single file when end-to-end encrypted: with a service worker, open its download address in a hidden iframe (Chrome cancels <a download> pointing at a service worker),
+  // without one, decrypt in the page and save
   if (E2EG && !d.one_time && !bindBundle.bound) {
     bindBundle.bound = true;
     document.addEventListener('click', async ev => {
@@ -957,7 +957,7 @@ function bindBundle(bundle, d) {
         E2EDL.saveBlob(await E2EDL.rangeBlob(src, E2EG.info, e.off, e.off + e.size - 1, e.type), e.name);
       };
       try {
-        // 电脑版 Chrome / Edge: 「另存为」, 网页自己写文件 (下载管理器不会接管)
+        // Desktop Chrome / Edge: "Save as", with the page writing the file itself (download managers don't take over)
         if (E2EDL.canFSA) {
           let h; try { h = await E2EDL.pickFile(e.name); } catch (_) { h = undefined; }
           if (h === null) return;
@@ -982,7 +982,7 @@ function bindBundle(bundle, d) {
   const images = bundle.map((e, i) => ({ ...e, i })).filter(e => e.view);
   const gallery = document.querySelector('#gallery');
   if (!gallery) return;
-  // 缩略图生成失败 (格式不支持 / 图片太大) 时先退回原图, 再不行显示占位图标
+  // If making a thumbnail failed (unsupported format / image too large), fall back to the original, then to a placeholder icon
   gallery.querySelectorAll('img[data-i]').forEach(img => {
     img.addEventListener('error', () => {
       const e = bundle[Number(img.dataset.i)];
@@ -993,7 +993,7 @@ function bindBundle(bundle, d) {
     });
   });
   if (d.one_time) return;
-  // 没有 service worker 时 (Safari): 没有缩略图的原图在页面里解密后显示
+  // Without a service worker (Safari): originals without thumbnails are decrypted in the page and then shown
   if (E2EG && !E2EG.id) gallery.querySelectorAll('.g-tile').forEach(tile => {
     const k = Number(tile.dataset.k), x = images[k];
     if (x.view !== 'orig' || E2EG.thumbs.has(x.i)) return;
@@ -1002,7 +1002,7 @@ function bindBundle(bundle, d) {
   gallery.querySelectorAll('.g-open').forEach(b => { b.onclick = () => openLightbox(images, Number(b.dataset.k)); });
 }
 
-// 大图浏览: ← → 切换, Esc 关闭, 手机上左右滑动切换
+// Large image viewer: ← → to switch, Esc to close, swipe left/right on phones
 let lb = null, ghItems = false;
 function openLightbox(images, start) {
   if (!lb) lb = buildLightbox();
@@ -1020,7 +1020,7 @@ function closeLightbox() {
   lb.img.removeAttribute('src');
   if (lb.prevFocus && lb.prevFocus.focus) lb.prevFocus.focus({ preventScroll: true });
 }
-// dir: 1 下一张 / -1 上一张 (滑动切换), 0 刚打开 (淡入)
+// dir: 1 next / -1 previous (slide), 0 just opened (fade in)
 function showSlide(k, dir = 0) {
   const n = lb.images.length;
   k = (k + n) % n;
@@ -1036,7 +1036,7 @@ function showSlide(k, dir = 0) {
   lb.ghBtn.disabled = false; setKey(lb.ghLabel, 'bundle.github');
   lb.img.classList.remove('broken', 'natural');
   lb.img.alt = e.name;
-  // 原图已在缓存里 (前后两张会预取) 就直接显示原图, 否则先显示缩略图, 原图到了再换上
+  // If the original is already cached (the neighbours are prefetched), show it directly; otherwise show the thumbnail first and swap in the original when it arrives
   const pre = new Image();
   pre.src = full;
   const ready = pre.complete && pre.naturalWidth > 0;
@@ -1044,14 +1044,14 @@ function showSlide(k, dir = 0) {
   lb.full = full;
   slideIn(dir);
   if (!ready && thumb && thumb !== full) pre.onload = () => { if (lb.k === k) lb.img.src = full; };
-  // 端到端加密且没有 service worker: 原图在页面里解密好再换上
+  // End-to-end encrypted without a service worker: decrypt the original in the page, then swap it in
   if (E2EG && !E2EG.id && e.view === 'orig' && !e2eReady(e.i)) e2eItem(e.i).then(u => { if (lb.k === k) { lb.full = u; lb.img.src = u; } }).catch(() => {});
-  // 预取前后两张
+  // Prefetch the previous and next images
   [k - 1, k + 1].forEach(j => { const x = lb.images[(j + n) % n]; if (x) new Image().src = viewUrl(x, x.i); });
 }
 const reducedMotion = () => window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
 const SLIDE_PX = 90;
-// 切换时把当前这张复制一份留在原位, 往反方向滑出并淡出
+// When switching, leave a copy of the current image in place, sliding out the other way and fading
 function slideOut(dir) {
   const img = lb.img;
   if (!dir || reducedMotion() || !img.animate || !img.getAttribute('src') || img.classList.contains('broken')) return;
@@ -1065,7 +1065,7 @@ function slideOut(dir) {
   ghost.animate([{ transform: 'translateX(0)', opacity: 1 }, { transform: `translateX(${-dir * SLIDE_PX}px)`, opacity: 0 }],
     { duration: 240, easing: 'cubic-bezier(.4,0,.2,1)', fill: 'forwards' }).onfinish = () => ghost.remove();
 }
-// 新的一张从前进方向滑入 (刚打开时轻微放大淡入)
+// The new image slides in from the direction of travel (on first open, a slight zoom and fade in)
 function slideIn(dir) {
   if (reducedMotion() || !lb.img.animate) return;
   if (lb.anim) lb.anim.cancel();
@@ -1104,7 +1104,7 @@ function buildLightbox() {
   o.img.addEventListener('error', () => o.img.classList.add('broken'));
   o.img.addEventListener('load', () => {
     o.img.classList.remove('broken');
-    // 图片铺满舞台显示 (缩略图换成原图时大小不跳); 原图本来就比舞台小时按原尺寸显示, 不放大
+    // The image fills the stage (so the size doesn't jump when the thumbnail becomes the original); an original smaller than the stage is shown at its own size, not enlarged
     if (o.img.src === new URL(o.full || '', location.href).href) {
       o.img.classList.remove('natural');
       const r = o.img.getBoundingClientRect();
@@ -1114,7 +1114,7 @@ function buildLightbox() {
   q('.lb-close').onclick = closeLightbox;
   q('.lb-prev').onclick = () => showSlide(o.k - 1, -1);
   q('.lb-next').onclick = () => showSlide(o.k + 1, 1);
-  // 点图片以外的空白处关闭 (图片元素铺满舞台, 两侧留白也属于它, 按实际画面范围判断)
+  // Clicking empty space outside the image closes it (the image element fills the stage including the margins, so check against the actual picture area)
   q('.lb-stage').addEventListener('click', e => {
     if (e.target === e.currentTarget) { closeLightbox(); return; }
     if (e.target !== o.img || !o.img.naturalWidth) return;
@@ -1129,7 +1129,7 @@ function buildLightbox() {
     if (await copyImage(viewUrl(x, x.i))) flash(btn, 'bundle.copied', 'bundle.copy');
     else setKey(o.msg, 'share.noImageClipboard');
   };
-  // 通过 GitHub 下载当前这张: 先同步打开空白页 (await 之后再 window.open 会被浏览器拦截), 拿到直链后跳转
+  // Download the current image via GitHub: open a blank page synchronously first (window.open after an await gets blocked by the browser), then go to the link once it arrives
   o.ghBtn.onclick = async () => {
     const k = o.k, x = o.images[k];
     const win = window.open('', '_blank');

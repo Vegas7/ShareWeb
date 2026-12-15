@@ -1,6 +1,6 @@
 #!/bin/bash
-# 下载 DB-IP Lite 国家与 ASN 数据库 (CC BY 4.0, https://db-ip.com), 校验后原子替换。
-# 由 shareweb-geoip.timer 每月运行; 当月文件未发布时退回上个月。
+# Download the DB-IP Lite country and ASN databases (CC BY 4.0, https://db-ip.com), check them, then swap them in atomically.
+# Run monthly by shareweb-geoip.timer; falls back to last month if this month's file isn't published yet.
 set -euo pipefail
 DIR=/opt/shareweb/geoip
 PY=/opt/shareweb/venv/bin/python
@@ -15,7 +15,7 @@ for kind in country asn; do
   if [ -z "$got" ]; then rm -f "$kind.mmdb.gz.tmp"; echo "download failed: $kind" >&2; exit 1; fi
   gunzip -c "$kind.mmdb.gz.tmp" > "$kind.mmdb.tmp"
   rm -f "$kind.mmdb.gz.tmp"
-  # 能打开且能查到公网地址才替换, 避免坏文件覆盖好文件
+  # Only replace if the file opens and can look up a public address, so a broken download never replaces a good file
   "$PY" -c 'import maxminddb,sys; r=maxminddb.open_database(sys.argv[1]); assert r.get("8.8.8.8"), "lookup failed"' "$kind.mmdb.tmp"
   mv -f "$kind.mmdb.tmp" "dbip-$kind-lite.mmdb"
   echo "updated dbip-$kind-lite.mmdb ($got)"

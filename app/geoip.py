@@ -1,7 +1,7 @@
-"""访客 IP 的国家 / ASN / 运营商识别 —— 使用本地离线库 DB-IP Lite (CC BY 4.0, https://db-ip.com)。
+"""Country / ASN / ISP lookup for visitor IPs, using the local offline DB-IP Lite database (CC BY 4.0, https://db-ip.com).
 
-数据库由 shareweb-geoip.timer 每月更新到 <base_dir>/geoip/; 这里发现文件被替换后自动重新打开。
-查询完全在本机进行, 访客 IP 不会发给任何第三方。数据库不存在时所有查询返回空结果。
+shareweb-geoip.timer updates the database monthly into <base_dir>/geoip/; it is reopened automatically when the file is replaced.
+Lookups happen entirely on this machine; visitor IPs are never sent to any third party. Without the database every lookup returns nothing.
 """
 from __future__ import annotations
 
@@ -15,7 +15,7 @@ from .config import settings
 logger = logging.getLogger(__name__)
 
 _FILES = {"country": "dbip-country-lite.mmdb", "asn": "dbip-asn-lite.mmdb"}
-_CHECK_INTERVAL = 60  # 秒; 多久检查一次文件是否被更新
+_CHECK_INTERVAL = 60  # seconds; how often to check whether the file was updated
 
 _lock = threading.Lock()
 _readers: dict = {}
@@ -51,7 +51,7 @@ def _refresh():
 
 
 def lookup(ip: str) -> dict:
-    """返回 {"country_code", "country_en", "country_zh", "asn", "as_org"} (查不到的字段为 None); 内网/无效地址返回 {}。"""
+    """Return {"country_code", "country_en", "country_zh", "asn", "as_org"} (None for unknown fields); {} for private/invalid addresses."""
     try:
         addr = ipaddress.ip_address(ip)
     except ValueError:

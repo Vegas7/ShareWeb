@@ -1,13 +1,13 @@
-"""多文件上传: 每个文件仍走 resumable 的分块上传 (含续传与 SHA-256 校验), 收齐后先暂存,
-整批收齐再打包成一个 zip 分享。
+"""Multi-file uploads: each file still uses the resumable chunked upload (with resume and SHA-256 check) and is staged when complete;
+once the whole batch is in, it is zipped into one share.
 
-数据流::
+Data flow::
 
-    POST /api/batch/init            为每个文件建立 (或找回) 上传会话, 记下 batch_id + seq
-    PUT  /api/upload/{upload_id}    分块上传 (与单文件完全相同; 会话属于批次时只暂存, 不建分享)
-    POST /api/batch/{id}/complete   把暂存文件打包成 zip, 建一个文件分享, 删除暂存
+    POST /api/batch/init            create (or find) an upload session for each file, recording batch_id + seq
+    PUT  /api/upload/{upload_id}    chunked upload (same as for one file; a session that belongs to a batch is only staged, no share)
+    POST /api/batch/{id}/complete   zip the staged files, create one file share, delete the staged files
 
-批次与暂存文件保留 RESUME_HOURS 小时, 超时由 resumable.cleanup_stale 清掉。
+Batches and staged files are kept for RESUME_HOURS hours; after that resumable.cleanup_stale removes them.
 """
 import hashlib
 import logging
@@ -25,33 +25,33 @@ from . import bundles, resumable
 
 logger = logging.getLogger(__name__)
 
-# 一个批次最多多少个文件 (前端也按这个数限制选择)
+# Max files per batch (the page limits selection to this too)
 MAX_FILES = 50
-# 同一个 IP 同时保留几个批次: 每个批次会占一批空会话/半成品文件, 不设上限容易被刷文件数
+# Batches kept at once per IP: each batch holds empty sessions/partial files, so without a cap the file count could be flooded
 MAX_ACTIVE_PER_IP = 3
-# 超过这个大小的文件不再尝试压缩 (视频/图片等本来压不动, 白耗 CPU)
+# Files larger than this aren't compressed (video/images barely shrink; it would only waste CPU)
 _COMPRESS_MAX = 64 * 1024 * 1024
-# 这些 MIME 已经是压缩格式, 直接 store
+# These MIME types are already compressed; just store them
 _STORED_MIME = ("video/", "audio/", "image/", "application/zip", "application/x-7z-compressed",
                 "application/x-rar-compressed", "application/gzip", "application/x-gzip")
-# zip 里不许出现的字符 (同时兼顾 Windows 解压)
+# Characters not allowed in zip entries (also covering extraction on Windows)
 _BAD_CHARS = {ord(c): "_" for c in '\\/:*?"<>|\r\n\t'}
 
 
 def _drop_batch(batch_id: str):
-    """丢掉整个批次 (会话、暂存文件和批次记录)。"""
+    """Drop a whole batch (sessions, staged files and the batch record)."""
     with connect() as conn:
         ids = [r["id"] for r in conn.execute("SELECT id FROM uploads WHERE batch_id=?", (batch_id,)).fetchall()]
     for upload_id in ids:
-        resumable.discard(upload_id)  # 会在最后一个会话消失时顺手删掉批次记录
+        resumable.discard(upload_id)  # The batch record is deleted along with the last session
     with connect() as conn:
         conn.execute("DELETE FROM batches WHERE id=?", (batch_id,))
 
 
 def _ensure_batch(batch_id: str | None, ip: str | None, api_key_id: int | None) -> str:
-    """返回可用的批次 id: 传进来的 id 存在就复用 (整批续传), 否则新建。
+    """Return the batch id to use: reuse the given id if it exists (resuming the whole batch), else create one.
 
-    同一 IP 只保留最近 MAX_ACTIVE_PER_IP 个批次, 更早的整个丢掉。
+    Only the latest MAX_ACTIVE_PER_IP batches per IP are kept; older ones are dropped entirely.
     """
     now = iso(utcnow())
     with connect() as conn:
@@ -72,7 +72,7 @@ def _ensure_batch(batch_id: str | None, ip: str | None, api_key_id: int | None) 
 
 def init_batch(files: list[dict], ip: str, api_key_id: int | None = None,
                batch_id: str | None = None) -> dict:
-    """为批次里的每个文件建立 (或找回) 上传会话。files: [{sha256,size,filename,content_type}]"""
+    """Create (or find) an upload session for every file of the batch. files: [{sha256,size,filename,content_type}]"""
     if not files:
         raise HTTPException(400, "no files")
     if len(files) > MAX_FILES:
@@ -89,7 +89,7 @@ def init_batch(files: list[dict], ip: str, api_key_id: int | None = None,
             f["sha256"], size, f.get("filename") or None, f.get("content_type"), ip,
             None, api_key_id, batch_id=batch_id, seq=seq)
         if size == 0 and not resumable.is_completed(upload_id):
-            # 0 字节文件不会走到 receive_chunk, 建会话时直接标记收齐
+            # 0-byte files never reach receive_chunk; mark them complete when the session is created
             resumable.stage_empty(upload_id)
         out.append({"upload_id": upload_id, "offset": offset, "size": size,
                     "done": resumable.is_completed(upload_id)})
@@ -97,14 +97,14 @@ def init_batch(files: list[dict], ip: str, api_key_id: int | None = None,
 
 
 def staged_size(batch_id: str) -> tuple[int, int]:
-    """批次里已收齐文件的字节数与会话数 (用于打包前的磁盘预检)。"""
+    """Bytes and session count of the files already received in a batch (for the disk check before zipping)."""
     with connect() as conn:
         rows = conn.execute("SELECT size, completed FROM uploads WHERE batch_id=?", (batch_id,)).fetchall()
     return sum(int(r["size"] or 0) for r in rows if r["completed"]), len(rows)
 
 
 def _arcname(name: str | None, used: set[str]) -> str:
-    """zip 内的文件名: 去掉目录、非法字符, 同名时加 (2)、(3)…"""
+    """File name inside the zip: strip directories and illegal characters; add (2), (3)… for duplicates."""
     base = (name or "").replace("\\", "/").rsplit("/", 1)[-1]
     base = base.translate(_BAD_CHARS).strip().rstrip(". ")
     if base in ("", ".", ".."):
@@ -122,9 +122,9 @@ def _arcname(name: str | None, used: set[str]) -> str:
 
 
 def _zip_name(rows, lang: str = "zh") -> str:
-    """分享显示的名字: 首个文件名 + 个数, 例如「报告 等 3 个文件.zip」/「report (3 files).zip」。
+    """Name shown for the share: first file name + count, e.g. "报告 等 3 个文件.zip" / "report (3 files).zip".
 
-    文件名会原样存进数据库并用于下载, 所以按创建时界面语言生成 (en / zh), 不在渲染时翻译。
+    The name is stored as-is in the database and used for the download, so it's built in the page language at creation time (en / zh), not translated when shown.
     """
     n = len(rows)
     first = (rows[0]["filename"] or "").replace("\\", "/").rsplit("/", 1)[-1].strip()
@@ -145,7 +145,7 @@ def _file_sha256(path) -> str:
 
 
 def build_zip(batch_id: str, lang: str = "zh") -> dict:
-    """把批次里暂存的文件打包成 zip (存到 data 目录), 返回新文件的信息。失败时不留临时文件。"""
+    """Zip the batch's staged files (into the data directory) and return the new file's details. Leaves no temp files on failure."""
     with connect() as conn:
         if not conn.execute("SELECT 1 FROM batches WHERE id=?", (batch_id,)).fetchone():
             raise HTTPException(404, "batch not found")
@@ -170,7 +170,7 @@ def build_zip(batch_id: str, lang: str = "zh") -> dict:
     tmp = settings.data_dir / f".zip-{secrets.token_hex(8)}"
     try:
         used: set[str] = set()
-        entries = []  # zip 里的文件清单, 顺序与 zip 内一致 (分享页据此浏览, 见 bundles.py)
+        entries = []  # The zip's file list, in the same order as in the zip (the share page browses with it, see bundles.py)
         with zipfile.ZipFile(tmp, "w", zipfile.ZIP_DEFLATED, allowZip64=True) as zf:
             for path, name, size, mime in items:
                 compress = zipfile.ZIP_STORED if (size > _COMPRESS_MAX or mime.startswith(_STORED_MIME)) \
@@ -200,7 +200,7 @@ def build_zip(batch_id: str, lang: str = "zh") -> dict:
 
 
 def finish(batch_id: str):
-    """删除批次的暂存文件与记录 (zip 本身已移到正式位置, 由分享引用)。"""
+    """Delete the batch's staged files and records (the zip itself has moved to its final place and is referenced by the share)."""
     with connect() as conn:
         rows = conn.execute("SELECT rel_path FROM uploads WHERE batch_id=?", (batch_id,)).fetchall()
         conn.execute("DELETE FROM uploads WHERE batch_id=?", (batch_id,))

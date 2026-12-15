@@ -16,11 +16,11 @@ from . import github_mirror, app_settings
 
 logger = logging.getLogger(__name__)
 
-# 「文件」分享 (另一种是文本分享)
+# "File" shares (the other kind is text shares)
 _FILE_WHERE = "type='file'"
-# 仍然有效的分享: 未过期, 或已被管理员锁定。参数: 当前时间
+# Shares still valid: not expired, or locked by the admin. Parameter: the current time
 _ALIVE_WHERE = "active=1 AND (expires_at IS NULL OR expires_at>? OR locked=1)"
-# 删除分享时需要的列
+# Columns needed to delete a share
 _PURGE_COLS = "id, storage_path, size, github_path, github_sha, github_items, one_time"
 
 
@@ -39,12 +39,12 @@ def log_event(ip, action, result, share_id='-', detail='', user_agent='-', level
         logger.warning(f"Failed to log access event to database: {e}")
 
 def lookup_taken(lookup) -> bool:
-    """这个提取码查找号是否已被某个有效分享占用。"""
+    """Whether this code lookup id is already used by a valid share."""
     with connect() as conn:
         return bool(conn.execute(f"SELECT 1 FROM shares WHERE code_lookup=? AND {_ALIVE_WHERE} LIMIT 1", (lookup, iso(utcnow()))).fetchone())
 
 def generate_unique_code():
-    """服务器生成提取码 (API 分享等不是端到端加密的分享用): 返回 (提取码, 查找号)。"""
+    """Server-generated code (for shares that aren't end-to-end encrypted, e.g. API shares): returns (code, lookup id)."""
     for _ in range(100):
         code = codes.random_code()
         value = codes.lookup(code)
@@ -53,12 +53,12 @@ def generate_unique_code():
     raise RuntimeError("could not allocate a unique share code")
 
 def _create_share(kind, original_name, mime_type, size, sha256, storage_name, storage_path, api_key_id=None, one_time=False, e2e=None):
-    """e2e: 端到端加密分享的 {"meta", "lookup", "wrap"} (浏览器算好的); 否则由服务器生成提取码。"""
+    """e2e: {"meta", "lookup", "wrap"} of an end-to-end encrypted share (computed by the browser); otherwise the server generates the code."""
     now = utcnow(); exp = now + timedelta(days=settings.retention_days)
     token = random_token()
     if e2e:
         code, lookup, wrap, code_len = "", e2e.get("lookup"), e2e.get("wrap"), e2e.get("code_len")
-        if lookup and lookup_taken(lookup):   # 上传期间被别人占用 (极少见): 这个分享只能用链接打开
+        if lookup and lookup_taken(lookup):   # Taken by someone else during the upload (very rare): this share can only be opened with the link
             lookup = wrap = code_len = None
     else:
         (code, lookup), wrap = generate_unique_code(), None
@@ -80,14 +80,14 @@ def _e2e_log(e2e, has_code):
     return (" E2E=1" + ("" if has_code else " NO_CODE=1")) if e2e else ""
 
 def create_share_file(original_name, mime_type, size, sha256, storage_name, storage_path, ip, user_agent, api_key_id=None, one_time=False, e2e=None):
-    """返回 (id, token, 提取码, 过期时间, 是否有提取码)。端到端加密分享的提取码为空 (只有发送方浏览器知道)。"""
+    """Returns (id, token, code, expiry, has a code). The code is empty for end-to-end encrypted shares (only the sender's browser knows it)."""
     share_id, token, code, exp, has_code = _create_share("file", original_name, mime_type, size, sha256, storage_name, storage_path, api_key_id, one_time, e2e)
     name = "(encrypted)" if e2e else original_name
     log_event(ip, "UPLOAD", "SUCCESS", share_id, f"FILE={name} SIZE={size} SHA256={sha256} CODE={code or '-'}{_via(api_key_id, one_time)}{_e2e_log(e2e, has_code)}", user_agent)
     return share_id, token, code, exp, has_code
 
 def set_bundle(share_id, entries_json):
-    """记下多文件分享 (zip) 的文件清单, 分享页据此显示图库 / 文件列表。"""
+    """Store the file list of a multi-file share (zip); the share page shows the gallery / file list from it."""
     with connect() as conn:
         conn.execute("UPDATE shares SET bundle=? WHERE id=?", (entries_json, share_id))
 
@@ -98,7 +98,7 @@ def create_share_text(storage_name, storage_path, size, sha256, ip, user_agent, 
     return share_id, token, code, exp, has_code
 
 def list_key_shares(api_key_id, limit=100, offset=0):
-    """某个 API 密钥创建的、仍然有效的分享 (新的在前)。返回 (rows, 总数)。"""
+    """Still-valid shares created by an API key (newest first). Returns (rows, total)."""
     now = iso(utcnow())
     with connect() as conn:
         total = conn.execute(f"SELECT COUNT(*) c FROM shares WHERE api_key_id=? AND {_ALIVE_WHERE}", (api_key_id, now)).fetchone()["c"]
@@ -107,7 +107,7 @@ def list_key_shares(api_key_id, limit=100, offset=0):
     return rows, total
 
 def delete_key_share(token, api_key_id):
-    """删除 API 密钥自己创建的分享 (文件或文本)。返回 'deleted' / 'not_found' / 'locked'。"""
+    """Delete a share (file or text) created by this API key. Returns 'deleted' / 'not_found' / 'locked'."""
     row = get_share_by_token(token)
     if not row or row["api_key_id"] != api_key_id:
         return "not_found"
@@ -117,10 +117,10 @@ def delete_key_share(token, api_key_id):
         return "deleted" if _purge(conn, row) else "locked"
 
 def share_status(tokens):
-    """首页「本地历史」用: 只读地查询一批分享是否还在。
+    """For the home page's local history: check read-only whether a set of shares still exists.
 
-    返回 ({token: "ok" | "expired" | "deleted"}, {仍有效的 token: 提取码})。
-    不像 get_share_by_token 那样顺带停用/删除过期文件。
+    Returns ({token: "ok" | "expired" | "deleted"}, {still-valid token: code}).
+    Unlike get_share_by_token, it doesn't deactivate/delete expired files along the way.
     """
     tokens = [t for t in dict.fromkeys(tokens) if t]
     if not tokens:
@@ -132,9 +132,9 @@ def share_status(tokens):
     found, code_map = {}, {}
     for r in rows:
         alive = r["active"] and (r["locked"] or not r["expires_at"] or r["expires_at"] > now)
-        # 已被取走的一次性分享 (记录在稍后删除前短暂保留) 显示为「已删除」
+        # One-time shares already taken (the record lingers briefly before deletion) show as "deleted"
         found[r["token"]] = "ok" if alive else ("deleted" if r["one_time"] and not r["active"] else "expired")
-        if alive and r["code"]:   # 端到端加密分享服务器不知道提取码
+        if alive and r["code"]:   # The server doesn't know the code of end-to-end encrypted shares
             code_map[r["token"]] = r["code"]
     return {t: found.get(t, "deleted") for t in tokens}, code_map
 
@@ -148,27 +148,27 @@ def get_active_file_by_sha256(sha256):
 
 
 def _remove_stored(row):
-    """删除分享的本地文件和 GitHub 镜像 (row 需含 storage_path/github_path/github_sha)。"""
+    """Delete a share's local file and GitHub mirror (row needs storage_path/github_path/github_sha)."""
     safe_delete(row["storage_path"])
     bundles.drop_cache(row["storage_path"])
     _github_cleanup(row)
 
 
 def _purge(conn, row) -> bool:
-    """删除一个未锁定的分享。
+    """Delete one unlocked share.
 
-    先删数据库记录并再次确认未锁定, 成功后才删文件: 列表查出来之后、真正删除之前
-    (GitHub 删除要走网络, 可能耗时几秒) 管理员刚锁定的文件不会被删。返回是否删除。
+    The database record is deleted first, re-checking that it's unlocked, and the file only after that: a file the admin locks
+    between listing and deleting (GitHub deletes go over the network and can take seconds) won't be deleted. Returns whether it was deleted.
     """
     if conn.execute("DELETE FROM shares WHERE id=? AND locked=0", (row["id"],)).rowcount != 1:
         return False
-    conn.commit()  # 逐个提交, 中途出错时已删的文件与数据库记录保持一致
+    conn.commit()  # Commit one by one, so if something fails midway the deleted files and database records stay consistent
     _remove_stored(row)
     return True
 
 
 def _purge_rows(conn, rows):
-    """依次删除 rows 中未锁定的分享, 返回 (删除数, 释放字节数)。"""
+    """Delete the unlocked shares in rows one by one; return (count deleted, bytes freed)."""
     removed = removed_bytes = 0
     for row in rows:
         if _purge(conn, row):
@@ -178,7 +178,7 @@ def _purge_rows(conn, rows):
 
 
 def cleanup_old_files(days: int | None):
-    """删除 N 天前上传的文件分享; days 为 None 时删除全部文件分享。锁定的文件保留。返回 (删除数, 释放字节数)。"""
+    """Delete file shares uploaded more than N days ago; days None deletes all file shares. Locked files are kept. Returns (count deleted, bytes freed)."""
     sql, args = f"SELECT {_PURGE_COLS} FROM shares WHERE {_FILE_WHERE} AND locked=0", ()
     if days is not None:
         sql, args = sql + " AND created_at<=?", (iso(utcnow() - timedelta(days=days)),)
@@ -187,7 +187,7 @@ def cleanup_old_files(days: int | None):
 
 
 def list_files():
-    """管理后台文件列表: 所有已保存的文件分享, 最新的在前。"""
+    """Admin file list: every stored file share, newest first."""
     now = iso(utcnow())
     with connect() as conn:
         rows = conn.execute(
@@ -195,7 +195,7 @@ def list_files():
             f"FROM shares WHERE {_FILE_WHERE} ORDER BY created_at DESC"
         ).fetchall()
     return [{
-        # 端到端加密的文件: 服务器不知道文件名和提取码 (后台显示为「加密文件」)
+        # End-to-end encrypted files: the server doesn't know the name or code (Admin shows "Encrypted file")
         "id": r["id"], "token": r["token"], "code": r["code"] or None, "e2e": bool(r["e2e"]),
         "filename": None if r["e2e"] else (r["original_name"] or "download.bin"),
         "size": int(r["size"] or 0), "mime_type": r["mime_type"], "created_at": r["created_at"], "expires_at": r["expires_at"],
@@ -208,9 +208,9 @@ def list_files():
 
 
 def delete_files(ids):
-    """按 id 删除文件分享 (本地文件 + GitHub 镜像 + 数据库记录); 只处理文件分享, 不碰文本分享。
+    """Delete file shares by id (local file + GitHub mirror + database record); only file shares, text shares are left alone.
 
-    已锁定的文件跳过。返回 (删除数, 释放字节数, 因锁定跳过数)。
+    Locked files are skipped. Returns (count deleted, bytes freed, count skipped because locked).
     """
     ids = [int(i) for i in ids]
     if not ids:
@@ -226,7 +226,7 @@ _evict_lock = threading.Lock()
 
 
 def evictable_files():
-    """磁盘不足时可被自动删除的文件 (未锁定的文件分享, 最旧的在前)。文本分享和锁定的文件不在其中。"""
+    """Files that may be deleted automatically when the disk runs short (unlocked file shares, oldest first). Text shares and locked files aren't included."""
     with connect() as conn:
         return conn.execute(
             f"SELECT {_PURGE_COLS} FROM shares WHERE {_FILE_WHERE} AND locked=0 ORDER BY created_at ASC, id ASC"
@@ -234,10 +234,10 @@ def evictable_files():
 
 
 def evict_for_space(need_bytes: int, capacity_fn, ip="system") -> bool:
-    """磁盘可用空间 (capacity_fn()) 不足 need_bytes 时, 从最旧的文件开始删, 直到够用。
+    """When free space (capacity_fn()) is short of need_bytes, delete files starting with the oldest until there's enough.
 
-    先估算: 把所有可删文件删光也不够时一个都不删, 直接返回 False, 免得白白删掉文件上传仍然失败。
-    加锁, 避免多个同时进行的上传重复删除。
+    Estimate first: if deleting every deletable file still wouldn't be enough, delete nothing and return False, rather than
+    deleting files and having the upload fail anyway. Locked, so concurrent uploads don't delete twice.
     """
     with _evict_lock:
         if capacity_fn() >= need_bytes:
@@ -262,7 +262,7 @@ def evict_for_space(need_bytes: int, capacity_fn, ip="system") -> bool:
 
 
 def set_files_locked(ids, locked: bool):
-    """锁定/解锁文件分享。锁定时顺带恢复 active (已过期但尚未清理的文件也能救回来)。返回受影响数。"""
+    """Lock/unlock file shares. Locking also restores active (rescuing files that expired but weren't cleaned up yet). Returns the count affected."""
     ids = [int(i) for i in ids]
     if not ids:
         return 0
@@ -276,9 +276,9 @@ def set_files_locked(ids, locked: bool):
 
 
 def get_share_by_token(token):
-    """按链接 token 取有效分享; 已过期 (且未锁定) 的顺带停用并删除文件, 返回 None。
+    """Get a valid share by link token; an expired (and unlocked) one is deactivated and its file deleted along the way, returning None.
 
-    记录先保留 (首页本地历史据此显示「已过期」而不是「已删除」), 由 cleanup_expired 稍后删除。
+    The record is kept for now (so the home page's local history shows "expired" rather than "deleted"); cleanup_expired deletes it later.
     """
     with connect() as conn:
         row = conn.execute("SELECT * FROM shares WHERE token=? AND active=1", (token,)).fetchone()
@@ -294,11 +294,11 @@ def get_share_by_token(token):
         return row
 
 
-SPECIAL_CODE = codes.SPECIAL_CODE  # 使用说明页的入口, 不会分配给分享
+SPECIAL_CODE = codes.SPECIAL_CODE  # Opens the How-to page; never assigned to a share
 
 
 class RedeemBlocked(Exception):
-    """提取被拒: 冷却中 (cooldown_until 为结束时间) 或已被拉黑 (cooldown_until 为 None)。"""
+    """Retrieval refused: in cooldown (cooldown_until is when it ends) or blocked (cooldown_until is None)."""
 
     def __init__(self, cooldown_until=None):
         super().__init__(cooldown_until or "blacklisted")
@@ -306,7 +306,7 @@ class RedeemBlocked(Exception):
 
 
 def redeem_code(lookup, ip, user_agent):
-    """按提取码查找号 (见 codes.py) 查找分享。返回 (row, fail_count, blacklisted); 提取码错误时 row 为 None。"""
+    """Find a share by its code lookup id (see codes.py). Returns (row, fail_count, blacklisted); row is None for a wrong code."""
     blocked, until = check_cooldown(ip)
     if blocked:
         log_event(ip, "REDEEM", "COOLDOWN", detail=f"UNTIL={until}", user_agent=user_agent, level=logging.WARNING)
@@ -338,9 +338,9 @@ def _mirror_lock(share_id) -> threading.Lock:
 
 
 def mirror_to_github(share_id) -> bool:
-    """把文件上传到 GitHub 私仓并记录路径/sha。作为后台任务调用；返回是否成功。
+    """Upload the file to the private GitHub repo and record path/sha. Called as a background task; returns whether it succeeded.
 
-    同一分享加锁: 上传后的后台镜像还没完成时用户点了「通过 GitHub 下载」, 会等它完成而不是再传一份。
+    Locked per share: if the user clicks "Download via GitHub" while the background mirror after upload is still running, it waits for it instead of uploading another copy.
     """
     if not github_mirror.enabled():
         return False
@@ -357,13 +357,13 @@ def mirror_to_github(share_id) -> bool:
         size = abs_path.stat().st_size
         try:
             if row["e2e"] and github_mirror.pieces_fit(size) and _github_room(size):
-                # 端到端加密分享 (只有密文, 一次性分享也一样): 切块放进仓库, 分享页能直接取回并解密, 不用手动解密
+                # End-to-end encrypted shares (ciphertext only, one-time ones too): pieces in the repo, which the share page fetches and decrypts directly, no manual decrypting
                 result = github_mirror.mirror_pieces(row["token"], str(abs_path), size)
             else:
-                # 未加密的旧分享: 一次性的只用草稿 Release (删掉就彻底没了, 不在仓库历史里留副本)
-                # 端到端加密但太大 (或仓库已满) 的: Release, 文件名不透露原名
+                # Older unencrypted shares: one-time ones only use a draft release (deleting it removes it for good, no copy left in the repo history)
+                # End-to-end encrypted but too big (or the repo is full): release, with a file name that doesn't reveal the original
                 name = "shareweb-encrypted.bin" if row["e2e"] else (row["original_name"] or "download.bin")
-                # 端到端加密的一律放 Release: 仓库放不下了, 小文件也不能再往里放
+                # All end-to-end encrypted files go to releases: the repo is full, so even small files can't go in
                 result = github_mirror.mirror(row["token"], name, str(abs_path), release_only=bool(row["one_time"] or row["e2e"]))
         except Exception:
             logger.exception("github mirror upload error")
@@ -376,7 +376,7 @@ def mirror_to_github(share_id) -> bool:
         with connect() as conn:
             updated = conn.execute("UPDATE shares SET github_path=?, github_sha=? WHERE id=?", (remote, sha, share_id)).rowcount
         if not updated:
-            # 上传期间分享已被清理, 删掉刚传上去的副本以免成为孤儿。
+            # The share was cleaned up during the upload; delete the copy just uploaded so it isn't orphaned.
             github_mirror.delete(remote, sha)
             return False
         log_event("system", "GITHUB_MIRROR", "SUCCESS", share_id, f"PATH={remote}")
@@ -384,7 +384,7 @@ def mirror_to_github(share_id) -> bool:
 
 
 def _github_hist() -> int:
-    """上次压缩以来仓库新增的内容 (第一次用时以 GitHub 报告的仓库大小为准)。"""
+    """Content added to the repo since the last squash (on first use, the repo size GitHub reports)."""
     v = app_settings.github_hist_bytes()
     if v is None:
         v = github_mirror.repo_size_bytes() or 0
@@ -402,7 +402,7 @@ def _github_active_bytes() -> int:
 
 
 def _github_room(size: int) -> bool:
-    """仓库还能不能放下 size 字节: 历史太长就先压缩; 仍在用的内容太多 (压缩也省不下来) 就不放。"""
+    """Whether the repo can take size more bytes: squash first if the history is too long; refuse if too much content is still in use (squashing wouldn't help)."""
     if _github_hist() + size > github_mirror.SQUASH_AT:
         squash_github_history(force=True)
     return _github_active_bytes() + size <= github_mirror.ACTIVE_MAX
@@ -412,13 +412,13 @@ def _mirror_owner(tokens):
     def owned(key):
         if key in tokens:
             return True
-        base, sep, idx = key.rpartition("-")   # 多文件分享里单独镜像的文件: <token>-<序号>
+        base, sep, idx = key.rpartition("-")   # Files of a multi-file share mirrored individually: <token>-<index>
         return bool(sep) and idx.isdigit() and base in tokens
     return owned
 
 
 def squash_github_history(force: bool = False) -> bool:
-    """GitHub 镜像仓库的「轮换」: 上次压缩以来新增内容超过 SQUASH_AT 时, 把分支换成只含仍有效分享的新根提交。"""
+    """"Rotation" of the GitHub mirror repo: once content added since the last squash exceeds SQUASH_AT, replace the branch with a new root commit holding only still-valid shares."""
     if not github_mirror.enabled() or (not force and _github_hist() <= github_mirror.SQUASH_AT):
         return False
     with connect() as conn:
@@ -432,7 +432,7 @@ def squash_github_history(force: bool = False) -> bool:
 
 
 def get_github_download_url(share_id):
-    """返回 {"url": 短时效直链, "filename": 下载后的实际文件名}；若尚未镜像则即时上传一次。"""
+    """Returns {"url": short-lived link, "filename": the actual name after download}; mirrors the file on the spot if that hasn't happened yet."""
     if not github_mirror.enabled():
         return None
     query = "SELECT github_path, github_sha, original_name, e2e FROM shares WHERE id=?"
@@ -447,7 +447,7 @@ def get_github_download_url(share_id):
         return None
     pieces = github_mirror.pieces_of(row["github_path"], row["github_sha"])
     try:
-        # 切块的: 先给第一块的直链, 之后每块由网页取之前再要 (直链临时有效)
+        # Pieces: return the first piece's link now; the page asks for each later piece right before fetching it (links are temporary)
         url = github_mirror.piece_url(row["github_path"], 0) if pieces else github_mirror.temp_download_url(row["github_path"])
     except Exception:
         logger.exception("github temp url error")
@@ -460,7 +460,7 @@ def get_github_download_url(share_id):
 
 
 def get_github_piece_url(row, i: int) -> str | None:
-    """切块镜像的第 i 块的短时效直链。"""
+    """Short-lived link to piece i of a pieces mirror."""
     pieces = github_mirror.pieces_of(row["github_path"], row["github_sha"])
     if not github_mirror.enabled() or not pieces or not 0 <= i < pieces[0]:
         return None
@@ -472,7 +472,7 @@ def get_github_piece_url(row, i: int) -> str | None:
 
 
 def _github_items(row) -> dict:
-    """多文件分享里已单独镜像到 GitHub 的文件 {"<序号>": [github_path, github_sha]}。"""
+    """Files of a multi-file share already mirrored to GitHub individually {"<index>": [github_path, github_sha]}."""
     try:
         data = json.loads(row["github_items"] or "{}")
     except (IndexError, KeyError, ValueError, TypeError):
@@ -481,7 +481,7 @@ def _github_items(row) -> dict:
 
 
 def _github_cleanup(row):
-    """尽力从 GitHub 删除已镜像的文件 (整个分享的镜像, 以及多文件分享里单独镜像的文件)。"""
+    """Best effort: delete mirrored files from GitHub (the whole share's mirror and files of a multi-file share mirrored individually)."""
     if not github_mirror.enabled():
         return
     pairs = [(row["github_path"], row["github_sha"])] + [tuple(v) for v in _github_items(row).values()
@@ -495,9 +495,9 @@ def _github_cleanup(row):
 
 
 def sweep_github_orphans() -> int:
-    """删除 GitHub 上已经没有对应分享的镜像 (删除时 GitHub 出错, 或记录被直接从数据库删掉)。返回删除数。
+    """Delete mirrors on GitHub whose share no longer exists (GitHub failed during deletion, or the record was deleted from the database directly). Returns the count deleted.
 
-    按 token 判断归属: 分享记录还在 (哪怕镜像正在上传、路径还没写回数据库) 就不动。
+    Ownership is decided by token: if the share record still exists (even if the mirror is still uploading and its path isn't in the database yet), it's left alone.
     """
     if not github_mirror.enabled():
         return 0
@@ -508,7 +508,7 @@ def sweep_github_orphans() -> int:
         tokens = {r[0] for r in conn.execute("SELECT token FROM shares")}
     owned = _mirror_owner(tokens)
     orphans = [e for e in entries if not owned(e["key"])]
-    # 防误删: 连错数据库 (比如本地测试时用了正式的 token) 会让几乎所有镜像看起来都没有主人
+    # Safety net: connecting to the wrong database (e.g. a local test using the production token) would make almost every mirror look ownerless
     if len(orphans) > 3 and len(orphans) * 2 > len(entries):
         logger.warning("github sweep skipped: %d of %d mirrored files have no share, check the database", len(orphans), len(entries))
         return 0
@@ -519,10 +519,10 @@ def sweep_github_orphans() -> int:
 
 
 def get_github_item_url(share_id, idx):
-    """多文件分享里第 idx 个文件的 GitHub 短时效直链 {"url", "filename"}; 第一次请求时把这个文件单独传到 GitHub。
+    """Short-lived GitHub link {"url", "filename"} for file idx of a multi-file share; the first request uploads that file to GitHub on its own.
 
-    整个 zip 的镜像 (mirror_to_github) 不能只取其中一个文件, 所以按需把单个文件取出来另外镜像,
-    记在 shares.github_items 里, 删除分享时一起从 GitHub 删掉 (见 _github_cleanup)。
+    The whole-zip mirror (mirror_to_github) can't serve a single file, so single files are extracted and mirrored separately on demand,
+    recorded in shares.github_items, and deleted from GitHub together with the share (see _github_cleanup).
     """
     if not github_mirror.enabled():
         return None
@@ -532,7 +532,7 @@ def get_github_item_url(share_id, idx):
         if not row or row["type"] != "file":
             return None
         zip_path = settings.data_dir / row["storage_path"]
-        entry, info = bundles.entry_info(zip_path, row, idx)  # 不存在时抛 EntryNotFound
+        entry, info = bundles.entry_info(zip_path, row, idx)  # Raises EntryNotFound if it doesn't exist
         items = _github_items(row)
         hit = items.get(str(idx))
         if not hit:
@@ -560,7 +560,7 @@ def get_github_item_url(share_id, idx):
                 updated = conn.execute("UPDATE shares SET github_items=? WHERE id=? AND active=1",
                                        (json.dumps(items), share_id)).rowcount
             if not updated:
-                # 上传期间分享已被删除 / 过期, 删掉刚传上去的副本以免成为孤儿
+                # The share was deleted / expired during the upload; delete the copy just uploaded so it isn't orphaned
                 github_mirror.delete(*hit)
                 return None
             log_event("system", "GITHUB_MIRROR", "SUCCESS", share_id, f"ITEM={idx} PATH={hit[0]}")
@@ -574,18 +574,18 @@ def get_github_item_url(share_id, idx):
     return {"url": url, "filename": github_mirror.download_filename(hit[0], hit[1], entry["name"])}
 
 
-# ---- 一次性分享 ----
-# 第一次下载 (或文字第一次被打开) 时先「认领」: 原子地停用记录, 同时来的第二个请求就拿不到了;
-# 内容发完后由 purge_one_time 删除。若删除没执行到 (如下载中途断开), 认领时把过期时间提前到 1 小时后,
-# 由 cleanup_expired 兜底删除。管理员锁定的分享不算一次性 (锁定即保留)。
-# 一次性分享: 下载完整发完后, 同一浏览器 (凭认领时发的 cookie) 还能在这段时间内重新下载, 之后删除。
-# 下载没发完 (断网 / 取消 / 被拦截) 则恢复成未认领, 有链接的人都能再下载。
+# ---- One-time shares ----
+# The first download (or first opening of a text) "claims" the share: the record is deactivated atomically, so a second request arriving at the same time gets nothing;
+# once the content is sent, purge_one_time deletes it. If that delete never runs (e.g. the download broke off), the claim already moved the expiry to 1 hour ahead,
+# and cleanup_expired deletes it as a fallback. Shares locked by the admin aren't one-time (locked means kept).
+# One-time shares: after a complete download, the same browser (by the cookie issued at claim time) can download again within this time; then it's deleted.
+# If the download didn't complete (network loss / cancelled / blocked), it goes back to unclaimed and anyone with the link can download again.
 ONCE_RETRY = timedelta(minutes=10)
 
 
 def once_github_window(size) -> timedelta:
-    """通过 GitHub 下载时服务器看不到下载是否完成, 拿到链接就算下载过。之后 GitHub 上的副本随分享一起删除,
-    所以给大文件多留点时间, 免得慢速下载到一半被删: 至少 10 分钟, 按 1 MB/s 估算, 最多 2 小时。"""
+    """With Download via GitHub the server can't see whether the download finished, so getting the link counts as downloading. The GitHub copy is then deleted
+    with the share, so big files get more time, so a slow download isn't deleted halfway: at least 10 minutes, estimated at 1 MB/s, at most 2 hours."""
     return min(max(ONCE_RETRY, timedelta(seconds=(size or 0) / 1_000_000)), timedelta(hours=2))
 
 
@@ -598,7 +598,7 @@ def _hash_secret(secret: str) -> str:
 
 
 def claim_one_time(row) -> str | None:
-    """认领一次性分享, 返回认领密钥 (存进认领者的 cookie); 已被别人认领时返回 None。"""
+    """Claim a one-time share and return the claim key (stored in the claimer's cookie); None if someone else claimed it."""
     secret = secrets.token_urlsafe(24)
     with connect() as conn:
         ok = conn.execute("UPDATE shares SET active=0, claim_hash=?, claim_done=0, claim_orig_expires=expires_at, expires_at=? "
@@ -610,7 +610,7 @@ def claim_one_time(row) -> str | None:
 
 
 def get_claimed_share(token, secret):
-    """认领者 (cookie 里的密钥对得上) 在重试期内取回已认领的一次性分享。"""
+    """The claimer (matching key in the cookie) fetches a claimed one-time share again within the retry window."""
     if not token or not secret:
         return None
     with connect() as conn:
@@ -620,11 +620,11 @@ def get_claimed_share(token, secret):
 
 
 def finish_claim(share_id, claim_hash, outcome: str, window: timedelta = ONCE_RETRY):
-    """一次下载结束。outcome: "complete" 一直发到了文件末尾 —— 第一次时开始计重试期;
-    "cut" 中途断开 —— 还从没完整下载过就恢复成未认领; 其它 (只请求了文件的一段, 正常发完) 不改变状态。"""
+    """A download ended. outcome: "complete" sent to the end of the file — the first time starts the retry window;
+    "cut" broke off midway — back to unclaimed if it was never fully downloaded; anything else (only part of the file requested, sent normally) changes nothing."""
     if outcome not in ("complete", "cut"):
         return
-    # 日志在事务提交之后再写: 写日志要另开连接, 放在事务里会被自己的写锁卡住 5 秒
+    # Log after the transaction commits: logging opens another connection, and inside the transaction it would wait 5 s on our own write lock
     with connect() as conn:
         if outcome == "complete":
             changed = conn.execute("UPDATE shares SET claim_done=1, expires_at=? WHERE id=? AND claim_hash=? AND claim_done=0 AND active=0",
@@ -638,16 +638,16 @@ def finish_claim(share_id, claim_hash, outcome: str, window: timedelta = ONCE_RE
 
 
 def purge_one_time(share_id):
-    """删除已被取走的一次性分享 (记录、文件、缩略图缓存、GitHub 镜像)。"""
+    """Delete a one-time share that was taken (record, file, thumbnail cache, GitHub mirror)."""
     with connect() as conn:
         row = conn.execute(f"SELECT {_PURGE_COLS} FROM shares WHERE id=? AND one_time=1 AND active=0", (share_id,)).fetchone()
         deleted = bool(row) and _purge(conn, row)
     if deleted:
-        log_event("system", "ONE_TIME", "DELETED", detail=f"SHARE_ID={share_id}")   # 记录已删, 不能再引用 share_id
+        log_event("system", "ONE_TIME", "DELETED", detail=f"SHARE_ID={share_id}")   # The record is gone; share_id can't be referenced any more
 
 
 def sweep_one_time_claims(busy=()) -> int:
-    """重试期已过的认领: 下载过的删除; 认领了却一直没下载完的 (比如下载被浏览器拦了) 恢复。正在传的跳过。"""
+    """Claims whose retry window has passed: delete those that were downloaded; restore those claimed but never fully downloaded (e.g. the browser blocked the download). Skip ones being transferred."""
     with connect() as conn:
         rows = conn.execute("SELECT id, claim_hash, claim_done FROM shares WHERE one_time=1 AND active=0 AND claim_hash IS NOT NULL "
                             "AND expires_at<=?", (iso(utcnow()),)).fetchall()
@@ -672,7 +672,7 @@ def touch_download(share_id, ip, user_agent, encrypted=False):
     log_event(ip, "DOWNLOAD", "SUCCESS", share_id, "MODE=ENC" if encrypted else "", user_agent)
 
 def cleanup_expired():
-    """删除已过期且未锁定的分享, 以及过期的管理员会话和临时黑名单。返回删除的分享数。"""
+    """Delete expired, unlocked shares, plus expired admin sessions and temporary blocks. Returns the number of shares deleted."""
     now = iso(utcnow())
     with connect() as conn:
         rows = conn.execute(f"SELECT {_PURGE_COLS} FROM shares WHERE expires_at IS NOT NULL AND expires_at<=? AND locked=0 "

@@ -1,6 +1,6 @@
-// 一次性分享销毁时的「化为尘土」动画: 把要消失的元素画到画布上 (自己画, 不依赖截图库),
-// 再把画面拆成小颗粒, 从左往右依次随风飘散, 原处留下一个渐渐消失的残影。系统设置了「减少动态效果」时只做淡出。
-// 用法: await Snap.dust([el, ...])  —— 结束时这些元素处于隐藏 (visibility:hidden) 状态, 由调用方移除。
+// "Turn to dust" animation when a one-time share is destroyed: paint the elements that disappear onto a canvas (our own painter, no screenshot library),
+// then break the picture into small particles that drift away on the wind from left to right, leaving a fading afterimage. With "reduce motion" set, it only fades out.
+// Usage: await Snap.dust([el, ...])  — when it finishes these elements are hidden (visibility:hidden); the caller removes them.
 (function (g) {
   'use strict';
   const reduced = () => g.matchMedia && g.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -19,7 +19,7 @@
     ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
   }
 
-  // ---- 把元素画到画布上 (背景、边框、文字、内联 SVG 图标) ----
+  // ---- Paint elements onto the canvas (backgrounds, borders, text, inline SVG icons) ----
   async function paint(ctx, el, ox, oy, alpha) {
     const cs = getComputedStyle(el);
     if (cs.display === 'none' || cs.visibility === 'hidden') return;
@@ -72,7 +72,7 @@
       if (!rect.width) return;
       const m = ctx.measureText(s), asc = m.fontBoundingBoxAscent, desc = m.fontBoundingBoxDescent;
       const base = asc != null ? rect.top - oy + (rect.height - asc - desc) / 2 + asc : rect.top - oy + rect.height * 0.78;
-      const k = m.width ? rect.width / m.width : 1;   // 字体度量的细微差别: 按实际排版宽度拉伸, 保证对齐
+      const k = m.width ? rect.width / m.width : 1;   // Small differences in font metrics: stretch to the actual laid-out width so it lines up
       ctx.save(); ctx.translate(rect.left - ox, base); if (k > 0.75 && k < 1.33) ctx.scale(k, 1); ctx.fillText(s, 0, 0); ctx.restore();
     };
     const re = /\S+/g; let m;
@@ -80,7 +80,7 @@
       range.setStart(node, m.index); range.setEnd(node, m.index + m[0].length);
       const rects = range.getClientRects();
       if (rects.length === 1) { draw(fix(m[0]), rects[0]); continue; }
-      for (let i = 0; i < m[0].length; i++) {   // 一个词被拆到几行 (文件名、校验值): 逐字画
+      for (let i = 0; i < m[0].length; i++) {   // A word broken across lines (file names, checksums): paint character by character
         range.setStart(node, m.index + i); range.setEnd(node, m.index + i + 1);
         const rc = range.getClientRects(); if (rc.length) draw(fix(m[0][i]), rc[0]);
       }
@@ -111,7 +111,7 @@
     const R = Math.max(...rs.map(r => r.right)), Bt = Math.max(...rs.map(r => r.bottom));
     const W = Math.ceil(R - L), H = Math.ceil(Bt - T);
     if (W < 1 || H < 1) return fade(els);
-    // 画布向右、向上多留空间给飘散的颗粒 (不超出窗口)
+    // Extra canvas room to the right and above for the drifting particles (without leaving the window)
     const padT = Math.min(140, T + scrollY), padR = Math.max(0, Math.min(220, document.documentElement.clientWidth - R));
     const ow = W + padR, oh = H + padT + 20, dpr = Math.min(2, g.devicePixelRatio || 1);
     const mk = (scale) => {
@@ -125,17 +125,17 @@
     try { for (const el of els) await paint(bctx, el, L, T, 1); } catch (e) { return fade(els); }
     bctx.setTransform(1, 0, 0, 1, 0, 0); bctx.globalAlpha = 1;
 
-    // 采样颗粒 (按 CSS 像素; 颗粒太多时加大颗粒, 手机上也流畅)
+    // Sample particles (in CSS pixels; with too many particles, make them bigger so phones stay smooth)
     let px;
     try { px = bctx.getImageData(0, Math.round(padT * dpr), Math.ceil(W * dpr), Math.ceil(H * dpr)); } catch (e) { return fade(els); }
     const pw = px.width, d = px.data;
     let filled = 0; for (let i = 3; i < d.length; i += 16) if (d[i] > 0) filled += 4;
-    const B = Math.max(2, Math.ceil(Math.sqrt(filled / (dpr * dpr) / MAX_PARTS)));   // 颗粒边长 (CSS 像素)
+    const B = Math.max(2, Math.ceil(Math.sqrt(filled / (dpr * dpr) / MAX_PARTS)));   // Particle size (CSS pixels)
     const xs = [], ys = [], cols = [], dl = [], vx = [], vy = [], lf = [], ph = [];
     const ph_ = px.height;
     for (let y = 0; y < H; y += B) for (let x = 0; x < W; x += B) {
-      // 逐个像素找这一格里最不透明的点: 只抽几个点的话, 1 像素的细线 (分隔线、边框) 会漏掉,
-      // 既不变成颗粒也不被擦掉, 动画最后会剩下一条虚线
+      // Find the most opaque pixel in each cell, pixel by pixel: sampling only a few points misses 1-pixel lines (dividers, borders),
+      // which then neither become particles nor get erased, leaving a dotted line at the end of the animation
       let i = -1, best = 0;
       const y1 = Math.min(ph_, Math.ceil((y + B) * dpr)), x1 = Math.min(pw, Math.ceil((x + B) * dpr));
       for (let yy = Math.floor(y * dpr); yy < y1; yy++) for (let j = (yy * pw + Math.floor(x * dpr)) * 4, je = (yy * pw + x1) * 4; j < je; j += 4)
@@ -147,7 +147,7 @@
       lf.push(900 + Math.random() * 700); ph.push(Math.random() * 6.283);
     }
     const n = xs.length; if (!n) return fade(els);
-    const AFTER = 900;   // 残影: 颗粒飘走后, 原处留一个淡淡的灰褐色影子, 这么久之后消失
+    const AFTER = 900;   // Afterimage: once the particles drift away, a faint grey-brown shadow stays in place and fades out after this long
     let end = 0; for (let i = 0; i < n; i++) end = Math.max(end, dl[i] + Math.max(lf[i], AFTER));
 
     document.body.append(base, fx);
@@ -162,7 +162,7 @@
       const t0 = performance.now();
       const frame = now => {
         const t = now - t0; buf.fill(0);
-        for (let i = 0; i < n; i++) {   // 先画残影, 飘散的颗粒画在它上面
+        for (let i = 0; i < n; i++) {   // Draw the afterimage first; the drifting particles are drawn over it
           const age = t - dl[i]; if (age < 0 || age >= AFTER) continue;
           if (!gone[i]) { gone[i] = 1; bctx.clearRect(Math.floor(xs[i] * dpr), Math.floor((ys[i] + padT) * dpr), Math.ceil(B * dpr) + 1, Math.ceil(B * dpr) + 1); }
           const k = age / AFTER, m = Math.min(1, age / 250), c = i * 4;
@@ -175,7 +175,7 @@
           const k = age / lf[i], m = Math.min(1, k * 1.6);
           const x = xs[i] + vx[i] * age + Math.sin(age * 0.006 + ph[i]) * 3 * k;
           const y = ys[i] + padT + vy[i] * age + Math.cos(age * 0.004 + ph[i]) * 2 * k;
-          const c = i * 4;   // 颜色渐渐变成灰褐色的尘土, 同时变淡
+          const c = i * 4;   // The colour gradually turns into grey-brown dust while fading
           put(Math.round(x), Math.round(y), cols[c] + (138 - cols[c]) * m, cols[c + 1] + (120 - cols[c + 1]) * m, cols[c + 2] + (100 - cols[c + 2]) * m, cols[c + 3] * (1 - k * k));
         }
         fctx.putImageData(img, 0, 0);

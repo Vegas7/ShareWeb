@@ -1,7 +1,7 @@
-"""管理后台可修改的运行时设置。
+"""Runtime settings changeable in Admin.
 
-存在数据库 app_settings 表里, 启动时读入并覆盖 settings 上对应的字段 (.env 中的值只作默认值)。
-只有一个 uvicorn 进程, 改动后直接更新内存中的 settings 即可立即生效。
+Stored in the app_settings table, read at startup and applied over the matching fields of settings (values in .env are only defaults).
+There is a single uvicorn process, so updating settings in memory makes a change take effect immediately.
 """
 import base64
 import hashlib
@@ -13,11 +13,11 @@ from .config import settings
 from .database import connect
 from .security import utcnow, iso
 
-# 无论上限设多少, 都给磁盘留出这么多空间, 以免上传把磁盘写满拖垮数据库和日志。
+# Whatever the limit, always leave this much disk free, so uploads can't fill the disk and break the database and logs.
 DISK_RESERVE_BYTES = 1024 ** 3
-# 自定义上限允许的最大值 (1 TB); 再大也没有意义, 实际受磁盘剩余空间约束。
+# Highest value the settings API accepts for max_upload_mb (1 TB); in practice uploads are bounded by free disk space anyway.
 MAX_UPLOAD_MB_CAP = 1024 * 1024
-# 后台可选的单文件上限 (MB): 1 GB / 2 GB / 4 GB / 不限制 (0)
+# Max file size choices in Admin (MB): 1 GB / 2 GB / 4 GB / unlimited (0)
 MAX_UPLOAD_CHOICES = (1024, 2048, 4096, 0)
 
 _DEFAULT_MAX_UPLOAD_MB = settings.max_upload_mb
@@ -52,9 +52,9 @@ def set_auto_evict(on: bool):
     settings.auto_evict = on
 
 
-# ---- 管理员密码 ----
-# 在后台改过密码后, 数据库里存 scrypt 哈希, .env 里的 SHAREWEB_ADMIN_PASSWORD 不再生效;
-# 删掉这一行 (见 README「忘记管理员密码」) 即恢复使用 .env 里的密码。
+# ---- Admin password ----
+# After the password is changed in Admin, the database stores a scrypt hash and SHAREWEB_ADMIN_PASSWORD in .env no longer applies;
+# deleting this row (see README, "Forgot the admin password") brings back the password from .env.
 _ADMIN_PW_KEY = "admin_password_hash"
 MIN_ADMIN_PASSWORD = 8
 _SCRYPT_N, _SCRYPT_R, _SCRYPT_P = 2 ** 14, 8, 1
@@ -66,7 +66,7 @@ def _get(key: str) -> str | None:
     return row["value"] if row else None
 
 
-# GitHub 镜像仓库: 上次压缩历史以来新增的内容字节数 (见 github_mirror.squash)
+# GitHub mirror repo: bytes added since the history was last squashed (see github_mirror.squash)
 def github_hist_bytes() -> int | None:
     v = _get("github_hist_bytes")
     try:
@@ -109,11 +109,11 @@ def default_max_upload_mb() -> int:
 
 
 def disk_usage():
-    """data 目录所在磁盘的 (total, used, free) 字节数。"""
+    """(total, used, free) bytes of the disk holding the data directory."""
     u = shutil.disk_usage(settings.data_dir)
     return u.total, u.used, u.free
 
 
 def upload_capacity_bytes() -> int:
-    """当前磁盘还能接收的最大单个文件 (剩余空间减去保留空间)。"""
+    """Largest single file the disk can take right now (free space minus the reserve)."""
     return max(0, disk_usage()[2] - DISK_RESERVE_BYTES)

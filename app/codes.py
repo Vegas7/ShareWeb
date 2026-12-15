@@ -1,14 +1,18 @@
-"""提取码。
+"""Retrieve codes.
 
-提取码由字母和数字组成 (Crockford Base32 字母表, 去掉易混淆的 I L O U; 输入时 O 当 0, I / L 当 1, 不分大小写),
-长度在管理后台选 4 / 6 / 8 位, 默认 8 位。改动只影响新分享, 旧提取码 (包括以前的 4 位数字码) 到期前照常可用。
+Codes are letters and digits (Crockford Base32 alphabet without the easily confused I L O U; when typed, O counts as 0 and
+I / L as 1, case-insensitive). The length is chosen in Admin: 4 / 6 / 8 characters, default 8. Changing it only affects new
+shares; older codes (including the old 4-digit codes) keep working until they expire.
 
-服务器不按提取码本身查找分享, 而是按查找号: Argon2id(提取码, 站点盐) 的前 16 字节 (hex)。
-网页上的端到端加密分享由发送方浏览器生成提取码并算好查找号, 服务器从来不知道提取码本身;
-浏览器取件时也只发查找号。要从查找号反推提取码, 只能逐个去猜, 每猜一次都要算一遍 Argon2 (64 MiB 内存)。
-后 32 字节是包装密钥, 浏览器用它加密分享的内容密钥 (code_wrap), 服务器拿不到。参数必须与 e2e.js 一致。
+The server never looks shares up by the code itself but by a lookup id: the first 16 bytes (hex) of Argon2id(code, site salt).
+For end-to-end encrypted shares made on the website, the sender's browser creates the code and computes the lookup id, so the
+server never learns the code; when retrieving, the browser also sends only the lookup id. Recovering a code from a lookup id
+means guessing codes one by one, each guess costing one Argon2 run (64 MiB of memory).
+The last 32 bytes are the wrapping key: the browser uses it to encrypt the share's content key (code_wrap), and the server never
+gets it. The parameters must match e2e.js.
 
-通过 API 创建的分享 (不是端到端加密) 由服务器生成提取码, 同样存查找号, 明文提取码另存在 code 列里给 API / 后台显示。
+Shares created through the API (not end-to-end encrypted) get their code from the server; it also stores the lookup id, and keeps
+the plain code in the code column for the API / Admin to show.
 """
 import base64
 import logging
@@ -26,10 +30,10 @@ logger = logging.getLogger(__name__)
 ALPHABET = "0123456789ABCDEFGHJKMNPQRSTVWXYZ"
 LENGTHS = (4, 6, 8)
 DEFAULT_LENGTH = 8
-SPECIAL_CODE = "0000"   # 使用说明页的入口, 不会分配给分享
+SPECIAL_CODE = "0000"   # Opens the How-to page; never assigned to a share
 ARGON = {"m": 65536, "t": 3, "p": 1}
 _LENGTH_KEY, _SALT_KEY = "code_length", "code_salt"
-_argon_lock = threading.Lock()   # 每次 64 MiB 内存, 服务器内存小, 同一时间只算一个
+_argon_lock = threading.Lock()   # 64 MiB of memory each time; the server has little memory, so only one runs at a time
 _salt_cache: bytes | None = None
 
 
@@ -59,13 +63,13 @@ def _put(key, value):
 
 
 def salt() -> bytes:
-    """站点盐: 第一次用时随机生成并永久保存 (改了它所有提取码都会失效)。"""
+    """Site salt: generated randomly on first use and kept forever (changing it invalidates every code)."""
     global _salt_cache
     if _salt_cache is None:
         value = _get(_SALT_KEY)
         if not value:
             value = base64.b64encode(os.urandom(16)).decode()
-            with connect() as conn:   # 两个请求同时首次生成时以先写入的为准
+            with connect() as conn:   # If two requests generate it at the same moment, the first one written wins
                 conn.execute("INSERT OR IGNORE INTO app_settings(key,value,updated_at) VALUES(?,?,?)", (_SALT_KEY, value, iso(utcnow())))
             value = _get(_SALT_KEY)
         _salt_cache = base64.b64decode(value)
@@ -91,7 +95,8 @@ def set_length(n: int):
 
 
 def input_length() -> int:
-    """取件框要几格: 新提取码的位数, 或仍有效的分享里最长的提取码 (管理员把位数改短后, 旧的长提取码还要能输入)。"""
+    """How many boxes the retrieve field shows: the length of new codes, or the longest code among still-valid shares (after the admin
+shortens codes, older long codes must still fit)."""
     with connect() as conn:
         row = conn.execute("SELECT MAX(COALESCE(code_len, LENGTH(code))) m FROM shares WHERE active=1 AND code_lookup IS NOT NULL "
                            "AND (expires_at>? OR locked=1)", (iso(utcnow()),)).fetchone()
@@ -99,7 +104,7 @@ def input_length() -> int:
 
 
 def lookup(code: str) -> str:
-    """提取码 -> 查找号 (约 0.2 秒)。"""
+    """Code -> lookup id (about 0.2 s)."""
     with _argon_lock:
         out = Argon2id(salt=salt(), length=64, iterations=ARGON["t"], lanes=ARGON["p"],
                        memory_cost=ARGON["m"]).derive(normalize(code).encode())
@@ -115,7 +120,7 @@ def random_code(n: int | None = None) -> str:
 
 
 def fill_missing_lookups():
-    """给还没有查找号的有效分享 (升级前建的, 提取码是 4 位数字) 补上。启动时在后台线程里跑。"""
+    """Add lookup ids to valid shares that don't have one yet (created before the upgrade, with 4-digit codes). Runs in a background thread at startup."""
     with connect() as conn:
         rows = conn.execute("SELECT id, code FROM shares WHERE code_lookup IS NULL AND code<>'' AND active=1").fetchall()
     for r in rows:

@@ -1,6 +1,6 @@
-// 增量 SHA-256 (纯 JavaScript)。浏览器自带的 crypto.subtle.digest 只能一次算完整个数据, 不能边读边算,
-// 所以大文件只能用这里的实现。写法上为速度考虑: 直接读字节、32 位整数运算、不为每个 64 字节块分配对象,
-// 一次 update 里连续处理所有完整的块 (比之前的写法快数倍)。
+// Incremental SHA-256 (plain JavaScript). The browser's own crypto.subtle.digest only hashes data all at once, not while reading,
+// so large files need this implementation. Written for speed: reads bytes directly, 32-bit integer math, no object per 64-byte block,
+// and one update processes all complete blocks in a row (several times faster than the previous version).
 (function (global) {
   'use strict';
   const K = new Int32Array([
@@ -14,7 +14,7 @@
     0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2,
   ]);
 
-  // 处理 p[off, off + n*64) 的 n 个块, 状态在 H (Int32Array(8)) 里
+  // Process the n blocks p[off, off + n*64); the state is in H (Int32Array(8))
   function blocks(H, W, p, off, n) {
     let h0 = H[0], h1 = H[1], h2 = H[2], h3 = H[3], h4 = H[4], h5 = H[5], h6 = H[6], h7 = H[7];
     for (let blk = 0; blk < n; blk++, off += 64) {
@@ -69,7 +69,7 @@
       return s;
     }
   }
-  global.SHA256 = SHA256;  // 增量计算 (端到端加密上传时边加密边算)
+  global.SHA256 = SHA256;  // Incremental hashing (computed alongside encryption during end-to-end encrypted uploads)
   global.sha256File = async function (file, onProgress) {
     const h = new SHA256(), chunkSize = 4 * 1024 * 1024; let offset = 0;
     while (offset < file.size) {
@@ -80,4 +80,4 @@
     }
     return h.digest();
   };
-})(typeof self !== 'undefined' ? self : window);  // 页面和 service worker 都能用
+})(typeof self !== 'undefined' ? self : window);  // Usable by both pages and the service worker

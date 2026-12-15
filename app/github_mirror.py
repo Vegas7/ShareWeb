@@ -1,36 +1,39 @@
-"""GitHub 私有仓库镜像 —— 用于绕过「域名白名单」的下载拦截。
+"""Private GitHub repo mirror — for networks that block downloads from sites not on a whitelist.
 
-设计要点（安全）：
-- Personal Access Token 只存在服务器 `.env` (SHAREWEB_GITHUB_TOKEN)，**永不下发给客户端**。
-- 上传文件后，客户端点「GitHub 下载」时，服务器用自己的 token 调 GitHub API 拿到一个
-  **短时效、仅对该文件、会自动失效**的下载直链再返回给客户端。
-  泄露的顶多是一个几分钟后作废的单文件链接，PAT 本身不外泄。
+Design (security):
+- The personal access token lives only in the server's `.env` (SHAREWEB_GITHUB_TOKEN) and is **never sent to clients**.
+- When a client clicks "Download via GitHub", the server calls the GitHub API with its token to get a
+  **short-lived, single-file, self-expiring** download link and returns that.
+  At worst a single-file link that dies within minutes leaks; the token itself never does.
 
-两种存储方式 (按文件大小自动选择)：
-- <= SHAREWEB_GITHUB_MAX_MB (默认 40MB)：Contents API 存到 files/<token>/<原文件名>。
-  直链在 raw.githubusercontent.com，保留中文文件名。Contents API 要求 base64 整体提交，
-  实测 50MB 级文件即返回 422，故只用于小文件。文件会进入 git 历史 (删除后历史仍保留)。
-- 更大的文件 (单个 < 2GiB)：每个分享建一个草稿 Release，把原始文件流式上传为附件。
-  草稿不会创建 git tag；删除 Release 即彻底删除附件，不留 git 历史。
-  直链在 release-assets.githubusercontent.com。GitHub 会去掉附件名里的非 ASCII 字符
-  (如 "测试 report v1.txt" 变成 "report.v1.txt")，所以下载链接会带上实际文件名，
-  前端据此提示用户改回原名。
+Two storage methods (chosen by file size):
+- <= SHAREWEB_GITHUB_MAX_MB (default 40 MB): the Contents API stores it at files/<token>/<original name>.
+  The link is on raw.githubusercontent.com and keeps non-ASCII file names. The Contents API needs the whole file as base64;
+  in tests it already returns 422 for ~50 MB files, so it's only used for small files. Files enter the git history (which
+  keeps them after deletion).
+- Larger files (each < 2 GiB): one draft release per share, with the original file streamed up as an asset.
+  Drafts create no git tag; deleting the release deletes the asset for good, with no git history.
+  The link is on release-assets.githubusercontent.com. GitHub strips non-ASCII characters from asset names
+  ("测试 report v1.txt" becomes "report.v1.txt"), so the download link carries the actual file name,
+  and the page uses it to tell the user to rename the file back.
 
-端到端加密的分享 (只有密文) 用第三种方式 —— 切块：
-- <= PIECES_MAX_BYTES (1 GiB)：切成每块 PIECE_BYTES (39 MiB) 放进仓库 parts/<token>/000, 001, …，一次提交。
-  实测 Git blobs / Contents API 只接受约 40 MiB 以内的文件 (40.5 MiB 即返回 422 "input was too large")，
-  所以单个文件上不去 40 MB，只能切块。raw.githubusercontent.com 的直链允许跨域读取，分享页逐块取回并解密，
-  一步完成 (不必先下载密文再手动解密)。每块的直链临时有效，网页取每一块前再向服务器要一次。
-- 更大的 (到 2 GB) 仍放 Release，下载后在分享页手动解密。
-- 仓库历史只增不减：自上次压缩以来新增的内容超过 SQUASH_AT 时，把分支换成一个新的根提交，
-  只引用仍然有效的分享的文件 (不用重新上传)，已删除分享的数据从此不可达，由 GitHub 自行回收。
-  (令牌没有建/删仓库的权限，所以在同一个仓库里「轮换」。) 仍在用的内容超过 ACTIVE_MAX 时，新文件改用 Release。
+End-to-end encrypted shares (ciphertext only) use a third method — pieces:
+- <= PIECES_MAX_BYTES (1 GiB): split into PIECE_BYTES (39 MiB) pieces stored as parts/<token>/000, 001, … in one commit.
+  In tests the Git blobs / Contents API only accept files up to about 40 MiB (40.5 MiB returns 422 "input was too large"),
+  so a single file can't exceed 40 MB and must be split. raw.githubusercontent.com links can be read cross-origin, so the share
+  page fetches the pieces one by one and decrypts them in one step (no downloading ciphertext and decrypting by hand). Each
+  piece's link is temporary; the page asks the server for it right before fetching that piece.
+- Larger ones (up to 2 GB) still go to a release and are decrypted by hand on the share page after downloading.
+- The repo history only grows: once content added since the last squash exceeds SQUASH_AT, the branch is replaced by a new
+  root commit referencing only the files of still-valid shares (no re-upload); data of deleted shares becomes unreachable and
+  GitHub reclaims it. (The token can't create/delete repos, so the "rotation" happens within the same repo.) Once the content
+  still in use exceeds ACTIVE_MAX, new files go to releases.
 
-数据库字段：Contents 方式 github_path=仓库路径, github_sha=blob sha；
-Release 方式 github_path="release:<release_id>:<asset_id>", github_sha=GitHub 实际保存的附件名；
-切块方式 github_path="parts/<token>", github_sha="pieces:<块数>:<每块字节数>"。
+Database fields: Contents: github_path=repo path, github_sha=blob sha;
+release: github_path="release:<release_id>:<asset_id>", github_sha=the asset name GitHub actually stored;
+pieces: github_path="parts/<token>", github_sha="pieces:<count>:<bytes per piece>".
 
-未配置 token/repo 时，本模块所有功能自动禁用（enabled() 返回 False）。
+Without token/repo configured, everything in this module is disabled (enabled() returns False).
 """
 from __future__ import annotations
 
@@ -52,19 +55,19 @@ logger = logging.getLogger(__name__)
 
 API = "https://api.github.com"
 _TIMEOUT = 60
-# 大文件上传完成后 GitHub 还要处理一会儿才响应, 单独放宽。
+# After a big upload GitHub takes a while to respond, so this gets a longer timeout.
 _UPLOAD_TIMEOUT = 600
-# GitHub Release 单个附件须小于 2GiB, 留一点余量。
+# A GitHub release asset must be under 2 GiB; leave a little margin.
 RELEASE_MAX_BYTES = 2000 * 1024 * 1024
 _RELEASE_PREFIX = "release:"
-# 切块 (端到端加密分享): GitHub API 单个文件实测上限约 40 MiB, 留一点余量
+# Pieces (end-to-end encrypted shares): the GitHub API's per-file limit is about 40 MiB in tests; leave a little margin
 PIECE_BYTES = 39 * 1024 * 1024
 PIECES_MAX_BYTES = 1024 * 1024 * 1024
-SQUASH_AT = 2 * 1024 ** 3        # 上次压缩后新增内容超过这么多: 压缩历史
-ACTIVE_MAX = 3 * 1024 ** 3       # 仓库里仍在用的内容上限, 再多就改用 Release
+SQUASH_AT = 2 * 1024 ** 3        # Squash the history once this much has been added since the last squash
+ACTIVE_MAX = 3 * 1024 ** 3       # Cap on content still in use in the repo; beyond it, use releases
 _PIECES_PREFIX = "parts/"
 _PIECES_SHA = "pieces:"
-# 所有改动分支的提交 (切块上传 / 删除 / 压缩) 排队进行, 避免互相覆盖
+# All commits that move the branch (piece uploads / deletes / squashes) take turns, so they can't overwrite each other
 _git_lock = threading.Lock()
 
 
@@ -73,7 +76,7 @@ def enabled() -> bool:
 
 
 def fits(size: int) -> bool:
-    """文件是否在可镜像的大小范围内。"""
+    """Whether the file is within the size range that can be mirrored."""
     return int(size) <= RELEASE_MAX_BYTES
 
 
@@ -91,12 +94,12 @@ def _headers() -> dict:
 
 
 def _quote_path(remote_path: str) -> str:
-    # 逐段编码，保留 '/' 分隔符（支持中文文件名）。
+    # Encode segment by segment, keeping the '/' separators (supports non-ASCII file names).
     return "/".join(urllib.parse.quote(seg) for seg in remote_path.split("/"))
 
 
 class _NoRedirect(urllib.request.HTTPRedirectHandler):
-    """附件下载接口返回 302 到签名直链; 不跟随, 只取 Location (跟随会把 token 带过去且下载整个文件)。"""
+    """The asset download endpoint returns 302 to a signed link; don't follow it, just take Location (following would send the token along and download the whole file)."""
 
     def redirect_request(self, *args, **kwargs):
         return None
@@ -129,14 +132,14 @@ def _request(method: str, url: str, body: dict | None = None, *, stream=None, le
 
 
 def remote_path_for(token: str, original_name: str) -> str:
-    """仓库内路径：files/<token>/<原文件名>，让下载直链的文件名就是原名。"""
+    """Path in the repo: files/<token>/<original name>, so the download link's file name is the original name."""
     return f"files/{token}/{_clean_name(original_name)}"
 
 
 def mirror(token: str, original_name: str, local_abs_path: str, release_only: bool = False) -> tuple[str, str] | None:
-    """镜像本地文件, 按大小选择 Contents 或 Release。返回 (github_path, github_sha)，失败返回 None。
+    """Mirror a local file, choosing Contents or release by size. Returns (github_path, github_sha), or None on failure.
 
-    release_only: 一次性分享用 —— 只放草稿 Release (删掉就彻底没了), 不进仓库的 git 历史。
+    release_only: for one-time shares — only use a draft release (deleting it removes it for good), never the repo's git history.
     """
     size = os.path.getsize(local_abs_path)
     if not fits(size):
@@ -150,18 +153,18 @@ def mirror(token: str, original_name: str, local_abs_path: str, release_only: bo
 
 
 def upload(remote_path: str, local_abs_path: str) -> str | None:
-    """把本地文件 PUT 到仓库 (Contents API)，返回 blob 的 content sha；失败返回 None。
+    """PUT a local file into the repo (Contents API); return the blob's content sha, or None on failure.
 
-    JSON 请求体 (含 base64 内容) 边编码边写入磁盘上的匿名临时文件再流式发送，
-    内存占用恒定 (原先整文件 read_bytes + base64 + json.dumps 峰值约为文件大小的 4 倍)。
+    The JSON request body (with base64 content) is encoded into an anonymous temp file on disk as it goes and then streamed,
+    so memory use stays flat (reading the whole file + base64 + json.dumps used to peak at about 4x the file size).
     """
     url = f"{API}/repos/{settings.github_repo}/contents/{_quote_path(remote_path)}"
     meta = json.dumps({"message": f"shareweb: add {remote_path}", "branch": settings.github_branch})
-    # 放在 data 目录而不是 /tmp: 后者可能是 tmpfs (占内存)。
+    # In the data directory rather than /tmp: the latter may be tmpfs (uses memory).
     with tempfile.TemporaryFile(dir=settings.data_dir) as body, open(local_abs_path, "rb") as src:
         body.write(meta[:-1].encode("utf-8") + b', "content": "')
         while True:
-            chunk = src.read(3 * 256 * 1024)  # 3 的倍数, 分块 base64 拼接后与整体编码一致
+            chunk = src.read(3 * 256 * 1024)  # A multiple of 3, so base64 of the chunks concatenated equals base64 of the whole
             if not chunk:
                 break
             body.write(base64.b64encode(chunk))
@@ -176,10 +179,10 @@ def upload(remote_path: str, local_abs_path: str) -> str | None:
 
 
 def _upload_release(token: str, original_name: str, local_abs_path: str, size: int) -> tuple[str, str] | None:
-    """建一个草稿 Release 并把原始文件流式上传为附件 (不经 base64, 内存占用恒定)。"""
+    """Create a draft release and stream the original file up as an asset (no base64; memory use stays flat)."""
     name = _clean_name(original_name)
     status, rel = _request("POST", f"{API}/repos/{settings.github_repo}/releases", {
-        "tag_name": f"sw-{token}",   # 草稿不会真正创建这个 tag
+        "tag_name": f"sw-{token}",   # Drafts don't actually create this tag
         "name": f"shareweb {token}",
         "body": f"ShareWeb mirror of {name}",
         "draft": True,
@@ -211,14 +214,14 @@ def _parse_release(github_path: str) -> tuple[str, str] | None:
 
 
 def download_filename(github_path: str, github_sha: str, original_name: str) -> str:
-    """通过 GitHub 下载时浏览器实际保存的文件名。"""
+    """The file name the browser actually saves when downloading via GitHub."""
     if _parse_release(github_path):
         return github_sha or _clean_name(original_name)
     return _clean_name(original_name)
 
 
 def temp_download_url(github_path: str) -> str | None:
-    """取该文件的短时效直链（私有仓库的直链含临时签名，几分钟后失效）。"""
+    """Get a short-lived link to the file (links to private repos carry a temporary signature that expires within minutes)."""
     rel = _parse_release(github_path)
     if rel:
         url = f"{API}/repos/{settings.github_repo}/releases/assets/{rel[1]}"
@@ -227,7 +230,7 @@ def temp_download_url(github_path: str) -> str | None:
         req = urllib.request.Request(url, headers=headers)
         try:
             with _no_redirect_opener.open(req, timeout=_TIMEOUT) as resp:
-                # 200 表示 GitHub 直接回传了文件内容, 不能转给客户端; 不读内容直接关闭。
+                # 200 means GitHub sent the file content itself, which can't be passed to the client; close without reading it.
                 logger.warning("github asset download returned %s instead of a redirect", resp.status)
                 return None
         except urllib.error.HTTPError as e:
@@ -244,7 +247,7 @@ def temp_download_url(github_path: str) -> str | None:
 
 
 def delete(github_path: str, sha: str) -> bool:
-    """删除镜像; 已经不存在 (404) 也算成功。失败会记日志, 留下的文件由 sweep 定期补删。"""
+    """Delete a mirror; already gone (404) counts as success. Failures are logged, and leftovers are removed later by the sweep."""
     if github_path and github_path.startswith(_PIECES_PREFIX):
         ok = _delete_pieces(github_path)
         if not ok:
@@ -252,7 +255,7 @@ def delete(github_path: str, sha: str) -> bool:
         return ok
     rel = _parse_release(github_path)
     if rel:
-        # 删除 Release 会一并删除附件; 草稿没有 tag, 无需另删。
+        # Deleting a release deletes its assets too; drafts have no tag to delete.
         status, payload = _request("DELETE", f"{API}/repos/{settings.github_repo}/releases/{rel[0]}")
         ok = status in (204, 404)
     elif not sha:
@@ -263,7 +266,7 @@ def delete(github_path: str, sha: str) -> bool:
         body = {"message": f"shareweb: remove {github_path}", "sha": sha, "branch": settings.github_branch}
         for attempt in range(3):
             status, payload = _request("DELETE", url, body)
-            # 409: 同一时刻有别的提交 (比如刚镜像了另一个文件) 让分支移动了, 稍等重试即可
+            # 409: another commit (e.g. another file just mirrored) moved the branch at the same moment; wait a moment and retry
             if status != 409:
                 break
             time.sleep(1 + attempt)
@@ -273,10 +276,10 @@ def delete(github_path: str, sha: str) -> bool:
     return ok
 
 
-# ---------------- 切块 (端到端加密分享) ----------------
+# ---------------- Pieces (end-to-end encrypted shares) ----------------
 
 def pieces_of(github_path: str | None, github_sha: str | None) -> tuple[int, int] | None:
-    """切块镜像的 (块数, 每块字节数); 不是切块镜像返回 None。"""
+    """(piece count, bytes per piece) of a pieces mirror; None if it isn't one."""
     if not github_path or not github_path.startswith(_PIECES_PREFIX) or not (github_sha or "").startswith(_PIECES_SHA):
         return None
     try:
@@ -295,7 +298,7 @@ def _branch_url(branch: str | None) -> str:
 
 
 def _head(branch: str | None) -> tuple[str, str] | None:
-    """分支当前的 (提交 sha, 树 sha)。"""
+    """The branch's current (commit sha, tree sha)."""
     status, ref = _request("GET", _branch_url(branch))
     if status != 200:
         logger.warning("github ref read failed %s: %s", status, ref.get("message"))
@@ -309,7 +312,7 @@ def _head(branch: str | None) -> tuple[str, str] | None:
 
 
 def _commit(entries: list[dict], message: str, branch: str | None = None) -> bool:
-    """在分支上做一次提交: entries 是树的改动 (sha 为 None 表示删除该路径)。分支同时被别处移动时重试。"""
+    """Make one commit on the branch: entries are the tree changes (sha None deletes that path). Retries if the branch moves meanwhile."""
     repo = f"{API}/repos/{settings.github_repo}"
     with _git_lock:
         for attempt in range(4):
@@ -321,7 +324,7 @@ def _commit(entries: list[dict], message: str, branch: str | None = None) -> boo
                 logger.warning("github tree failed %s: %s", status, tree.get("message"))
                 return False
             if tree["sha"] == head[1]:
-                return True   # 没有变化 (比如要删的已经不在了)
+                return True   # Nothing changed (e.g. what was to be deleted is already gone)
             status, c = _request("POST", f"{repo}/git/commits", {"message": message, "tree": tree["sha"], "parents": [head[0]]})
             if status != 201:
                 logger.warning("github commit failed %s: %s", status, c.get("message"))
@@ -329,19 +332,19 @@ def _commit(entries: list[dict], message: str, branch: str | None = None) -> boo
             status, r = _request("PATCH", _branch_url(branch), {"sha": c["sha"], "force": False})
             if status == 200:
                 return True
-            logger.info("github ref update retry %s: %s", status, r.get("message"))   # 别的提交抢先了 (Contents API 的上传/删除)
+            logger.info("github ref update retry %s: %s", status, r.get("message"))   # Another commit got there first (a Contents API upload/delete)
             time.sleep(1 + attempt)
     return False
 
 
 def _blob(local_abs_path: str, offset: int, length: int) -> str | None:
-    """上传文件的一段为 blob (base64 JSON 请求体先写进临时文件再流式发送, 内存占用恒定), 返回 blob sha。"""
+    """Upload a section of a file as a blob (the base64 JSON body goes to a temp file first and is then streamed, so memory stays flat); return the blob sha."""
     with tempfile.TemporaryFile(dir=settings.data_dir) as body, open(local_abs_path, "rb") as src:
         src.seek(offset)
         body.write(b'{"encoding": "base64", "content": "')
         left = length
         while left:
-            chunk = src.read(min(left, 3 * 256 * 1024))   # 3 的倍数, 分块 base64 拼接后与整体编码一致
+            chunk = src.read(min(left, 3 * 256 * 1024))   # A multiple of 3, so base64 of the chunks concatenated equals base64 of the whole
             if not chunk:
                 break
             body.write(base64.b64encode(chunk))
@@ -365,14 +368,14 @@ def pieces_fit(size: int) -> bool:
 
 
 def mirror_pieces(token: str, local_abs_path: str, size: int, branch: str | None = None) -> tuple[str, str] | None:
-    """把 (端到端加密的) 文件切块放进仓库, 一次提交。返回 (github_path, github_sha), 失败返回 None。"""
+    """Split an (end-to-end encrypted) file into pieces and put them in the repo in one commit. Returns (github_path, github_sha), or None on failure."""
     n = max(1, -(-int(size) // PIECE_BYTES))
     base = f"{_PIECES_PREFIX}{token}"
     entries = []
     for i in range(n):
         sha = _blob(local_abs_path, i * PIECE_BYTES, min(PIECE_BYTES, int(size) - i * PIECE_BYTES))
         if not sha:
-            return None   # 已上传的 blob 没被任何提交引用, GitHub 会自行回收
+            return None   # Blobs already uploaded aren't referenced by any commit; GitHub reclaims them
         entries.append({"path": piece_path(base, i), "mode": "100644", "type": "blob", "sha": sha})
     if not _commit(entries, f"shareweb: add {base}", branch):
         return None
@@ -380,16 +383,16 @@ def mirror_pieces(token: str, local_abs_path: str, size: int, branch: str | None
 
 
 def piece_url(github_path: str, i: int) -> str | None:
-    """第 i 块的短时效直链 (raw.githubusercontent.com, 允许跨域读取)。"""
+    """Short-lived link to piece i (raw.githubusercontent.com, readable cross-origin)."""
     return temp_download_url(piece_path(github_path, i))
 
 
 def _delete_pieces(github_path: str, branch: str | None = None) -> bool:
-    # 已经不在了也算成功 (GitHub 对不存在的路径做删除会报 422)
+    # Already gone counts as success (GitHub returns 422 when deleting a path that doesn't exist)
     status, _ = _request("GET", f"{API}/repos/{settings.github_repo}/contents/{_quote_path(github_path)}?ref={urllib.parse.quote(branch or settings.github_branch)}")
     if status == 404:
         return True
-    # 删掉整个目录: 把这个路径的树设为空
+    # Delete the whole directory: set this path's tree to empty
     return _commit([{"path": github_path, "mode": "040000", "type": "tree", "sha": None}], f"shareweb: remove {github_path}", branch)
 
 
@@ -399,8 +402,8 @@ def repo_size_bytes() -> int | None:
 
 
 def squash(keep, branch: str | None = None) -> int | None:
-    """把分支换成一个新的根提交: 保留 ShareWeb 以外的文件, 以及 keep(key) 为真的镜像 (直接引用原 blob, 不重新上传)。
-    返回保留下来的内容字节数; 失败返回 None。已删除分享的数据从此不可达, 由 GitHub 回收。"""
+    """Replace the branch with a new root commit: keep files that aren't ShareWeb's, and the mirrors for which keep(key) is true (referencing the existing blobs, no re-upload).
+    Returns the bytes of content kept, or None on failure. Data of deleted shares becomes unreachable and GitHub reclaims it."""
     repo = f"{API}/repos/{settings.github_repo}"
     with _git_lock:
         head = _head(branch)
@@ -437,13 +440,13 @@ def squash(keep, branch: str | None = None) -> int | None:
 
 
 def list_mirrored() -> list[dict] | None:
-    """列出仓库里 ShareWeb 放的所有镜像: [{"key", "path", "sha"}]; key 是建镜像时用的
-    token (多文件分享里单独镜像的文件是 "<token>-<序号>")。取不到 (网络/权限问题) 返回 None。"""
+    """List every mirror ShareWeb put in the repo: [{"key", "path", "sha"}]; key is the token used when mirroring
+    ("<token>-<index>" for files of a multi-file share mirrored individually). None if it can't be read (network/permission problems)."""
     repo = f"{API}/repos/{settings.github_repo}"
     out = []
     status, tree = _request("GET", f"{repo}/git/trees/{urllib.parse.quote(settings.github_branch)}?recursive=1")
     if status == 404 or (status == 409 and "empty" in str(tree.get("message", "")).lower()):
-        tree = {"tree": []}   # 分支还没有内容
+        tree = {"tree": []}   # The branch has no content yet
     elif status != 200 or tree.get("truncated"):
         logger.warning("github list failed %s: %s", status, tree.get("message") or "tree truncated")
         return None
@@ -463,7 +466,7 @@ def list_mirrored() -> list[dict] | None:
             return None
         for r in rels:
             name = r.get("name") or ""
-            # 只认 ShareWeb 自己建的草稿, 仓库主人手动发布的 Release 不碰
+            # Only drafts ShareWeb created count; releases the repo owner published by hand are left alone
             if r.get("draft") and name.startswith("shareweb "):
                 out.append({"key": name[len("shareweb "):], "path": f"{_RELEASE_PREFIX}{r['id']}:", "sha": ""})
         if len(rels) < 100:

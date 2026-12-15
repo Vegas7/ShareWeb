@@ -1,4 +1,4 @@
-"""访客 IP 记录: 请求先计入内存, 后台每隔几秒批量写入 visitors 表, 不拖慢请求本身。"""
+"""Visitor IP log: requests are counted in memory and written to the visitors table in batches every few seconds, so requests aren't slowed down."""
 from __future__ import annotations
 
 import threading
@@ -6,7 +6,7 @@ import threading
 from .database import connect
 from .security import utcnow, iso
 
-# 不记录的路径 (静态资源 / 健康检查)
+# Paths not logged (static files / health check)
 _SKIP_PREFIXES = ("/static/", "/healthz", "/favicon.ico")
 
 _lock = threading.Lock()
@@ -18,7 +18,7 @@ def should_record(path: str) -> bool:
 
 
 def is_loopback(ip: str) -> bool:
-    """本机地址 (服务器自己发起的请求, 如本地测试/健康检查) 不算访客。"""
+    """Local addresses (requests from the server itself, e.g. local tests / health checks) don't count as visitors."""
     return ip.startswith("127.") or ip in ("::1", "localhost")
 
 
@@ -38,7 +38,7 @@ def record(ip: str, path: str, user_agent: str | None):
 
 
 def flush() -> int:
-    """把内存中的计数写入数据库; 返回写入的 IP 数。"""
+    """Write the in-memory counts to the database; return how many IPs were written."""
     with _lock:
         if not _pending:
             return 0
@@ -55,7 +55,7 @@ def flush() -> int:
 
 
 def prune(retention_days: int) -> int:
-    """删除超过保留期没再出现的访客 (仍在黑名单中的保留)。"""
+    """Delete visitors not seen again within the retention period (IPs still blocked are kept)."""
     from datetime import timedelta
     cutoff = iso(utcnow() - timedelta(days=retention_days))
     with connect() as conn:

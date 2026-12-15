@@ -1,11 +1,12 @@
-"""多文件分享 (batches.py 打包出的 zip) 的内容浏览: 列出文件、单独取出某个文件、给图片生成缩略图。
+"""Browsing multi-file shares (the zips built by batches.py): list the files, extract a single file, make image thumbnails.
 
-建分享时把 zip 里的文件清单 (名字/大小/MIME) 存进 shares.bundle (JSON), 分享页据此显示图库和文件列表,
-不必每次打开 zip。单个文件直接从 zip 里流式读出 (图片在 zip 里是 STORED, 读取几乎没有开销)。
+When the share is created, the zip's file list (name/size/MIME) is stored in shares.bundle (JSON); the share page shows the
+gallery and file list from it without opening the zip each time. Single files are streamed straight out of the zip (images are
+STORED in the zip, so reading them costs almost nothing).
 
-缩略图 / 预览图按需生成并缓存在 data/thumbs/<storage_name>/ 下, 分享删除时一起删掉 (见 services._remove_stored)。
-服务器内存只有 1GB 左右, 所以同一时间只生成一张, JPEG 用 draft 模式按缩小后的尺寸解码,
-像素数过大的图片不生成 (前端改用原图或图标)。
+Thumbnails / previews are made on demand and cached under data/thumbs/<storage_name>/, and deleted with the share (see
+services._remove_stored). The server has only about 1 GB of memory, so one image is processed at a time, JPEGs are decoded in
+draft mode at the reduced size, and images with too many pixels are skipped (the page uses the original or an icon instead).
 """
 import json
 import logging
@@ -26,24 +27,24 @@ try:
         import pillow_heif
         pillow_heif.register_heif_opener()
         _HEIF = True
-    except Exception:  # 没装 pillow-heif: HEIC 只能下载, 不能预览
+    except Exception:  # pillow-heif not installed: HEIC can only be downloaded, not previewed
         _HEIF = False
     _PIL = True
-except Exception:  # 没装 Pillow: 图库直接显示原图
+except Exception:  # Pillow not installed: the gallery shows the original images
     _PIL = _HEIF = False
 
-# 浏览器能直接显示的图片
+# Images browsers can show directly
 _WEB_EXT = {"jpg", "jpeg", "jfif", "pjpeg", "png", "apng", "gif", "webp", "avif", "bmp", "ico", "svg"}
-# 浏览器 (多数) 不能显示, 需要服务器转成预览图的图片
+# Images most browsers can't show; the server converts them to a preview
 _CONVERT_EXT = {"heic", "heif", "tif", "tiff"}
-# 这些不交给 Pillow 生成缩略图 (矢量 / 图标), 缩略图直接用原图
+# These aren't thumbnailed by Pillow (vector / icons); the original is used as the thumbnail
 _NO_THUMB_EXT = {"svg", "ico"}
 
-THUMB_PX = 400       # 缩略图最长边 (网格里约 160-200 CSS px, 2x 屏幕也够清晰)
-PREVIEW_PX = 2048    # HEIC/TIFF 转换后的预览图最长边
-# 解码后超过这个像素数就不处理 (RGB 每像素 3 字节, 40M 像素约 120MB 内存)
+THUMB_PX = 400       # Longest side of a thumbnail (about 160-200 CSS px in the grid, sharp enough on 2x screens)
+PREVIEW_PX = 2048    # Longest side of the preview made from HEIC/TIFF
+# Skip images that decode to more pixels than this (RGB is 3 bytes per pixel; 40 M pixels is about 120 MB of memory)
 _MAX_PIXELS = 40_000_000
-# 缩略图只处理这个大小以内的图片文件
+# Only image files up to this size get thumbnails
 _MAX_SOURCE_BYTES = 80 * 1024 * 1024
 
 _gen_lock = threading.Lock()
@@ -54,7 +55,7 @@ def _ext(name: str) -> str:
 
 
 def describe(name: str, size: int, content_type: str | None) -> dict:
-    """一个文件在清单里的描述。view: 图片在浏览器里怎么看 —— orig 原图 / preview 服务器转换后的预览图 / None 不是图片。"""
+    """How one file is described in the list. view: how the browser shows an image — orig the original / preview the server-made preview / None not an image."""
     ext = _ext(name)
     mime = (content_type or "").split(";")[0].strip().lower()
     if not mime or mime == "application/octet-stream":
@@ -73,7 +74,7 @@ def dumps(entries: list[dict]) -> str:
 
 
 def entries(row) -> list[dict] | None:
-    """分享的文件清单 (不是多文件分享时为 None)。"""
+    """The share's file list (None if it isn't a multi-file share)."""
     try:
         raw = row["bundle"]
     except (IndexError, KeyError):
@@ -88,7 +89,7 @@ def entries(row) -> list[dict] | None:
 
 
 def public_entries(row) -> list[dict] | None:
-    """给分享页用的清单: 加上 thumb (服务器能否生成缩略图), HEIC 等在不能转换时当作普通文件。"""
+    """The list for the share page: adds thumb (whether the server can make a thumbnail); HEIC etc. count as ordinary files when they can't be converted."""
     items = entries(row)
     if items is None:
         return None
@@ -111,7 +112,7 @@ class EntryNotFound(LookupError):
 
 
 def entry_info(zip_path: Path, row, idx: int) -> tuple[dict, zipfile.ZipInfo]:
-    """清单里第 idx 个文件及其在 zip 里的 ZipInfo (名字必须对得上, 防止取到清单以外的东西)。"""
+    """File idx of the list and its ZipInfo in the zip (the names must match, so nothing outside the list can be fetched)."""
     items = entries(row)
     if items is None or not 0 <= idx < len(items):
         raise EntryNotFound(idx)
@@ -127,7 +128,7 @@ def entry_info(zip_path: Path, row, idx: int) -> tuple[dict, zipfile.ZipInfo]:
 
 
 def iter_entry(zip_path: Path, info: zipfile.ZipInfo, chunk: int = 256 * 1024):
-    """流式读出 zip 里的一个文件 (同步生成器, Starlette 会放到线程池里跑)。"""
+    """Stream one file out of the zip (a sync generator; Starlette runs it in the thread pool)."""
     with zipfile.ZipFile(zip_path) as zf, zf.open(info) as src:
         while True:
             data = src.read(chunk)
@@ -136,7 +137,7 @@ def iter_entry(zip_path: Path, info: zipfile.ZipInfo, chunk: int = 256 * 1024):
             yield data
 
 
-# ---------------------------------------------------------------- 缩略图
+# ---------------------------------------------------------------- Thumbnails
 
 def _cache_dir(row) -> Path:
     name = Path(row["storage_path"]).name
@@ -144,13 +145,13 @@ def _cache_dir(row) -> Path:
 
 
 def cached(row, idx: int, kind: str) -> Path | None:
-    """kind = thumb / preview; 已生成则返回文件路径。"""
+    """kind = thumb / preview; return the file path if it was already made."""
     path = _cache_dir(row) / f"{idx}-{kind}.webp"
     return path if path.is_file() else None
 
 
 class NoThumbnail(Exception):
-    """这个文件生成不了缩略图 (格式不支持 / 太大 / 解码失败)。"""
+    """This file can't get a thumbnail (unsupported format / too large / decoding failed)."""
 
 
 def _save(im, path: Path, max_px: int, quality: int):
@@ -164,7 +165,7 @@ def _save(im, path: Path, max_px: int, quality: int):
 
 
 def generate(zip_path: Path, row, idx: int, kind: str) -> Path:
-    """生成 (或取缓存) 缩略图 / 预览图。一次解码同时生成 thumb 和需要的 preview。"""
+    """Make (or take from the cache) a thumbnail / preview. One decode makes both the thumb and any preview needed."""
     hit = cached(row, idx, kind)
     if hit:
         return hit
@@ -179,7 +180,7 @@ def generate(zip_path: Path, row, idx: int, kind: str) -> Path:
     if info.file_size > _MAX_SOURCE_BYTES:
         raise NoThumbnail("image file too large")
     with _gen_lock:
-        hit = cached(row, idx, kind)  # 等锁期间可能已被别的请求生成
+        hit = cached(row, idx, kind)  # Another request may have made it while we waited for the lock
         if hit:
             return hit
         out_dir = _cache_dir(row)
@@ -187,7 +188,7 @@ def generate(zip_path: Path, row, idx: int, kind: str) -> Path:
         try:
             with zipfile.ZipFile(zip_path) as zf, zf.open(info) as src:
                 with Image.open(src) as im:
-                    # JPEG: 按目标尺寸缩小解码 (最多 1/8), 大照片的内存和时间都省很多
+                    # JPEG: decode scaled down to the target size (up to 1/8), saving lots of memory and time on big photos
                     im.draft("RGB", (PREVIEW_PX if view == "preview" else THUMB_PX,) * 2)
                     if im.width * im.height > _MAX_PIXELS:
                         raise NoThumbnail("too many pixels")
@@ -208,7 +209,7 @@ def generate(zip_path: Path, row, idx: int, kind: str) -> Path:
 
 
 def warm(zip_path: Path, row):
-    """建分享后在后台把所有缩略图先生成好 (打开分享页时网格就能直接显示)。"""
+    """After a share is created, make all thumbnails in the background (so the grid shows right away when the share page opens)."""
     for idx, e in enumerate(public_entries(row) or []):
         if not e["thumb"]:
             continue
@@ -221,7 +222,7 @@ def warm(zip_path: Path, row):
 
 
 def drop_cache(storage_path: str | None):
-    """删除分享对应的缩略图缓存。"""
+    """Delete the share's cached thumbnails."""
     if not storage_path:
         return
     path = settings.data_dir / "thumbs" / Path(storage_path).name

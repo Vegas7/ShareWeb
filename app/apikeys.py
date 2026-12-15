@@ -1,8 +1,9 @@
-"""外部 API 的密钥。
+"""Keys for the external API.
 
-密钥形如 swk_<43 个随机字符>, 在管理后台的「API」页创建; 数据库只存它的 SHA-256 (密钥本身是高熵随机串,
-不需要慢哈希), 明文只在创建时显示一次。请求时放在 Authorization: Bearer <密钥> 或 X-API-Key 头里。
-删除密钥后立即失效; 用它创建的分享保留, 照常到期。
+Keys look like swk_<43 random characters> and are created on the API tab in Admin. The database stores only their SHA-256
+(the key is a high-entropy random string, so no slow hash is needed); the key itself is shown once, when created.
+Requests send it in an Authorization: Bearer <key> or X-API-Key header.
+Deleting a key revokes it immediately; shares created with it stay and expire as usual.
 """
 import hashlib
 import secrets
@@ -11,7 +12,7 @@ from .database import connect
 from .security import iso, utcnow
 
 KEY_PREFIX = "swk_"
-_SHOWN_PREFIX = 12  # 列表里显示密钥开头几位, 方便辨认是哪一把
+_SHOWN_PREFIX = 12  # The list shows the first few characters, so you can tell keys apart
 
 
 def _hash(key: str) -> str:
@@ -44,7 +45,7 @@ def delete_key(key_id: int) -> bool:
 
 
 def authenticate(key: str, ip: str):
-    """密钥有效时返回它的记录 (并记下最近使用时间 / IP / 次数), 否则 None。"""
+    """Return the key's record if it is valid (and note when / from which IP / how often it was used), else None."""
     if not key or not key.startswith(KEY_PREFIX) or len(key) > 200:
         return None
     with connect() as conn:

@@ -1,24 +1,24 @@
-"""AES-256-CBC 加密/混淆下载支持。
+"""AES-256-CBC support for encrypted / disguised downloads.
 
-容器格式 (二进制, 命名为 SWE1)::
+Container format (binary, named SWE1)::
 
     MAGIC(4)  = b"SWE1"
-    IV(16)    = 随机初始化向量
+    IV(16)    = random initialisation vector
     BODY      = AES-256-CBC-PKCS7( HEADER + FILEBYTES )
 
-其中::
+where::
 
     HEADER    = utf8(filename + "\n" + sha256_hex + "\n")
 
-即原始文件名与 SHA-256 校验码被一起加密进密文里, 因此下载到的 .dat
-文件本身不泄露任何可识别信息 (文件名/类型/大小特征均被抹去)。
+so the original file name and SHA-256 checksum are encrypted together with the data, and the downloaded .dat
+file reveals nothing identifiable by itself (name, type and size hints are all hidden).
 
-密钥为每个分享独立生成的 32 字节随机数, 以 base64 形式展示给用户,
-配套的 Windows PowerShell/.bat 解密脚本用同样的算法还原文件。
+The key is 32 random bytes generated per share and shown to the user as base64;
+the matching Windows PowerShell/.bat decryption script restores the file with the same algorithm.
 
-这里刻意选择 AES-256-CBC + PKCS7: 它是 Windows PowerShell 5.1 自带
-[System.Security.Cryptography.Aes] 原生支持的模式, 无需安装任何东西即可解密;
-AES-GCM 在 PowerShell 5.1 上不可用, 故不采用。
+AES-256-CBC + PKCS7 is a deliberate choice: Windows PowerShell 5.1's built-in
+[System.Security.Cryptography.Aes] supports it natively, so decrypting needs nothing installed;
+AES-GCM isn't available in PowerShell 5.1, so it isn't used.
 """
 from __future__ import annotations
 
@@ -36,7 +36,7 @@ _CHUNK = 1024 * 1024    # 1 MiB streaming chunks
 
 
 def new_key_b64() -> str:
-    """生成一个新的 32 字节随机密钥, 返回 base64 字符串。"""
+    """Generate a new 32-byte random key and return it as base64."""
     return base64.b64encode(os.urandom(KEY_BYTES)).decode("ascii")
 
 
@@ -48,7 +48,7 @@ def key_from_b64(key_b64: str) -> bytes:
 
 
 def clean_filename(filename: str) -> str:
-    """去掉换行 (会破坏加密容器 HEADER 的分隔, 也不能出现在 GitHub 路径里), 空名用 download.bin。"""
+    """Remove line breaks (they would break the container HEADER and can't appear in GitHub paths); empty names become download.bin."""
     return (filename or "download.bin").replace("\r", " ").replace("\n", " ").strip() or "download.bin"
 
 
@@ -57,14 +57,14 @@ def _header_bytes(filename: str, sha256_hex: str) -> bytes:
 
 
 def container_size(filename: str, sha256_hex: str, file_len: int) -> int:
-    """预先算出加密容器的确切字节数 (用于 Content-Length)。"""
+    """Compute the exact size of the encrypted container in advance (for Content-Length)."""
     total = len(_header_bytes(filename, sha256_hex)) + int(file_len)
-    pad = IV_BYTES - (total % IV_BYTES)   # PKCS7: 始终 1..16, 整除时补满一整块
+    pad = IV_BYTES - (total % IV_BYTES)   # PKCS7: always 1..16; a full block when the length divides evenly
     return len(MAGIC) + IV_BYTES + total + pad
 
 
 def encrypt_stream(path: str, key_b64: str, filename: str, sha256_hex: str) -> Iterator[bytes]:
-    """流式加密磁盘上的文件, 逐块产出容器字节, 适合直接喂给 StreamingResponse。"""
+    """Encrypt a file on disk as a stream, yielding container bytes chunk by chunk; suitable for StreamingResponse."""
     key = key_from_b64(key_b64)
     iv = os.urandom(IV_BYTES)
 

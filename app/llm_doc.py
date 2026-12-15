@@ -1,7 +1,7 @@
-"""给 AI agent / LLM 看的 API 说明 (英文 Markdown, 紧凑、可直接放进提示词)。
+"""API description for AI agents / LLMs (English Markdown, compact, ready to paste into a prompt).
 
-管理后台「API」页可以复制 / 下载; 持有密钥的 agent 也可以自己读取: GET /api/v1/llms.txt。
-接口有变化时这里要同步修改 (面向人的说明在 web/admin.html)。
+Can be copied / downloaded from the API tab in Admin; an agent holding a key can also fetch it itself: GET /api/v1/llms.txt.
+Keep it in sync when the API changes (the human-facing description is in web/admin.html).
 """
 from . import codes
 from .config import settings

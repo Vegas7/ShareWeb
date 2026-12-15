@@ -187,13 +187,13 @@ I18N.add({
 const t = I18N.t, S = I18N.span, setKey = I18N.setKey;
 const $ = s => document.querySelector(s);
 
-// 调用管理接口; 传了 body 时以 JSON 发送 (默认 POST)
+// Call an admin endpoint; with a body, it's sent as JSON (POST by default)
 async function api(url, body, method = 'POST') {
   const opt = body === undefined ? {} : { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) };
   const r = await fetch(url, opt);
   const d = await r.json().catch(() => ({}));
   if (!r.ok) {
-    // 服务器返回的错误信息原样显示; 没有时用本地文案 (记下 key, 切换语言时可就地更新)。
+    // Show the server's error message as-is; otherwise a local string (remembering the key so it updates in place when the language changes).
     const err = new Error(d.detail || d.error || t('admin.requestFailed'));
     if (!d.detail && !d.error) err.i18nKey = 'admin.requestFailed';
     throw err;
@@ -210,14 +210,14 @@ function renderStats(d) {
   $('#blacklistCount').textContent = d.blacklist ?? 0;
 }
 
-// ---- 访客与黑名单: 列表 + 勾选封禁/解封 ----
+// ---- Visitors and blocklist: list + tick to block/unblock ----
 let visItems = [];
 const visSelected = new Set();
 const visState = (() => {
   try { const v = JSON.parse(localStorage.getItem('sw-admin-vis')); if (v && v.key && v.dir && v.filter) return v; } catch (e) {}
   return { key: 'last', dir: 'desc', filter: 'all' };
 })();
-// IP 排序: IPv4 在前按数值比较, IPv6 其后按文本
+// IP sorting: IPv4 first, compared numerically; then IPv6, compared as text
 const ipKey = ip => ip.includes(':') ? [1, ip] : [0, ip.split('.').reduce((a, n) => a * 256 + Number(n), 0)];
 const VIS_SORTERS = {
   last: (a, b) => (a.last_seen || '').localeCompare(b.last_seen || ''),
@@ -232,7 +232,7 @@ function visView() {
   return visItems.filter(x => visState.filter !== 'blocked' || x.blocked).sort((a, b) => sign * cmp(a, b) || VIS_SORTERS.ip(a, b));
 }
 function saveVis() { try { localStorage.setItem('sw-admin-vis', JSON.stringify(visState)); } catch (e) {} }
-// 国家名随界面语言就地切换 (数据里同时带中英文名)
+// Country names switch with the page language in place (the data has both English and Chinese names)
 function geoName(g) { return I18N.lang === 'zh' ? (g.country_zh || g.country_en) : (g.country_en || g.country_zh); }
 function geoHtml(x) {
   const g = x.geo || {};
@@ -270,7 +270,7 @@ function renderVisitors(items) {
   const blockedN = visItems.filter(x => x.blocked).length;
   setKey($('#visSummary'), 'admin.visSummary', { n: visItems.length, b: blockedN });
   const view = visView();
-  // 筛选后看不到的条目不保留勾选, 避免误操作
+  // Entries hidden by the filter don't stay ticked, to avoid mistakes
   const shown = new Set(view.map(x => x.ip));
   [...visSelected].forEach(ip => { if (!shown.has(ip)) visSelected.delete(ip); });
   const box = $('#visRows');
@@ -349,7 +349,7 @@ $('#visSortDir').addEventListener('click', () => { visState.dir = visState.dir =
 $('#blockSelected').onclick = () => blockOrAllow(true, [...visSelected]);
 $('#allowSelected').onclick = () => blockOrAllow(false, [...visSelected]);
 
-// ---- 文件管理: 列表 + 勾选删除 ----
+// ---- Files: list + tick to delete ----
 const selected = new Set();
 
 function updateSelection() {
@@ -366,14 +366,14 @@ function updateSelection() {
   if (n) setKey($('#selCount'), 'admin.selected', { n }); else setKey($('#selCount'), null);
 }
 
-// 排序: 在浏览器里排, 选择记在本机 (localStorage 不可用时用默认: 日期倒序)
+// Sorting happens in the browser; the choice is remembered on this device (default when localStorage is unavailable: newest first)
 let fileItems = [];
 const sortState = (() => {
   try { const v = JSON.parse(localStorage.getItem('sw-admin-sort')); if (v && v.key && v.dir) return v; } catch (e) {}
   return { key: 'date', dir: 'desc' };
 })();
-// 名称: 符号 → 数字 → 英文 A-Z (不分大小写) → 中文等其它文字 (中文按拼音), 与中文版 Windows 资源管理器一致。
-// 浏览器的 Intl.Collator 不支持调整文字顺序 (zh 会把汉字排在英文前), 所以先按首字符分组再比较。
+// Names: symbols → digits → English A-Z (case-insensitive) → Chinese and other scripts (Chinese by pinyin), matching File Explorer on Chinese Windows.
+// The browser's Intl.Collator can't reorder scripts (zh puts Chinese before English), so group by the first character before comparing.
 const collator = new Intl.Collator('zh-CN', { numeric: true, sensitivity: 'base' });
 const nameGroup = s => {
   const ch = s.trim().charAt(0);
@@ -414,7 +414,7 @@ function renderFiles(items) {
   if (items) fileItems = items;
   items = sortedItems();
   const box = $('#fileRows');
-  // 刷新后只保留仍存在的勾选
+  // After refreshing, only ticks on entries that still exist are kept
   const ids = new Set(items.map(x => String(x.id)));
   [...selected].forEach(id => { if (!ids.has(id)) selected.delete(id); });
   const total = items.reduce((a, x) => a + (x.size || 0), 0);
@@ -454,7 +454,7 @@ $('#fileList').addEventListener('change', e => {
   if (cb.checked) selected.add(cb.dataset.id); else selected.delete(cb.dataset.id);
   updateSelection();
 });
-// 点击整行即可勾选 (点文件名链接除外)
+// Clicking anywhere on the row ticks it (except the file name link)
 $('#fileList').addEventListener('click', e => {
   if (e.target.closest('a, input')) return;
   const cb = e.target.closest('.file-row')?.querySelector('input[data-id]');
@@ -481,7 +481,7 @@ $('#deleteSelected').onclick = async () => {
   setKey($('#cleanupMsg'), 'admin.working');
   try {
     const d = await api('/api/admin/files/delete', { ids });
-    // 被跳过的锁定文件保持勾选, 其余清空
+    // Locked files that were skipped stay ticked; the rest are cleared
     [...selected].forEach(id => { if (!fileItems.some(x => String(x.id) === id && x.locked)) selected.delete(id); });
     if (d.skipped_locked) setKey($('#cleanupMsg'), 'admin.cleanedSkipped', { n: d.removed, size: fmtSize(d.removed_bytes), m: d.skipped_locked });
     else setKey($('#cleanupMsg'), 'admin.cleaned', { n: d.removed, size: fmtSize(d.removed_bytes) });
@@ -505,7 +505,7 @@ async function setLocked(locked) {
 $('#lockSelected').onclick = () => setLocked(true);
 $('#unlockSelected').onclick = () => setLocked(false);
 
-// ---- 外部 API: 密钥管理; 使用说明是 admin.html 里的静态内容, 这里只填上本站地址和当前限制 ----
+// ---- External API: key management; the documentation is static content in admin.html, and this only fills in this site's address and current limits ----
 async function loadApiKeys() {
   const { keys } = await api('/api/admin/api-keys');
   $('#apiKeys').innerHTML = keys.length ? keys.map(k => `
@@ -549,7 +549,7 @@ $('#apiKeys').addEventListener('click', async e => {
   loadApiKeys().catch(() => {});
 });
 document.querySelectorAll('.api-origin').forEach(el => { el.textContent = location.origin; });
-// 给 AI 看的版本: 服务器按当前设置生成 (与 /api/v1/llms.txt 相同)
+// Version for AI: generated by the server from the current settings (same as /api/v1/llms.txt)
 let llmDoc = '';
 async function loadLlmDoc() {
   const r = await fetch('/api/admin/llm-doc');
@@ -574,7 +574,7 @@ $('#apiAiToggle').onclick = () => {
   $('#apiAiToggle').setAttribute('aria-expanded', open);
   setKey($('#apiAiToggle'), open ? 'admin.apiAiHide' : 'admin.apiAiShow');
 };
-// 代码示例右上角的「复制」按钮
+// "Copy" buttons at the top right of the code samples
 document.querySelectorAll('.api-code').forEach(pre => {
   const b = document.createElement('button');
   b.type = 'button'; b.className = 'pref-btn api-copy';
@@ -585,7 +585,7 @@ document.querySelectorAll('.api-code').forEach(pre => {
   };
   pre.appendChild(b);
 });
-// 「如何使用 API」里的上限说明: 打开页面、刷新数据、在「高级设置」里改了单文件上限后都重新读取
+// The limits in "How to use the API": re-read when the page opens, when data refreshes, and after the max file size changes under Advanced
 function loadApiLimits() {
   return fetch('/api/config', { cache: 'no-store' }).then(r => r.json()).then(c => {
     const vars = { text: fmtSize(c.max_text_bytes), days: c.retention_days };
@@ -597,7 +597,7 @@ loadApiLimits();
 
 const TZ = new Date().getTimezoneOffset();
 
-// 刷新全部数据; 统计接口失败 (未登录 / 会话过期) 时抛出
+// Refresh all data; throws when the stats endpoint fails (not logged in / session expired)
 async function load() {
   renderStats(await api('/api/admin/stats?tz=' + TZ));
   await Promise.all([loadVisitors(), loadFiles(), loadOverview(), loadSettings(), loadApiKeys(), loadLlmDoc(), loadApiLimits()]);
@@ -610,7 +610,7 @@ function showPanel(on) {
   if (on) revealActiveNav();
 }
 
-// 打开页面时: 已登录就直接显示后台, 否则显示登录框
+// When the page opens: show the admin panel if logged in, else the login box
 async function checkAuth() {
   try {
     await load();
@@ -620,7 +620,7 @@ async function checkAuth() {
   }
 }
 
-// 密码输错 / 次数过多被锁定时的提示 (登录和修改密码共用)
+// Messages for a wrong password / being locked after too many attempts (shared by login and password change)
 function pwFailKey(r, d) {
   if (r.status === 429) return ['admin.pwLocked', { t: { date: d.locked_until } }];
   if (d.remaining) return ['admin.pwWrongLeft', { n: d.remaining }];
@@ -652,7 +652,7 @@ $('#logout').onclick = async () => {
   location.reload();
 };
 
-// 手动添加: 走同一个封禁接口 (校验 IP 格式, 也不会封到自己)
+// Adding by hand uses the same block endpoint (checks the IP format, and won't block yourself)
 $('#blAdd').onclick = async () => {
   const ip = $('#blIp').value.trim();
   if (!ip) return;
@@ -677,11 +677,11 @@ document.querySelectorAll('.cleanup-btn').forEach(btn => {
   };
 });
 
-// ---- 左侧菜单: 按 #hash 切换视图, 刷新后停留在当前页 ----
-// 标签页列表取自页面里的 .admin-view, 新增标签页只需改 HTML (第一个为默认页)
+// ---- Side menu: switch views by #hash; stays on the current page after reload ----
+// The tab list comes from the .admin-view elements on the page; adding a tab only needs HTML (the first one is the default)
 const VIEWS = [...document.querySelectorAll('.admin-view')].map(el => el.dataset.view);
-// 窄屏时菜单是横向滚动的一行: 把当前项滚到中间 (只滚菜单本身, 不动页面)。
-// 后台还没显示 (登录框) 时量不出宽度, 所以登录后 showPanel 里会再调一次
+// On narrow screens the menu is a horizontally scrolling row: scroll the current item to the middle (only the menu scrolls, not the page).
+// Widths can't be measured while the panel isn't shown yet (login box), so showPanel calls this again after login
 function revealActiveNav() {
   const nav = $('.admin-nav'), a = nav.querySelector('a.active');
   if (a && nav.scrollWidth > nav.clientWidth) nav.scrollTo({ left: a.offsetLeft - nav.offsetLeft - (nav.clientWidth - a.offsetWidth) / 2, behavior: 'smooth' });
@@ -699,7 +699,7 @@ function showView() {
 }
 window.addEventListener('hashchange', showView);
 
-// ---- 总览图表: 纯 SVG 手绘, 不依赖外部库 ----
+// ---- Overview charts: hand-drawn SVG, no external libraries ----
 let overview = null;
 const trendState = (() => {
   try { const v = Number(localStorage.getItem('sw-admin-days')); if ([7, 14, 30].includes(v)) return { days: v }; } catch (e) {}
@@ -720,7 +720,7 @@ function showTip(html, x, y) {
 function hideTip() { tip.classList.add('hidden'); }
 const tipRow = (key, label, value) => `<div class="tip-row"><span>${key ? `<i class="key dot ${key}"></i>` : ''}${esc(label)}</span><span>${esc(value)}</span></div>`;
 
-// 坐标轴取整: 最大值向上取到 1/2/5×10^n, 刻度为整数
+// Round the axis: the maximum goes up to 1/2/5×10^n, ticks are integers
 function niceTicks(max, count = 4) {
   if (max <= 0) return [0, 1];
   const raw = max / count, mag = 10 ** Math.floor(Math.log10(raw));
@@ -746,12 +746,12 @@ function renderTrend() {
   const x = i => m.l + (data.length === 1 ? iw / 2 : i * iw / (data.length - 1));
   const y = v => m.t + ih - v / top * ih;
   const line = k => data.map((d, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)},${y(d[k]).toFixed(1)}`).join('');
-  // x 轴日期: 最多约 7 个, 末尾那天总是显示
+  // x-axis dates: at most about 7, the last day always shown
   const every = Math.ceil(data.length / Math.max(2, Math.floor(iw / 70)));
   const xl = data.map((d, i) => ((data.length - 1 - i) % every === 0) ? `<text x="${x(i)}" y="${H - 6}" text-anchor="middle">${esc(dayLabel(d.date, { month: 'numeric', day: 'numeric' }))}</text>` : '').join('');
   const yl = ticks.map(v => `<line x1="${m.l}" x2="${W - m.r}" y1="${y(v)}" y2="${y(v)}"/>`).join('');
   const yt = ticks.map(v => `<text x="${m.l - 8}" y="${y(v) + 4}" text-anchor="end">${compact(v)}</text>`).join('');
-  // 末端数值标签: 两条线末端离得够远才标, 否则交给图例和悬浮提示
+  // End value labels: only when the two lines end far enough apart; otherwise leave it to the legend and tooltip
   const last = data[data.length - 1], lx = x(data.length - 1);
   const ends = Math.abs(y(last.uploads) - y(last.downloads)) >= 14
     ? `<text class="lbl" x="${lx + 8}" y="${y(last.uploads) + 4}">${last.uploads}</text><text class="lbl" x="${lx + 8}" y="${y(last.downloads) + 4}">${last.downloads}</text>` : '';
@@ -783,7 +783,7 @@ function renderTrend() {
   hit.addEventListener('pointerleave', () => { hover.classList.add('hidden'); hideTip(); });
 }
 
-// 量文字宽度, 标签放不下时截断加省略号 (完整名称在悬浮提示里)
+// Measure text width; truncate labels that don't fit with an ellipsis (the full name is in the tooltip)
 const measureCtx = document.createElement('canvas').getContext('2d');
 function textWidth(s, size) {
   measureCtx.font = `${size}px ${getComputedStyle(document.body).fontFamily}`;
@@ -795,7 +795,7 @@ function fitText(s, size, max) {
   return s + '…';
 }
 
-// 横向条形图 (单一系列): rows = [{label, value, text, tip}]
+// Horizontal bar chart (single series): rows = [{label, value, text, tip}]
 function renderBars(box, rows, emptyKey) {
   if (!rows.length) { box.innerHTML = `<div class="chart-empty muted">${S(emptyKey)}</div>`; return; }
   const W = Math.max(280, box.clientWidth), rowH = 34, bar = 18;
@@ -806,7 +806,7 @@ function renderBars(box, rows, emptyKey) {
   const H = rows.length * rowH;
   const body = rows.map((r, i) => {
     const y0 = i * rowH + (rowH - bar) / 2, w = Math.max(2, r.value / max * iw), x0 = labelW, rr = Math.min(4, w / 2);
-    // 只有末端圆角, 基线一侧是直角
+    // Rounded only at the end; square on the baseline side
     const path = `M${x0},${y0}H${x0 + w - rr}Q${x0 + w},${y0} ${x0 + w},${y0 + rr}V${y0 + bar - rr}Q${x0 + w},${y0 + bar} ${x0 + w - rr},${y0 + bar}H${x0}Z`;
     return `<g data-i="${i}"><rect class="hit" x="0" y="${i * rowH}" width="${W}" height="${rowH}"/>
       <text class="cat" x="0" y="${y0 + bar / 2 + 4.5}">${esc(fitText(r.label, 13, labelW - 10))}</text>
@@ -840,7 +840,7 @@ function renderTypes() {
 function renderGeo() {
   const list = overview?.countries;
   if (!list) return;
-  // 前 7 个国家单独显示, 其余合并为「其他」
+  // The top 7 countries are shown individually, the rest merged into "Other"
   const head = list.slice(0, 7), rest = list.slice(7);
   const rows = head.map(c => ({ label: c.code ? (I18N.lang === 'zh' ? (c.zh || c.en) : (c.en || c.zh)) || c.code : t('admin.geoUnknown'), code: c.code, ips: c.ips, hits: c.hits }));
   if (rest.length) rows.push({ label: t('admin.geoOther'), code: '', ips: rest.reduce((a, c) => a + c.ips, 0), hits: rest.reduce((a, c) => a + c.hits, 0), other: true });
@@ -889,12 +889,12 @@ $('#trendRange').addEventListener('click', e => {
   loadOverview();
 });
 document.addEventListener('langchange', () => { if (overview) renderOverview(); });
-// 宽度变化 (含从隐藏切换到显示) 时按新宽度重画
+// Redraw at the new width when the width changes (including going from hidden to shown)
 let resizeTimer;
 new ResizeObserver(() => { clearTimeout(resizeTimer); resizeTimer = setTimeout(() => { if (overview) { renderTrend(); renderTypes(); renderGeo(); } }, 60); }).observe($('#trendChart'));
 
-// ---- 高级设置: 单文件大小上限 ----
-// 可选的单文件上限 (MB, 0 = 不限制); 服务器只接受这几个值
+// ---- Advanced: max file size ----
+// Max file size choices (MB, 0 = unlimited); the server only accepts these values
 const PRESETS = ['1024', '2048', '4096', '0'];
 let adminSettings = null;
 const fmtLimit = mb => mb === 0 ? t('admin.limitNone') : mb % 1024 === 0 ? `${mb / 1024} GB` : `${mb} MB`;
@@ -907,10 +907,10 @@ function renderLimitInfo() {
   const s = adminSettings, mb = chosenLimitMb();
   const lines = [`<div>${S('admin.limitCurrent', { v: fmtLimit(s.max_upload_mb) })}</div>`,
     `<div>${S('admin.limitCapacity', { free: fmtSize(s.disk.free), cap: fmtSize(s.capacity_bytes), reserve: fmtLimit(s.disk_reserve_bytes / 1048576) })}</div>`];
-  // 开启自动清理时, 可腾出的空间也算进最大可接收大小
+  // With auto cleanup on, space that can be freed counts toward the largest file that can be taken
   const maxCap = s.capacity_bytes + (s.auto_evict ? s.evictable_bytes : 0);
   if (mb === 0) lines.push(`<div>${S('admin.limitNoneNote')}</div>`);
-  // 超过 1 GB 的文件, 「通过 GitHub 下载」不再一步完成 (超过 2 GB 则没有)
+  // Files over 1 GB no longer download via GitHub in one step (over 2 GB, not at all)
   if (s.github_enabled && (mb === 0 || mb > 1024)) lines.push(`<div>${S('admin.limitGithub')}</div>`);
   if (mb >= 0 && (mb === 0 ? Infinity : mb * 1024 * 1024) > s.capacity_bytes) {
     if (mb > 0 && mb * 1024 * 1024 > maxCap) lines.push(`<div class="warn">⚠ ${S('admin.limitOverCap', { cap: fmtSize(maxCap) })}</div>`);
@@ -927,7 +927,7 @@ function renderEvict() {
   $('#evictInfo').innerHTML = lines.join('');
 }
 function renderSettings() {
-  // 以前设过的其它值 (如 500 MB) 照常生效, 「当前生效」里会显示; 这时哪个选项都不选中
+  // Another value set earlier (e.g. 500 MB) still applies and shows under "Currently in effect"; then no option is ticked
   const mb = String(adminSettings.max_upload_mb);
   document.querySelectorAll('#limitOptions input').forEach(r => { r.checked = r.value === mb; });
   renderLimitInfo();
@@ -951,7 +951,7 @@ $('#autoEvict').addEventListener('change', async e => {
   e.target.disabled = true;
   try {
     adminSettings = await api('/api/admin/settings', { auto_evict: on }, 'PUT');
-    // 只刷新开关相关的显示, 不重置上面还没保存的上限选择
+    // Only refresh what the switch affects, without resetting an unsaved limit choice above
     renderEvict(); renderLimitInfo();
     setKey($('#evictMsg'), on ? 'admin.evictOn' : 'admin.evictOff');
   } catch (err) {
@@ -972,7 +972,7 @@ $('#limitSave').onclick = async () => {
     adminSettings = await api('/api/admin/settings', { max_upload_mb: mb }, 'PUT');
     renderSettings();
     setKey($('#limitMsg'), 'admin.limitSaved');
-    // API 说明和给 AI 的文档里也写着单文件上限
+    // The API documentation and the AI document also state the max file size
     loadApiLimits(); loadLlmDoc().catch(() => {});
   } catch (e) {
     setKey($('#limitMsg'), 'admin.lockFailed', { msg: e.message });
@@ -980,7 +980,7 @@ $('#limitSave').onclick = async () => {
   btn.disabled = false;
 };
 
-// ---- 提取码位数 (4 / 6 / 8) ----
+// ---- Code length (4 / 6 / 8) ----
 function renderCodeLen() {
   const n = adminSettings && adminSettings.code_length; if (!n) return;
   document.querySelectorAll('#codeLenOptions input').forEach(r => { r.checked = Number(r.value) === n; });
@@ -1008,7 +1008,7 @@ renderVisControls();
 showView();
 checkAuth();
 
-// ---- 管理员密码 ----
+// ---- Admin password ----
 function renderPwSource() {
   const changed = adminSettings && adminSettings.admin_password_changed;
   $('#pwSource').innerHTML = `${S(changed ? 'admin.pwChanged' : 'admin.pwFromEnv')}<br>${S('admin.pwSignOut')}`;
