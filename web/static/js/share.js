@@ -500,10 +500,36 @@ function loadSnap() {
     sc.onload = res; sc.onerror = rej; document.head.append(sc);
   }));
 }
+// After a save prompt on a phone or tablet ("View / Download"): resolves once the page is in front again.
+// Signs: the page lost focus or was hidden and is back; or the person touches the page. If neither shows up, it starts after 20 s anyway.
+let backWhy = '';
+function backOnPage() {
+  const t0 = performance.now(), ms = () => Math.round(performance.now() - t0), log = [];
+  return new Promise(res => {
+    let left = false, over = false;
+    const evs = [[window, 'blur'], [window, 'focus'], [document, 'visibilitychange'], [window, 'pageshow'], [document, 'pointerup']];
+    const finish = (why, delay) => {
+      if (over) return; over = true;
+      for (const [tg, ev] of evs) tg.removeEventListener(ev, on, true);
+      clearTimeout(cap); backWhy = why + ms() + (log.length ? ' ' + log.join(' ') : '');
+      setTimeout(res, delay);
+    };
+    function on(e) {
+      const ty = e.type === 'visibilitychange' ? (document.hidden ? 'hide' : 'show') : e.type;
+      log.push(ty + ms());
+      if (ty === 'blur' || ty === 'hide') left = true;
+      else if ((ty === 'focus' || ty === 'show' || ty === 'pageshow') && left) finish('back', 350);
+      else if (ty === 'pointerup') finish('touch', 400);   // after the tap's click has gone through (e.g. "Save again")
+    }
+    for (const [tg, ev] of evs) tg.addEventListener(ev, on, true);
+    const cap = setTimeout(() => finish('timeout', 0), 20000);
+  });
+}
+
 // TEMPORARY (iPhone dust check): tell the server what the animation did, as a query string the request log records. Remove once settled.
 function snapReport(key, err) {
   try {
-    const s = Object.assign({}, window.Snap && Snap.stat, { k: key.replace('once.', ''), err: (err || (window.Snap && Snap.stat.err) || '').slice(0, 80),
+    const s = Object.assign({}, window.Snap && Snap.stat, { k: key.replace('once.', ''), why: backWhy, err: (err || (window.Snap && Snap.stat.err) || '').slice(0, 80),
       ios: /iP(hone|ad|od)/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1) ? 1 : 0,
       b: /CriOS/.test(navigator.userAgent) ? 'chrome' : /Chrome\//.test(navigator.userAgent) ? 'chromium' : /FxiOS/.test(navigator.userAgent) ? 'firefox' : /Safari/.test(navigator.userAgent) ? 'safari' : 'other' });
     fetch('/static/snap-report?' + new URLSearchParams(s), { keepalive: true }).catch(() => {});
@@ -601,11 +627,12 @@ async function e2eSave(d, src, once, opt = {}) {
       saveAgainBlob = await E2EDL.toBlob(src, info, onBytes);
       if (once) {
         await confirmOnce(); dlStatus('once.destroyedMem', null, 1); showSaveAgain(info.name);
-        const dusting = once.done && once.done('once.destroyedMem');
-        // Phones and tablets show a "Download?" prompt over the page, which would hide the animation: let it play first, then save
-        if (TOUCH_SAVE && dusting) await dusting;
+        E2EDL.saveBlob(saveAgainBlob, info.name);
+        // Phones and tablets show a "View / Download" prompt over the page: the dust waits until the page is in front again
+        if (once.done) once.done('once.destroyedMem', TOUCH_SAVE ? backOnPage() : null);
+        return;
       }
-      else dlStatus('e2e.saved', null, 1);
+      dlStatus('e2e.saved', null, 1);
       E2EDL.saveBlob(saveAgainBlob, info.name);
       return;
     }
@@ -844,13 +871,14 @@ function renderFile(d, filename, exp) {
   };
   // One-time end-to-end encrypted share: destroyed as soon as the file is confirmed saved completely; the page's buttons are disabled with it
   let destroyed = false;
-  const destroyedUi = (msgKey = 'once.destroyed') => {
+  // wait: a promise to wait for before the animation (the page being in front again after a save prompt)
+  const destroyedUi = (msgKey = 'once.destroyed', wait = null) => {
     if (destroyed) return;
     destroyed = true;
     for (const sel of ['#dlBtn', '#encTextBtn', '#ghBtn']) { const el = document.querySelector(sel); if (el) { el.classList.add('disabled'); el.setAttribute('aria-disabled', 'true'); el.disabled = true; el.removeAttribute('href'); } }
     const n = document.querySelector('#onceNote'); if (n) n.remove();
     addEventListener('beforeunload', e => { if (saveAgainBlob) { e.preventDefault(); e.returnValue = ''; } });
-    return snapAway(msgKey);
+    return Promise.resolve(wait).then(() => snapAway(msgKey));
   };
   const onceCtl = claimed => once ? { claimed, claim: claimOnce, done: destroyedUi } : null;
   bindGithub(d, filename, once ? { taken, retry: m => setNote('once.retryGh', { m }), ctl: onceCtl } : null);
