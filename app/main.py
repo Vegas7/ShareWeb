@@ -450,10 +450,11 @@ async def claim_share(token: str, request: Request):
 
 @app.post("/api/share/{token}/confirm")
 async def confirm_share(token: str, request: Request):
-    """End-to-end encrypted one-time share: the recipient's browser has the complete file (or text) and verified it; delete it now (see shareops.confirm_once)."""
+    """One-time share: the recipient's browser has the complete file (or text) and verified it, or copied the text; delete it now (see shareops.confirm_once).
+    Files must be end-to-end encrypted (otherwise the server sees the download itself); text shares may be either."""
     ip = ensure_not_blacklisted(request)
     row, owner = find_share(token, request)
-    if not row or not row["e2e"] or not await run_in_threadpool(confirm_once, row, owner):
+    if not row or not (row["e2e"] or row["type"] == "text") or not await run_in_threadpool(confirm_once, row, owner):
         raise HTTPException(404, "share not found or expired")
     log_event(ip, "ONE_TIME", "CONFIRMED", detail=f"SHARE_ID={row['id']}", user_agent=request.headers.get("user-agent", "-"))
     return {"ok": True}

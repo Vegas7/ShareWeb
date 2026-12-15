@@ -7,7 +7,7 @@
   <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
   <link rel="icon" href="/static/favicon-32.png" sizes="32x32" type="image/png">
   <link rel="apple-touch-icon" href="/static/apple-touch-icon.png">
-  <link rel="stylesheet" href="/static/css/app.css?v=20261217-1">
+  <link rel="stylesheet" href="/static/css/app.css?v=20261217-2">
   <script src="/static/js/prefs.js?v=20261213-2"></script>
 </head>
 <body class="home">
@@ -43,11 +43,11 @@
             <p class="compose-e2e" id="e2eNote"><svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><span id="e2eNoteText" data-i18n="index.e2eNote8">End-to-end encrypted. Only people with the link or code can open your files, not even us.</span> <a href="/special#privacy" data-i18n="index.e2eHow">How it works</a></p>
             <div class="compose-bar">
               <input id="fileInput" type="file" hidden multiple>
-              <button id="pickBtn" type="button" class="compose-pick" data-i18n-aria="index.pick" aria-label="Choose files"><svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg><span data-i18n="index.pick">Choose files</span></button>
               <button id="onceBtn" type="button" class="compose-once" aria-pressed="false" data-i18n-aria="once.chip" aria-label="One-time"><svg class="btn-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></svg><span data-i18n="once.chip">One-time</span></button>
               <span id="onceMsg" class="once-msg" data-i18n="once.note">Self-destruct after first download</span>
               <span id="onceBubble" class="once-bubble" aria-hidden="true" data-i18n="once.note">Self-destruct after first download</span>
-              <button id="textShareBtn" type="button" class="primary" data-i18n="index.textBtn">Create share</button>
+              <!-- One button: "Choose files" while the box is empty, "Share text" once there is text (see syncTextBtn in app.js) -->
+              <button id="textShareBtn" type="button" class="primary"><svg class="btn-icon tb-pick" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg><svg class="btn-icon tb-send" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg><span id="textBtnLabel" data-i18n="index.pick">Choose files</span></button>
             </div>
           </div>
           <div id="result" class="result-pane" aria-live="polite"></div>
@@ -85,6 +85,6 @@
   <script src="/static/js/sha256.js?v=20261217-1"></script>
   <script src="/static/js/e2e.js?v=20261217-1"></script>
   <script src="/static/js/e2e-zip.js?v=20261215-2"></script>
-  <script src="/static/js/app.js?v=20261216-2"></script>
+  <script src="/static/js/app.js?v=20261217-1"></script>
 </body>
 </html>

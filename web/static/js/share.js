@@ -8,7 +8,7 @@ I18N.add({
     'share.code': 'Share code',
     'share.clickToCopy': 'Click to copy',
     'share.copyText': 'Copy all text',
-    'share.copiedText': 'Text copied ✓',
+    'share.copiedText': 'Text copied ✓', 'share.copyAgain': 'Copy again',
     'share.imageTitle': 'Image share ✓',
     'share.copyImage': '📋 Copy image to clipboard',
     'share.copiedImage': 'Image copied ✓',
@@ -77,7 +77,7 @@ I18N.add({
     'share.code': '提取码',
     'share.clickToCopy': '点击复制',
     'share.copyText': '复制全部文字',
-    'share.copiedText': '已复制文字 ✓',
+    'share.copiedText': '已复制文字 ✓', 'share.copyAgain': '再次复制',
     'share.imageTitle': '图片共享 ✓',
     'share.copyImage': '📋 复制图片到剪贴板',
     'share.copiedImage': '已复制图片 ✓',
@@ -191,6 +191,7 @@ I18N.add({
     'once.destroyedMem': 'Decrypted and verified, and the share has been deleted from the server. If the file didn’t save, use “Save again”. Keep this page open until it’s saved.',
     'once.destroyedText': 'The encrypted text is ready and this one-time share has been deleted from the server. Copy the text below before you leave this page.',
     'once.goneTitle': 'This one-time share is gone',
+    'once.destroyedCopied': 'The text is on your clipboard, and this one-time share has been deleted from the server. Paste it somewhere before you leave this page.',
     'once.textE2E': 'One-time share: this text has been deleted from the server. Copy it before you leave this page.',
     'gh.e2eDirect': 'Downloading from GitHub and decrypting in this browser…',
     'gh.e2eRelease': 'GitHub serves this file still encrypted. Download it with “Open download”, then choose the downloaded file here to decrypt it.',
@@ -225,6 +226,7 @@ I18N.add({
     'once.destroyedMem': '已解密并校验，分享已从服务器删除。如果文件没有保存成功，请点“重新保存”。保存好之前不要关闭这个页面。',
     'once.destroyedText': '加密文本已生成，这个一次性分享已从服务器删除。离开页面前请先复制下面的文本。',
     'once.goneTitle': '这个一次性分享已销毁',
+    'once.destroyedCopied': '文字已复制到剪贴板，这个一次性分享已从服务器删除。离开本页前请先把它粘贴到别处。',
     'once.textE2E': '一次性分享：这段文字已从服务器删除，离开本页前请先复制。',
     'gh.e2eDirect': '正在从 GitHub 下载并在浏览器里解密…',
     'gh.e2eRelease': 'GitHub 上的文件仍是加密的。请先点“打开下载”下载它，再在这里选择下载好的文件进行解密。',
@@ -497,7 +499,8 @@ function loadSnap() {
     sc.onload = res; sc.onerror = rej; document.head.append(sc);
   }));
 }
-async function snapAway(msgKey) {
+// extra: an element to put in the confirmation (e.g. "Copy again")
+async function snapAway(msgKey, extra) {
   const card = document.querySelector('#shareState > .result-box'); if (!card) return;
   const keepText = msgKey === 'once.destroyedText';
   const again = document.querySelector('#saveAgainBtn');
@@ -515,6 +518,7 @@ async function snapAway(msgKey) {
   for (const el of gone) el.remove();
   card.prepend(panel);
   if (again) panel.append(again);
+  if (extra) panel.append(extra);
   const h1 = card.offsetHeight;
   if (matchMedia('(prefers-reduced-motion: reduce)').matches || Math.abs(h0 - h1) < 2) { panel.classList.add('show'); return; }
   Object.assign(card.style, { height: h0 + 'px', overflow: 'hidden' });
@@ -624,7 +628,20 @@ function renderText(d, exp) {
       <button class="primary accent wide" id="copyTextBtn" data-i18n="share.copyText">${esc(t('share.copyText'))}</button>
     </div>`;
   bindCodeAndSha(d);
-  document.querySelector('#copyTextBtn').onclick = e => { copy(d.text || ''); flash(e.currentTarget, 'share.copiedText', 'share.copyText'); };
+  document.querySelector('#copyTextBtn').onclick = async e => {
+    const btn = e.currentTarget, ok = await copy(d.text || '');
+    flash(btn, 'share.copiedText', 'share.copyText');
+    // One-time text: once it's copied, it turns to dust (end-to-end encrypted text was already deleted when opened; other text is deleted now).
+    // Only after a successful copy, so the text never vanishes without being on the clipboard. "Copy again" stays while the page is open.
+    if (!d.one_time || !ok || btn.dataset.gone) return;
+    btn.dataset.gone = '1';
+    if (!d.destroyed && !(d.destroyed = await confirmOnce())) { delete btn.dataset.gone; return; }
+    const again = document.createElement('button');
+    again.className = 'primary wide'; again.id = 'copyAgainBtn';
+    again.dataset.i18n = 'share.copyAgain'; again.textContent = t('share.copyAgain');
+    again.onclick = async () => { if (await copy(d.text || '')) flash(again, 'share.copiedText', 'share.copyAgain'); };
+    setTimeout(() => snapAway('once.destroyedCopied', again), 700);   // let "Text copied ✓" show first
+  };
 }
 
 function renderImage(d, filename, exp) {
