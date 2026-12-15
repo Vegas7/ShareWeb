@@ -252,12 +252,22 @@ async function copy(text) {
   try {
     const a = document.createElement('textarea');
     a.value = text; a.setAttribute('readonly', ''); a.style.position = 'fixed'; a.style.opacity = '0';
-    document.body.appendChild(a); a.select();
+    document.body.appendChild(a); a.focus(); a.select();   // focused, so the plain-text copy handler below leaves it alone
     const ok = document.execCommand('copy');
     a.remove();
     return ok;
   } catch (e) { return false; }
 }
+
+// Copying selected page text (Ctrl+C / ⌘C / right-click Copy) puts plain text only on the clipboard, so pasting elsewhere doesn't bring
+// along the page's fonts, colours and background. Inputs and text boxes copy plain text by themselves, so they're left alone.
+document.addEventListener('copy', e => {
+  const a = document.activeElement;
+  if (a && (a.tagName === 'TEXTAREA' || a.tagName === 'INPUT')) return;
+  const sel = getSelection(); if (!sel || sel.isCollapsed || !e.clipboardData) return;
+  e.clipboardData.setData('text/plain', sel.toString());
+  e.preventDefault();
+});
 
 // Local history (IndexedDB, only in this browser): the home page records uploads, the retrieve page records shares received
 function openDB() {
