@@ -490,14 +490,24 @@ function placeProgress(anchor) {
   anchor.after(p); p.after(...extra);
 }
 let saveAgainBlob = null;
+const TOUCH_SAVE = E2EDL.isMobile || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);   // iPads report a Mac
 // After a one-time share is destroyed: the file details and download buttons "turn to dust" (snap.js, loaded only when needed), and the card shrinks to a confirmation.
 // The title goes too. What stays: the "Save again" button; and when encrypted text was generated, the whole encrypted text area (the text still needs copying).
 let snapLoad = null;
 function loadSnap() {
   return snapLoad || (snapLoad = new Promise((res, rej) => {
-    const sc = document.createElement('script'); sc.src = '/static/js/snap.js?v=20261216-2';
+    const sc = document.createElement('script'); sc.src = '/static/js/snap.js?v=20261218-1';
     sc.onload = res; sc.onerror = rej; document.head.append(sc);
   }));
+}
+// TEMPORARY (iPhone dust check): tell the server what the animation did, as a query string the request log records. Remove once settled.
+function snapReport(key, err) {
+  try {
+    const s = Object.assign({}, window.Snap && Snap.stat, { k: key.replace('once.', ''), err: (err || (window.Snap && Snap.stat.err) || '').slice(0, 80),
+      ios: /iP(hone|ad|od)/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1) ? 1 : 0,
+      b: /CriOS/.test(navigator.userAgent) ? 'chrome' : /Chrome\//.test(navigator.userAgent) ? 'chromium' : /FxiOS/.test(navigator.userAgent) ? 'firefox' : /Safari/.test(navigator.userAgent) ? 'safari' : 'other' });
+    fetch('/static/snap-report?' + new URLSearchParams(s), { keepalive: true }).catch(() => {});
+  } catch (_) {}
 }
 // extra: an element to put in the confirmation (e.g. "Copy again")
 async function snapAway(msgKey, extra) {
@@ -511,8 +521,10 @@ async function snapAway(msgKey, extra) {
   panel.innerHTML = `<div class="once-gone-icon" aria-hidden="true">${ONCE_ICON.replace(/width="16" height="16"/, 'width="24" height="24"')}</div>
     <div class="once-gone-title" data-i18n="once.goneTitle">${esc(t('once.goneTitle'))}</div>
     <p class="meta" data-i18n="${msgKey}">${esc(t(msgKey))}</p>`;
+  let snapErr = '';
   try { await loadSnap(); await Snap.dust(gone); }
-  catch (e) { for (const el of gone) el.style.visibility = 'hidden'; }
+  catch (e) { snapErr = String(e && e.message || e); for (const el of gone) el.style.visibility = 'hidden'; }
+  snapReport(msgKey, snapErr);
   // Shrink the card height smoothly: measure the heights before and after, then transition
   const h0 = card.offsetHeight;
   for (const el of gone) el.remove();
@@ -587,7 +599,12 @@ async function e2eSave(d, src, once, opt = {}) {
       if (d.size > E2EDL.MEM_CAP) { dlStatus(opt.noSW ? 'e2e.takenOverBig' : 'e2e.tooBig'); return; }
       if (!await claim()) return;
       saveAgainBlob = await E2EDL.toBlob(src, info, onBytes);
-      if (once) { await confirmOnce(); dlStatus('once.destroyedMem', null, 1); showSaveAgain(info.name); once.done && once.done('once.destroyedMem'); }
+      if (once) {
+        await confirmOnce(); dlStatus('once.destroyedMem', null, 1); showSaveAgain(info.name);
+        const dusting = once.done && once.done('once.destroyedMem');
+        // Phones and tablets show a "Download?" prompt over the page, which would hide the animation: let it play first, then save
+        if (TOUCH_SAVE && dusting) await dusting;
+      }
       else dlStatus('e2e.saved', null, 1);
       E2EDL.saveBlob(saveAgainBlob, info.name);
       return;
@@ -833,7 +850,7 @@ function renderFile(d, filename, exp) {
     for (const sel of ['#dlBtn', '#encTextBtn', '#ghBtn']) { const el = document.querySelector(sel); if (el) { el.classList.add('disabled'); el.setAttribute('aria-disabled', 'true'); el.disabled = true; el.removeAttribute('href'); } }
     const n = document.querySelector('#onceNote'); if (n) n.remove();
     addEventListener('beforeunload', e => { if (saveAgainBlob) { e.preventDefault(); e.returnValue = ''; } });
-    snapAway(msgKey);
+    return snapAway(msgKey);
   };
   const onceCtl = claimed => once ? { claimed, claim: claimOnce, done: destroyedUi } : null;
   bindGithub(d, filename, once ? { taken, retry: m => setNote('once.retryGh', { m }), ctl: onceCtl } : null);

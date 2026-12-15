@@ -5,6 +5,7 @@
   'use strict';
   const reduced = () => g.matchMedia && g.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const MAX_PARTS = 36000;
+  const stat = {};   // What the last run did (read by share.js for a temporary diagnostic report)
 
   function parseColor(c) {
     const m = /rgba?\(([^)]+)\)/.exec(c || ''); if (!m) return null;
@@ -103,14 +104,17 @@
   }
 
   async function dust(els) {
+    for (const k in stat) delete stat[k];
+    stat.stage = 'start'; stat.hidden = document.hidden ? 1 : 0; stat.focus = document.hasFocus() ? 1 : 0;
     els = els.filter(el => el && el.getClientRects().length);
-    if (!els.length) return;
-    if (reduced()) return fade(els);
+    if (!els.length) { stat.stage = 'noels'; return; }
+    if (reduced()) { stat.stage = 'reduced'; return fade(els); }
     const rs = els.map(el => el.getBoundingClientRect());
     const L = Math.min(...rs.map(r => r.left)), T = Math.min(...rs.map(r => r.top));
     const R = Math.max(...rs.map(r => r.right)), Bt = Math.max(...rs.map(r => r.bottom));
     const W = Math.ceil(R - L), H = Math.ceil(Bt - T);
-    if (W < 1 || H < 1) return fade(els);
+    stat.w = W; stat.h = H; stat.dpr = g.devicePixelRatio || 1;
+    if (W < 1 || H < 1) { stat.stage = 'empty'; return fade(els); }
     // Extra canvas room to the right and above for the drifting particles (without leaving the window)
     const padT = Math.min(140, T + scrollY), padR = Math.max(0, Math.min(220, document.documentElement.clientWidth - R));
     const ow = W + padR, oh = H + padT + 20, dpr = Math.min(2, g.devicePixelRatio || 1);
@@ -121,13 +125,15 @@
     };
     const base = mk(dpr), fx = mk(1);
     const bctx = base.getContext('2d');
+    if (!bctx) { stat.stage = 'noctx'; return fade(els); }
+    stat.stage = 'paint';
     bctx.scale(dpr, dpr); bctx.translate(0, padT);
-    try { for (const el of els) await paint(bctx, el, L, T, 1); } catch (e) { return fade(els); }
+    try { for (const el of els) await paint(bctx, el, L, T, 1); } catch (e) { stat.stage = 'paint-err'; stat.err = String(e && e.message || e); return fade(els); }
     bctx.setTransform(1, 0, 0, 1, 0, 0); bctx.globalAlpha = 1;
 
     // Sample particles (in CSS pixels; with too many particles, make them bigger so phones stay smooth)
     let px;
-    try { px = bctx.getImageData(0, Math.round(padT * dpr), Math.ceil(W * dpr), Math.ceil(H * dpr)); } catch (e) { return fade(els); }
+    try { px = bctx.getImageData(0, Math.round(padT * dpr), Math.ceil(W * dpr), Math.ceil(H * dpr)); } catch (e) { stat.stage = 'read-err'; stat.err = String(e && e.message || e); return fade(els); }
     const pw = px.width, d = px.data;
     let filled = 0; for (let i = 3; i < d.length; i += 16) if (d[i] > 0) filled += 4;
     const B = Math.max(2, Math.ceil(Math.sqrt(filled / (dpr * dpr) / MAX_PARTS)));   // Particle size (CSS pixels)
@@ -146,7 +152,7 @@
       vx.push(0.05 + Math.random() * 0.11); vy.push(-(0.015 + Math.random() * 0.07));
       lf.push(900 + Math.random() * 700); ph.push(Math.random() * 6.283);
     }
-    const n = xs.length; if (!n) return fade(els);
+    const n = xs.length; stat.n = n; if (!n) { stat.stage = 'nopix'; return fade(els); }
     const AFTER = 900;   // Afterimage: once the particles drift away, a faint grey-brown shadow stays in place and fades out after this long
     let end = 0; for (let i = 0; i < n; i++) end = Math.max(end, dl[i] + Math.max(lf[i], AFTER));
 
@@ -158,10 +164,15 @@
       if (x < 0 || y < 0 || x + B > fw || y + B > fh) return;
       for (let j = 0; j < B; j++) { let o = ((y + j) * fw + x) * 4; for (let q = 0; q < B; q++, o += 4) { buf[o] = r; buf[o + 1] = gg; buf[o + 2] = b; buf[o + 3] = a; } }
     };
+    stat.stage = 'run'; stat.frames = 0; stat.gap = 0;
+    const t0 = performance.now();
     await new Promise(res => {
-      const t0 = performance.now();
+      // Animation clock: moves at most 50 ms per frame, so if frames stop for a while (a system dialog in front, switching apps)
+      // the animation carries on where it was instead of jumping to the end
+      let t = 0, last = null;
       const frame = now => {
-        const t = now - t0; buf.fill(0);
+        if (last !== null) { const dt = now - last; stat.gap = Math.max(stat.gap, Math.round(dt)); t += Math.min(dt, 50); }
+        last = now; stat.frames++; buf.fill(0);
         for (let i = 0; i < n; i++) {   // Draw the afterimage first; the drifting particles are drawn over it
           const age = t - dl[i]; if (age < 0 || age >= AFTER) continue;
           if (!gone[i]) { gone[i] = 1; bctx.clearRect(Math.floor(xs[i] * dpr), Math.floor((ys[i] + padT) * dpr), Math.ceil(B * dpr) + 1, Math.ceil(B * dpr) + 1); }
@@ -184,7 +195,8 @@
       requestAnimationFrame(frame);
     });
     base.remove(); fx.remove();
+    stat.stage = 'done'; stat.ms = Math.round(performance.now() - t0); stat.hidden2 = document.hidden ? 1 : 0; stat.focus2 = document.hasFocus() ? 1 : 0;
   }
 
-  g.Snap = { dust };
+  g.Snap = { dust, stat };
 })(self);
