@@ -347,14 +347,24 @@ function bindGithub(d, filename, once) {
   if (!d.github) return;
   const ghBtn = document.querySelector('#ghBtn');
   const ghLabel = document.querySelector('#ghBtnLabel');  // Change only the text, keep the GitHub icon
+  // Up to 1 GiB, end-to-end encrypted files come from GitHub as pieces the page decrypts itself (larger ones: a download, then decrypt by hand)
+  const ghDirect = d.e2e && (d.size || 0) <= 1024 * 1024 * 1024;
   ghBtn.onclick = async () => {
     const msg = document.querySelector('#ghMsg');
+    // Desktop Chrome / Edge: open "Save as" right at the click. The browser only allows it within a few seconds of the click, and getting the
+    // GitHub link can take longer (a one-time file is only copied to GitHub now). Cancelling stops here, before a one-time share is used up
+    let handle = null;
+    if (ghDirect && E2EDL.canFSA) {
+      try { handle = await E2EDL.pickFile(filename); } catch (e) { handle = undefined; }
+      if (handle === null) return;
+    }
+    const dropHandle = () => { if (handle && handle.remove) handle.remove().catch(() => {}); handle = null; };   // the empty file "Save as" created
     ghBtn.disabled = true; setKey(ghLabel, 'gh.loading'); setKey(msg, null);
     // The first fetch of a large file has to upload it to GitHub first; after 3 seconds, say so.
     const slow = setTimeout(() => setKey(ghLabel, 'gh.preparing'), 3000);
     try {
       const r = await fetch(`/api/share/${encodeURIComponent(token)}/github`);
-      if (once && r.status === 404) { clearTimeout(slow); setKey(ghLabel, 'gh.btn'); once.taken(); return; }
+      if (once && r.status === 404) { clearTimeout(slow); setKey(ghLabel, 'gh.btn'); dropHandle(); once.taken(); return; }
       const j = await r.json();
       if (!r.ok || !j.url) throw new Error(j.detail || t('gh.unavailable'));
       if (once && j.retry_minutes) once.retry(j.retry_minutes);
@@ -364,7 +374,7 @@ function bindGithub(d, filename, once) {
         setKey(msg, 'gh.e2eDirect');
         // The large file is split into pieces on GitHub: fetch them one by one (each piece's link is requested from the server right before)
         const src = j.pieces ? { url: j.url, cross: true, pieces: { n: j.pieces, api: `/api/share/${encodeURIComponent(token)}/github/piece/` } } : { url: j.url, cross: true };
-        e2eSave(d, src, once && once.ctl ? once.ctl(true) : null, { anchor: msg });
+        e2eSave(d, src, once && once.ctl ? once.ctl(true) : null, { anchor: msg, handle });
         return;
       }
       const wrap = document.querySelector('#ghLinkWrap');
@@ -386,14 +396,15 @@ function bindGithub(d, filename, once) {
         const pick = document.querySelector('#ghDecrypt'); pick.classList.remove('hidden');
         document.querySelector('#ghFile').onchange = ev => {
           const f = ev.target.files[0]; ev.target.value = '';
-          if (f) e2eSave(d, { file: f }, once && once.ctl ? once.ctl(true) : null, { anchor: document.querySelector('#ghDecrypt') });
+          if (f) e2eSave(d, { file: f }, once && once.ctl ? once.ctl(true) : null, { anchor: document.querySelector('#ghDecrypt'), handle });
+          handle = null;
         };
       }
       window.open(j.url, '_blank', 'noopener');
       clearTimeout(slow);
       setKey(ghLabel, 'gh.done'); ghBtn.disabled = false;
     } catch (e) {
-      clearTimeout(slow);
+      clearTimeout(slow); dropHandle();
       setKey(msg, 'gh.failed', { msg: e.message });
       ghBtn.disabled = false; setKey(ghLabel, 'gh.btn');
     }
@@ -496,7 +507,7 @@ const TOUCH_SAVE = E2EDL.isMobile || (/Macintosh/.test(navigator.userAgent) && n
 let snapLoad = null;
 function loadSnap() {
   return snapLoad || (snapLoad = new Promise((res, rej) => {
-    const sc = document.createElement('script'); sc.src = '/static/js/snap.js?v=20261218-2';
+    const sc = document.createElement('script'); sc.src = '/static/js/snap.js?v=20261219-1';
     sc.onload = res; sc.onerror = rej; document.head.append(sc);
   }));
 }
@@ -588,9 +599,11 @@ async function e2eSave(d, src, once, opt = {}) {
   try {
     // Desktop Chrome / Edge: always use "Save as", with the page writing the file itself. This isn't a browser download, so download managers such as IDM don't take over
     if (E2EDL.canFSA) {
-      let handle = null;
-      try { handle = await E2EDL.pickFile(info.name); } catch (e) { handle = undefined; }
-      if (handle === null) return;   // The user cancelled
+      let handle = opt.handle || null;   // opt.handle: "Save as" was already opened at the click (Download via GitHub)
+      if (!handle) {
+        try { handle = await E2EDL.pickFile(info.name); } catch (e) { handle = undefined; }
+        if (handle === null) return;   // The user cancelled
+      }
       // The browser won't open "Save as": too long since the last click (e.g. spent a while choosing the file to decrypt, or fetched the file from GitHub first).
       // Don't switch to a browser download (download managers such as IDM would take over and can't get the decrypted file); ask the user to click again
       if (handle === undefined && !opt.asked) {

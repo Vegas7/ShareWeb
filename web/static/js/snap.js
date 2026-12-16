@@ -5,6 +5,9 @@
   'use strict';
   const reduced = () => g.matchMedia && g.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const MAX_PARTS = 36000;
+  // Sine table for the particles' wobble (a few pixels, so 1024 steps per turn is plenty): cheaper than Math.sin / Math.cos per particle per frame
+  const SIN = new Float32Array(1024); for (let i = 0; i < 1024; i++) SIN[i] = Math.sin(i / 1024 * 2 * Math.PI);
+  const TURN = 1024 / (2 * Math.PI);
 
   function parseColor(c) {
     const m = /rgba?\(([^)]+)\)/.exec(c || ''); if (!m) return null;
@@ -129,7 +132,7 @@
     // Sample particles (in CSS pixels; with too many particles, make them bigger so phones stay smooth)
     let px;
     try { px = bctx.getImageData(0, Math.round(padT * dpr), Math.ceil(W * dpr), Math.ceil(H * dpr)); } catch (e) { return fade(els); }
-    const pw = px.width, d = px.data;
+    const pw = px.width, d = px.data, d32 = new Uint32Array(d.buffer, d.byteOffset, d.length >> 2);
     let filled = 0; for (let i = 3; i < d.length; i += 16) if (d[i] > 0) filled += 4;
     const B = Math.max(2, Math.ceil(Math.sqrt(filled / (dpr * dpr) / MAX_PARTS)));   // Particle size (CSS pixels)
     const xs = [], ys = [], cols = [], dl = [], vx = [], vy = [], lf = [], ph = [];
@@ -139,8 +142,10 @@
       // which then neither become particles nor get erased, leaving a dotted line at the end of the animation
       let i = -1, best = 0;
       const y1 = Math.min(ph_, Math.ceil((y + B) * dpr)), x1 = Math.min(pw, Math.ceil((x + B) * dpr));
-      for (let yy = Math.floor(y * dpr); yy < y1; yy++) for (let j = (yy * pw + Math.floor(x * dpr)) * 4, je = (yy * pw + x1) * 4; j < je; j += 4)
-        if (d[j + 3] > best) { best = d[j + 3]; i = j; }
+      scan: for (let yy = Math.floor(y * dpr); yy < y1; yy++) for (let j = yy * pw + Math.floor(x * dpr), je = yy * pw + x1; j < je; j++) {
+        const v = d32[j]; if (!v) continue;   // fully transparent (most of the area): one read per pixel
+        const a = d[j * 4 + 3]; if (a > best) { best = a; i = j * 4; if (a === 255) break scan; }
+      }
       if (best === 0) continue;
       xs.push(x); ys.push(y); cols.push(d[i], d[i + 1], d[i + 2], Math.max(d[i + 3], 120));
       dl.push(1500 * (0.72 * x / Math.max(W, 1) + 0.28 * noise(x, y, 26)) + Math.random() * 160);
@@ -149,40 +154,71 @@
     }
     const n = xs.length; if (!n) return fade(els);
     const AFTER = 900;   // Afterimage: once the particles drift away, a faint grey-brown shadow stays in place and fades out after this long
-    let end = 0; for (let i = 0; i < n; i++) end = Math.max(end, dl[i] + Math.max(lf[i], AFTER));
+    const LONGEST = 1600;   // The longest a particle lives (lf below is at most 1600 ms, the afterimage 900 ms)
+    // Particles in order of when they set off, in typed arrays: each frame only visits those that are under way
+    // (from lo, the first not yet finished, up to hi, the first not yet started; loA likewise for the afterimages) instead of all of them twice
+    // Sort with the built-in numeric sort of a typed array (much faster than a comparison function): key = start time in 1/16 ms, then the index
+    const ord = new Float64Array(n); for (let i = 0; i < n; i++) ord[i] = Math.floor(dl[i] * 16) * 65536 + i;
+    ord.sort();
+    const X = new Float32Array(n), Y = new Float32Array(n), D = new Float32Array(n), VX = new Float32Array(n), VY = new Float32Array(n),
+      LF = new Float32Array(n), PH = new Float32Array(n), C = new Uint8Array(n * 4);
+    let end = 0;
+    for (let k = 0; k < n; k++) {
+      const i = ord[k] % 65536;
+      X[k] = xs[i]; Y[k] = ys[i] + padT; D[k] = dl[i]; VX[k] = vx[i]; VY[k] = vy[i]; LF[k] = lf[i]; PH[k] = ph[i];
+      C[k * 4] = cols[i * 4]; C[k * 4 + 1] = cols[i * 4 + 1]; C[k * 4 + 2] = cols[i * 4 + 2]; C[k * 4 + 3] = cols[i * 4 + 3];
+      end = Math.max(end, dl[i] + Math.max(lf[i], AFTER));
+    }
 
     document.body.append(base, fx);
     for (const el of els) el.style.visibility = 'hidden';
-    const fctx = fx.getContext('2d'), img = fctx.createImageData(fx.width, fx.height), buf = img.data, fw = fx.width, fh = fx.height;
-    const gone = new Uint8Array(n);
+    const fctx = fx.getContext('2d'), img = fctx.createImageData(fx.width, fx.height), fw = fx.width, fh = fx.height;
+    const px32 = new Uint32Array(img.data.buffer);   // one write per pixel instead of four
+    const LE = new Uint8Array(new Uint32Array([1]).buffer)[0] === 1;
+    // Only the area drawn in (this frame and the last) is cleared and handed to the canvas, not the whole canvas
+    let x0, y0, x1, y1, px0 = 0, py0 = 0, px1 = 0, py1 = 0;
     const put = (x, y, r, gg, b, a) => {
       if (x < 0 || y < 0 || x + B > fw || y + B > fh) return;
-      for (let j = 0; j < B; j++) { let o = ((y + j) * fw + x) * 4; for (let q = 0; q < B; q++, o += 4) { buf[o] = r; buf[o + 1] = gg; buf[o + 2] = b; buf[o + 3] = a; } }
+      const v = LE ? ((a << 24) | (b << 16) | (gg << 8) | r) >>> 0 : ((r << 24) | (gg << 16) | (b << 8) | a) >>> 0;
+      for (let j = 0, o = y * fw + x; j < B; j++, o += fw) for (let q = 0; q < B; q++) px32[o + q] = v;
+      if (x < x0) x0 = x; if (y < y0) y0 = y; if (x + B > x1) x1 = x + B; if (y + B > y1) y1 = y + B;
     };
+    const cell = Math.ceil(B * dpr) + 1;
     await new Promise(res => {
       // Animation clock: moves at most 50 ms per frame, so if frames stop for a while (a system dialog in front, switching apps)
       // the animation carries on where it was instead of jumping to the end
-      let t = 0, last = null;
+      let t = 0, last = null, lo = 0, loA = 0, hi = 0;
       const frame = now => {
         if (last !== null) t += Math.min(now - last, 50);
-        last = now; buf.fill(0);
-        for (let i = 0; i < n; i++) {   // Draw the afterimage first; the drifting particles are drawn over it
-          const age = t - dl[i]; if (age < 0 || age >= AFTER) continue;
-          if (!gone[i]) { gone[i] = 1; bctx.clearRect(Math.floor(xs[i] * dpr), Math.floor((ys[i] + padT) * dpr), Math.ceil(B * dpr) + 1, Math.ceil(B * dpr) + 1); }
-          const k = age / AFTER, m = Math.min(1, age / 250), c = i * 4;
-          put(xs[i], ys[i] + padT, cols[c] + (138 - cols[c]) * m, cols[c + 1] + (120 - cols[c + 1]) * m, cols[c + 2] + (100 - cols[c + 2]) * m, cols[c + 3] * 0.55 * (1 - k));
+        last = now;
+        for (let y = py0; y < py1; y++) px32.fill(0, y * fw + px0, y * fw + px1);   // clear what the last frame drew
+        x0 = fw; y0 = fh; x1 = 0; y1 = 0;
+        while (lo < n && t - D[lo] > LONGEST) lo++;
+        while (loA < n && t - D[loA] >= AFTER) loA++;
+        // Particles setting off now: cut their cells out of the picture, all in one go
+        const h0 = hi; while (hi < n && D[hi] <= t) hi++;
+        if (hi > h0) {
+          bctx.save(); bctx.globalCompositeOperation = 'destination-out'; bctx.beginPath();
+          for (let k = h0; k < hi; k++) bctx.rect(Math.floor(X[k] * dpr), Math.floor(Y[k] * dpr), cell, cell);
+          bctx.fill(); bctx.restore();
         }
-        for (let i = 0; i < n; i++) {
-          const age = t - dl[i]; if (age < 0) continue;
-          if (!gone[i]) { gone[i] = 1; bctx.clearRect(Math.floor(xs[i] * dpr), Math.floor((ys[i] + padT) * dpr), Math.ceil(B * dpr) + 1, Math.ceil(B * dpr) + 1); }
-          if (age > lf[i]) continue;
-          const k = age / lf[i], m = Math.min(1, k * 1.6);
-          const x = xs[i] + vx[i] * age + Math.sin(age * 0.006 + ph[i]) * 3 * k;
-          const y = ys[i] + padT + vy[i] * age + Math.cos(age * 0.004 + ph[i]) * 2 * k;
-          const c = i * 4;   // The colour gradually turns into grey-brown dust while fading
-          put(Math.round(x), Math.round(y), cols[c] + (138 - cols[c]) * m, cols[c + 1] + (120 - cols[c + 1]) * m, cols[c + 2] + (100 - cols[c + 2]) * m, cols[c + 3] * (1 - k * k));
+        for (let k = loA; k < hi; k++) {   // Draw the afterimage first; the drifting particles are drawn over it
+          const age = t - D[k];
+          const q = age / AFTER, m = age < 250 ? age / 250 : 1, c = k * 4;
+          put(X[k], Y[k], (C[c] + (138 - C[c]) * m + .5) | 0, (C[c + 1] + (120 - C[c + 1]) * m + .5) | 0, (C[c + 2] + (100 - C[c + 2]) * m + .5) | 0, (C[c + 3] * 0.55 * (1 - q) + .5) | 0);
         }
-        fctx.putImageData(img, 0, 0);
+        for (let k = lo; k < hi; k++) {
+          const age = t - D[k]; if (age > LF[k]) continue;
+          const q = age / LF[k], m = Math.min(1, q * 1.6), c = k * 4;
+          const x = X[k] + VX[k] * age + SIN[((age * 0.006 + PH[k]) * TURN) & 1023] * 3 * q;
+          const y = Y[k] + VY[k] * age + SIN[((age * 0.004 + PH[k]) * TURN + 256) & 1023] * 2 * q;   // +256: cosine
+          // The colour gradually turns into grey-brown dust while fading
+          put(Math.round(x), Math.round(y), (C[c] + (138 - C[c]) * m + .5) | 0, (C[c + 1] + (120 - C[c + 1]) * m + .5) | 0, (C[c + 2] + (100 - C[c + 2]) * m + .5) | 0, (C[c + 3] * (1 - q * q) + .5) | 0);
+        }
+        // Hand the canvas the area that changed: last frame's (now cleared) together with this frame's
+        const ux0 = Math.min(x0, px1 > px0 ? px0 : fw), uy0 = Math.min(y0, py1 > py0 ? py0 : fh), ux1 = Math.max(x1, px1), uy1 = Math.max(y1, py1);
+        if (ux1 > ux0 && uy1 > uy0) fctx.putImageData(img, 0, 0, ux0, uy0, ux1 - ux0, uy1 - uy0);
+        if (x1 > x0) { px0 = x0; py0 = y0; px1 = x1; py1 = y1; } else { px0 = py0 = px1 = py1 = 0; }
         if (t < end) requestAnimationFrame(frame); else res();
       };
       requestAnimationFrame(frame);
