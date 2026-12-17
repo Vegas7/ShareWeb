@@ -217,14 +217,15 @@ button,.button{font:inherit}
 .result-pane .cbox,.result-pane .copy-box{background:var(--field)}
 .rp-head{display:flex;flex-direction:column;align-items:center;gap:2px;max-width:100%}
 .rp-title{display:flex;align-items:center;gap:8px;margin:0;font-size:19px;font-weight:600}
+.rp-chips{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;max-width:100%;margin-top:6px}
+.rp-flags{display:inline-flex;gap:6px;flex:none}
+.rp-chip{display:inline-flex;align-items:center;gap:5px;min-width:0;max-width:100%;padding:3px 10px;border-radius:999px;font-size:12px;font-weight:500;line-height:1.4;white-space:nowrap;color:var(--muted);background:var(--field)}
+.rp-chip svg{flex:none;width:13px;height:13px}
+.rp-chip.e2e-badge{margin:0;font-weight:500}
+.rp-chip.rp-once{color:var(--warn);background:var(--warn-soft)}
+.rp-file b{min-width:0;overflow:hidden;text-overflow:ellipsis;font-weight:600;color:var(--text)}
+.rp-size{flex:none}
 .rp-check{flex:none;width:24px;height:24px;color:var(--ok)}
-.rp-meta{margin:0;font-size:13px;color:var(--muted);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.rp-meta b{font-weight:600;color:var(--text)}
-.rp-meta .rp-once{color:var(--warn);font-weight:500}
-.rp-meta .rp-once svg{width:13px;height:13px;vertical-align:-2px;margin-right:3px}
-.rp-badge{margin:4px 0 3px}
-.rp-meta.rp-tail{white-space:normal;overflow:visible}
-.rp-badge .e2e-badge{margin-left:0}
 .result-pane .copy-block.rp-copy{width:100%;margin:0;align-items:center;gap:inherit;text-align:center}
 .result-pane .copy-code-group{margin:0;align-self:center}
 /* The link and two buttons on one line; without enough width the buttons wrap to the next line (centred) */

@@ -32,11 +32,11 @@ I18N.add({
 I18N.add({
   en:{'index.e2eNote8':'End-to-end encrypted. Only people with the link or code can open your files, not even us.',
     'index.e2eNoteLink':'End-to-end encrypted. Only people with the link or code can open your files.','index.e2eHow':'How it works','upload.encrypting':'Encrypting in your browser {p}%','upload.e2eFailed':'Could not encrypt this file in your browser: {msg}',
-    'result.e2e':'End-to-end encrypted','result.noCode':'No code this time (it was just taken). Share the link instead.'},
+    'result.e2e':'End-to-end encrypted','result.e2eShort':'Encrypted','result.noCode':'No code this time (it was just taken). Share the link instead.'},
   zh:{'index.e2eNote8':'端到端加密。只有持有链接或提取码的人能打开你的文件，我们也不能。',
     'index.e2eNoteLink':'端到端加密。只有持有链接或提取码的人能打开你的文件。','index.e2eHow':'了解原理',
     'upload.encrypting':'正在浏览器里加密 {p}%','upload.e2eFailed':'无法在浏览器里加密这个文件：{msg}',
-    'result.e2e':'端到端加密','result.noCode':'这次没能分配提取码（刚好被占用），请分享链接。'}
+    'result.e2e':'端到端加密','result.e2eShort':'已加密','result.noCode':'这次没能分配提取码（刚好被占用），请分享链接。'}
 });
 // One-time share (deleted after one download)
 I18N.add({
@@ -150,16 +150,19 @@ async function markHistoryStatus(items){const tokens=items.map(x=>x.token).filte
 let lastResult=null;
 // The share result appears where the upload box was (same cell, see app.css .compose-stage): the upload box fades out, the result fades in; "New share" switches back to the upload box
 const LOCK_ICON='<svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>';
+const CLOCK_ICON='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>';
 const stage=$('#composeStage'),CHECK_SVG='<svg class="rp-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M7.5 12.5l3 3 6-6"/></svg>';
 function showCompose(focus){if(!stage.classList.contains('show-result'))return;stage.classList.remove('show-result');if(stage.style.minHeight){stage.style.minHeight='';fitHistory()}if(focus){paste.focus({preventScroll:true});paste.select()}}
 function renderResult(){if(!lastResult)return;const {data,duplicate}=lastResult;const r=$('#result');
   const digits=String(data.code||'').split('').map((d,i)=>`<span class="cbox" style="--i:${i}">${esc(d)}</span>`).join('');
-  const lock=data.e2e?`<span class="e2e-badge">${LOCK_ICON}${S('result.e2e')}</span>`:'';
-  const name=data.type==='text'?S('history.text'):`<b>${esc(data.filename)}</b>`;
-  // One-time shares: an explanation instead of the expiry (they'll most likely self-destruct before expiring)
-  const tail=data.one_time?`<span class="rp-once">${ONCE_ICON}${S(data.type==='text'?'once.resultTextShort':'once.resultFileShort')}</span>`:S('result.validUntil',{d:{date:data.expires_at}});
-  // Four centred lines: title / end-to-end encrypted badge / file name · size / one-time note or expiry
-  r.innerHTML=`<div class="rp-head"><h2 class="rp-title">${CHECK_SVG}${S(duplicate?'result.duplicate':'result.created')}</h2>${lock?`<div class="rp-badge">${lock}</div>`:''}<p class="rp-meta" title="${esc(data.filename||'')}">${name} · ${fmtSize(data.size)}</p><p class="rp-meta rp-tail">${tail}</p></div>`+
+  // Title, then one row of chips: file name · size / encrypted / one-time (or the expiry); hovering a chip shows the full wording
+  const name=data.type==='text'?S('history.text'):esc(data.filename);
+  // The status chips wrap together, so a narrow screen shows the file on one line and both badges on the next
+  const file=`<span class="rp-chip rp-file" title="${esc(data.filename||'')}"><b>${name}</b><span class="rp-size">&nbsp;· ${fmtSize(data.size)}</span></span>`,chips=[];
+  if(data.e2e)chips.push(`<span class="rp-chip e2e-badge" data-i18n-title="result.e2e" title="${esc(t('result.e2e'))}">${LOCK_ICON}${S('result.e2eShort')}</span>`);
+  if(data.one_time){const k=data.type==='text'?'once.resultTextShort':'once.resultFileShort';chips.push(`<span class="rp-chip rp-once" data-i18n-title="${k}" title="${esc(t(k))}">${ONCE_ICON}${S('once.chip')}</span>`)}
+  else chips.push(`<span class="rp-chip">${CLOCK_ICON}${S('result.validUntil',{d:{date:data.expires_at}})}</span>`);
+  r.innerHTML=`<div class="rp-head"><h2 class="rp-title">${CHECK_SVG}${S(duplicate?'result.duplicate':'result.created')}</h2><div class="rp-chips">${file}<span class="rp-flags">${chips.join('')}</span></div></div>`+
     `<div class="copy-block rp-copy">`+(data.code?`<button type="button" class="copy-code-group" data-len="${String(data.code).length}" data-copy="${esc(data.code)}" aria-label="${esc(data.code)}">${digits}</button>`:`<p class="meta">${S('result.noCode')}</p>`)+
     `<p class="copy-hint rp-hint" data-i18n="result.tapToCopy">${esc(t('result.tapToCopy'))}</p>`+
     `<div class="rp-row"><div class="copy-box copy-link rp-link" role="button" tabindex="0" title="${esc(data.url)}" data-copy="${esc(data.url)}">${esc(data.url)}</div>`+
