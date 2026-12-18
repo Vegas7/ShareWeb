@@ -519,7 +519,7 @@ def sweep_github_orphans() -> int:
 
 
 def get_github_item_url(share_id, idx):
-    """Short-lived GitHub link {"url", "filename"} for file idx of a multi-file share; the first request uploads that file to GitHub on its own.
+    """Short-lived GitHub link {"url", "filename", "release"} for file idx of a multi-file share; the first request uploads that file to GitHub on its own.
 
     The whole-zip mirror (mirror_to_github) can't serve a single file, so single files are extracted and mirrored separately on demand,
     recorded in shares.github_items, and deleted from GitHub together with the share (see _github_cleanup).
@@ -571,7 +571,8 @@ def get_github_item_url(share_id, idx):
         return None
     if not url:
         return None
-    return {"url": url, "filename": github_mirror.download_filename(hit[0], hit[1], entry["name"])}
+    return {"url": url, "filename": github_mirror.download_filename(hit[0], hit[1], entry["name"]),
+            "release": github_mirror._parse_release(hit[0]) is not None}
 
 
 # ---- One-time shares ----

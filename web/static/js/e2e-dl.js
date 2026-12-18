@@ -90,7 +90,11 @@
   async function writeStream(handle, makeStream) {
     const w = await handle.createWritable();
     try { await (await makeStream()).pipeTo(w); }   // On an error pipeTo aborts the write, leaving no half-written file
-    catch (e) { try { await w.abort(); } catch (_) {} throw e; }
+    catch (e) { try { await w.abort(); } catch (_) {} await discard(handle); throw e; }
+  }
+  // Nothing was saved: remove the empty file "Save as" created (only if it really is empty)
+  async function discard(handle) {
+    try { if (handle && !(await handle.getFile()).size) await handle.remove(); } catch (_) {}
   }
   const writeTo = (handle, src, info, onBytes) => writeStream(handle, () => plainStream(src, info, onBytes));
   // Download created by the service worker (a hidden iframe opens path); returns { done }: settles when fully read, failed or cancelled
@@ -166,6 +170,6 @@
     return E2E.openBytes(k, E2E.unb64((await r.text()).trim()), size);
   }
 
-  g.E2EDL = { MEM_CAP, MEDIA_CAP, IMAGE_CAP, isSafari, isMobile, canFSA, sw, pickFile, writeTo, writeStream, viaSW, swDownload, rangeStream, toBlob, saveBlob, mediaUrl, plainStream,
+  g.E2EDL = { MEM_CAP, MEDIA_CAP, IMAGE_CAP, isSafari, isMobile, canFSA, sw, pickFile, writeTo, writeStream, discard, viaSW, swDownload, rangeStream, toBlob, saveBlob, mediaUrl, plainStream,
     galleryJob, rangeBlob, thumbPack };
 })(window);

@@ -419,7 +419,8 @@ async def share_meta(token: str, request: Request):
     github_available = github_mirror.enabled() and row["type"] == "file" and github_mirror.fits(row["size"] or 0)
     bundle = bundles.public_entries(row) if row["type"] == "file" else None
     # github_items: single files of a multi-file share can also be downloaded via GitHub
-    return set_claim_cookie(JSONResponse({"one_time": once, "claimed": claimed, "retry_minutes": int(ONCE_RETRY.total_seconds() // 60), "bundle": bundle, "github_items": bool(bundle) and github_mirror.enabled() and not once, "token": row["token"], "code": row["code"] or None, "url": f"{settings.public_base_url}/share/{row['token']}", "type": row["type"],
+    # github_direct_max: files up to this size are in the GitHub repo, where the page can read them itself (see "direct" in share_github_url)
+    return set_claim_cookie(JSONResponse({"one_time": once, "claimed": claimed, "retry_minutes": int(ONCE_RETRY.total_seconds() // 60), "bundle": bundle, "github_items": bool(bundle) and github_mirror.enabled() and not once, "github_direct_max": settings.github_max_bytes, "token": row["token"], "code": row["code"] or None, "url": f"{settings.public_base_url}/share/{row['token']}", "type": row["type"],
         # End-to-end encrypted shares: the file name / type / plaintext SHA-256 are in e2e_meta (only a browser with the key can open it); size and sha256 are of the ciphertext
         "e2e": e2e, "e2e_meta": row["e2e_meta"], "has_code": bool(row["code_lookup"]), "code_len": (row["code_len"] if "code_len" in row.keys() else None),
         "e2e_thumbs": bool(row["e2e_thumbs"]),
@@ -526,7 +527,7 @@ async def share_item_github_url(token: str, idx: int, request: Request):
     if not link:
         raise HTTPException(503, "github mirror not ready, please retry")
     log_event(ip, "GITHUB_LINK", "SUCCESS", row["id"], f"ITEM={idx}", request.headers.get("user-agent", "-"))
-    return {"url": link["url"], "filename": link["filename"]}
+    return {"url": link["url"], "filename": link["filename"], "direct": not link["release"]}
 
 @app.post("/api/redeem")
 async def redeem(request: Request, payload: RedeemRequest):

@@ -49,6 +49,9 @@ I18N.add({
     'gh.renamed': 'GitHub removes non-ASCII characters from the names of large files, so this file will be saved as “{name}”. Rename it to “{orig}” after downloading.',
     'gh.unavailable': 'The GitHub download is currently unavailable. Please try again later.',
     'gh.done': 'Link ready ✓',
+    'gh.saving': 'Downloading from GitHub…',
+    'gh.saved': 'Downloaded ✓',
+    'gh.openInstead': 'Couldn’t save the file here. Use this link instead:',
     'gh.failed': 'Could not get a GitHub link: {msg}',
     'bundle.galleryTitle': 'Gallery · {n} images ✓',
     'bundle.filesTitle': '{n} files ✓',
@@ -118,6 +121,9 @@ I18N.add({
     'gh.renamed': 'GitHub 会去除大文件名中的非 ASCII 字符（如中文），文件将保存为“{name}”，下载后请重命名为“{orig}”。',
     'gh.unavailable': 'GitHub 下载暂不可用，请稍后重试。',
     'gh.done': '已获取 ✓',
+    'gh.saving': '正在从 GitHub 下载…',
+    'gh.saved': '已下载 ✓',
+    'gh.openInstead': '无法在这里保存文件，请改用这个链接：',
     'gh.failed': '无法获取 GitHub 链接：{msg}',
     'bundle.galleryTitle': '图库 · {n} 张图片 ✓',
     'bundle.filesTitle': '{n} 个文件 ✓',
@@ -342,13 +348,21 @@ function githubBlock(d) {
         </div>
       </div>`;
 }
+// Files in the GitHub repo: the page fetches the link and saves the file itself. Opening the link would only show pictures and text in the tab,
+// because GitHub serves those for viewing, not as downloads (release links, for larger files, always download)
+async function saveGithub(url, name, handle) {
+  const r = await fetch(url, { credentials: 'omit', cache: 'no-store' });
+  if (!r.ok) throw new Error('HTTP ' + r.status);
+  if (handle) await E2EDL.writeStream(handle, () => r.body); else E2EDL.saveBlob(await r.blob(), name);
+}
 // once: callbacks for one-time shares — taken() someone else claimed it, retry(minutes) how long retrying is possible after getting the link
 function bindGithub(d, filename, once) {
   if (!d.github) return;
   const ghBtn = document.querySelector('#ghBtn');
   const ghLabel = document.querySelector('#ghBtnLabel');  // Change only the text, keep the GitHub icon
   // Up to 1 GiB, end-to-end encrypted files come from GitHub as pieces the page decrypts itself (larger ones: a download, then decrypt by hand)
-  const ghDirect = d.e2e && (d.size || 0) <= 1024 * 1024 * 1024;
+  // Not encrypted: files in the repo are saved by the page too (one-time ones are always in a release)
+  const ghDirect = d.e2e ? (d.size || 0) <= 1024 * 1024 * 1024 : !d.one_time && (d.size || 0) <= (d.github_direct_max || 0);
   ghBtn.onclick = async () => {
     const msg = document.querySelector('#ghMsg');
     // Desktop Chrome / Edge: open "Save as" right at the click. The browser only allows it within a few seconds of the click, and getting the
@@ -358,7 +372,7 @@ function bindGithub(d, filename, once) {
       try { handle = await E2EDL.pickFile(filename); } catch (e) { handle = undefined; }
       if (handle === null) return;
     }
-    const dropHandle = () => { if (handle && handle.remove) handle.remove().catch(() => {}); handle = null; };   // the empty file "Save as" created
+    const dropHandle = () => { E2EDL.discard(handle); handle = null; };   // the empty file "Save as" created
     ghBtn.disabled = true; setKey(ghLabel, 'gh.loading'); setKey(msg, null);
     // The first fetch of a large file has to upload it to GitHub first; after 3 seconds, say so.
     const slow = setTimeout(() => setKey(ghLabel, 'gh.preparing'), 3000);
@@ -377,6 +391,16 @@ function bindGithub(d, filename, once) {
         e2eSave(d, src, once && once.ctl ? once.ctl(true) : null, { anchor: msg, handle });
         return;
       }
+      let saveFailed = false;
+      if (j.direct) {
+        clearTimeout(slow); setKey(ghLabel, 'gh.saving');
+        try {
+          await saveGithub(j.url, filename, handle);
+          setKey(msg, 'gh.saved'); setKey(ghLabel, 'gh.btn'); ghBtn.disabled = false;
+          return;
+        } catch (e) { saveFailed = true; setKey(msg, 'gh.openInstead'); }   // Show the link instead
+      }
+      if (!d.e2e) dropHandle();
       const wrap = document.querySelector('#ghLinkWrap');
       document.querySelector('#ghLink').value = j.url;
       const open = document.querySelector('#ghOpen');
@@ -400,7 +424,7 @@ function bindGithub(d, filename, once) {
           handle = null;
         };
       }
-      window.open(j.url, '_blank', 'noopener');
+      if (!saveFailed) window.open(j.url, '_blank', 'noopener');
       clearTimeout(slow);
       setKey(ghLabel, 'gh.done'); ghBtn.disabled = false;
     } catch (e) {
@@ -732,7 +756,7 @@ function renderImage(d, filename, exp) {
         if (handle) await E2EDL.writeStream(handle, () => b.stream()); else E2EDL.saveBlob(b, filename);
         dlStatus('e2e.saved', null, 1);
       } catch (err) {
-        if (handle && handle.remove) handle.remove().catch(() => {});   // the empty file "Save as" created
+        E2EDL.discard(handle);   // the empty file "Save as" created
         dlStatus('e2e.failed', { msg: errMsg(err) });
       }
     });
@@ -1018,7 +1042,7 @@ function bundleHtml(bundle, once = false) {
 }
 
 function bindBundle(bundle, d) {
-  ghItems = !!d.github_items;
+  ghItems = !!d.github_items; ghDirectMax = d.github_direct_max || 0;
   // Downloading a single file when end-to-end encrypted: with a service worker, open its download address in a hidden iframe (Chrome cancels <a download> pointing at a service worker),
   // without one, decrypt in the page and save
   if (E2EG && !d.one_time && !bindBundle.bound) {
@@ -1079,7 +1103,7 @@ function bindBundle(bundle, d) {
 }
 
 // Large image viewer: ← → to switch, Esc to close, swipe left/right on phones
-let lb = null, ghItems = false;
+let lb = null, ghItems = false, ghDirectMax = 0;   // ghDirectMax: files up to this size are saved from GitHub by the page itself (see saveGithub)
 function openLightbox(images, start) {
   if (!lb) lb = buildLightbox();
   lb.images = images;
@@ -1205,24 +1229,40 @@ function buildLightbox() {
     if (await copyImage(viewUrl(x, x.i))) flash(btn, 'bundle.copied', 'bundle.copy');
     else setKey(o.msg, 'share.noImageClipboard');
   };
-  // Download the current image via GitHub: open a blank page synchronously first (window.open after an await gets blocked by the browser), then go to the link once it arrives
+  // Download the current image via GitHub: "Save as" opens at the click and the page saves the file. Larger ones are in a release: open a blank page
+  // synchronously first (window.open after an await gets blocked by the browser), then go to the link once it arrives
   o.ghBtn.onclick = async () => {
     const k = o.k, x = o.images[k];
-    const win = window.open('', '_blank');
+    const direct = x.size <= ghDirectMax;
+    let handle;
+    if (direct && E2EDL.canFSA) {
+      try { handle = await E2EDL.pickFile(x.name); } catch (e) {}
+      if (handle === null) return;
+    }
+    const win = direct ? null : window.open('', '_blank');
     o.ghBtn.disabled = true; setKey(o.ghLabel, 'bundle.ghLoading'); setKey(o.msg, null);
     const slow = setTimeout(() => setKey(o.ghLabel, 'gh.preparing'), 3000);
     try {
       const r = await fetch(`/api/share/${encodeURIComponent(token)}/item/${x.i}/github`);
       const j = await r.json().catch(() => ({}));
       if (!r.ok || !j.url) throw new Error(j.detail || t('gh.unavailable'));
+      if (direct && j.direct) {
+        try {
+          await saveGithub(j.url, x.name, handle);
+          if (o.k === k) { setKey(o.msg, 'gh.saved'); setKey(o.ghLabel, 'bundle.github'); }
+          return;
+        } catch (e) {}   // Show the link instead
+      }
+      E2EDL.discard(handle);
       if (win) { win.opener = null; win.location.href = j.url; }
       if (o.k === k) {
-        o.msg.innerHTML = `${S('bundle.ghReady')} <a href="${esc(j.url)}" target="_blank" rel="noopener">${S('bundle.ghOpen')}</a>` +
+        o.msg.innerHTML = `${S(direct ? 'gh.openInstead' : 'bundle.ghReady')} <a href="${esc(j.url)}" target="_blank" rel="noopener">${S('bundle.ghOpen')}</a>` +
           (j.filename && j.filename !== x.name ? `<br>${S('gh.renamed', { name: j.filename, orig: x.name })}` : '');
         setKey(o.ghLabel, 'bundle.github');
       }
     } catch (e) {
       if (win) win.close();
+      E2EDL.discard(handle);
       if (o.k === k) { setKey(o.msg, 'gh.failed', { msg: e.message }); setKey(o.ghLabel, 'bundle.github'); }
     } finally {
       clearTimeout(slow);
