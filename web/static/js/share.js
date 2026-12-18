@@ -716,10 +716,25 @@ function renderImage(d, filename, exp) {
     const ready = E2EDL.toBlob({ url }, e2eInfo(d)).then(b => {
       blob = b; imgUrl = URL.createObjectURL(b); document.querySelector('#shareImg').src = imgUrl; return b;
     }).catch(e => { dlStatus('e2e.failed', { msg: errMsg(e) }); throw e; });
-    // The image is already decrypted in memory, so a download just saves it
+    // Same as any other file: desktop Chrome / Edge open "Save as" at the click and the page writes the file. The image is already decrypted
+    // in memory for the preview, so it's saved from there instead of being fetched again
     document.querySelector('#dlBtn').addEventListener('click', async e => {
       e.preventDefault();
-      try { E2EDL.saveBlob(blob || await ready, filename); } catch (_) {}
+      placeProgress(e.currentTarget);
+      let handle;
+      if (E2EDL.canFSA) {
+        try { handle = await E2EDL.pickFile(filename); } catch (_) {}
+        if (handle === null) return;   // The user cancelled
+      }
+      try {
+        if (!blob) dlStatus('e2e.saving', null, 0);
+        const b = blob || await ready;
+        if (handle) await E2EDL.writeStream(handle, () => b.stream()); else E2EDL.saveBlob(b, filename);
+        dlStatus('e2e.saved', null, 1);
+      } catch (err) {
+        if (handle && handle.remove) handle.remove().catch(() => {});   // the empty file "Save as" created
+        dlStatus('e2e.failed', { msg: errMsg(err) });
+      }
     });
   }
   document.querySelector('#copyImgBtn').onclick = async e => {
