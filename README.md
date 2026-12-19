@@ -1,7 +1,7 @@
 <p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/banner-dark.png"><img alt="ShareWeb. Drop in a file. Pass on the code. End-to-end encrypted file sharing for your own server" src="docs/images/banner-light.png" width="100%"></picture></p>
 
 <p align="center">
-  <a href="#install">Install</a> &nbsp;&nbsp; <a href="#how-it-works">How it works</a> &nbsp;&nbsp; <a href="docs/how-it-works.md#api">API</a> &nbsp;&nbsp; <a href="#documentation">Docs</a> &nbsp;&nbsp; <a href="README.zh-CN.md">简体中文</a>
+  <a href="#install">Install</a> &nbsp;&nbsp; <a href="#how-it-works">How it works</a> &nbsp;&nbsp; <a href="docs/how-it-works.md#api">API</a> &nbsp;&nbsp; <a href="#documentation">Docs</a> &nbsp;&nbsp; <a href="README.zh-CN.md">中文</a>
 </p>
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/screenshot-dark.png"><img alt="The ShareWeb home page: a new one-time share with its code and link, next to the list of earlier shares" src="docs/images/screenshot-light.png" width="100%"></picture>
