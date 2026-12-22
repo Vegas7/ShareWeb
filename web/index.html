@@ -7,12 +7,12 @@
   <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
   <link rel="icon" href="/static/favicon-32.png" sizes="32x32" type="image/png">
   <link rel="apple-touch-icon" href="/static/apple-touch-icon.png">
-  <link rel="stylesheet" href="/static/css/app.css?v=20261217-4">
-  <script src="/static/js/prefs.js?v=20261217-1"></script>
+  <link rel="stylesheet" href="/static/css/app.css?v=20261222-1">
+  <script src="/static/js/prefs.js?v=20261222-1"></script>
 </head>
 <body class="home">
   <main class="container">
-    <header class="topbar">
+    <header class="topbar home-bar">
       <a class="brand brand-link" href="/">
         <div class="logo cloud"><img src="/static/favicon.svg" alt=""></div>
         <div>
@@ -20,6 +20,12 @@
           <p class="muted" style="margin:0" data-i18n="brand.tagline">File Station</p>
         </div>
       </a>
+      <!-- The site's two sections: beside the logo on wide screens, on its own row on phones -->
+      <div class="mode-switch" id="modeSwitch" role="tablist" data-mode="upload">
+        <span class="mode-thumb" aria-hidden="true"></span>
+        <button type="button" role="tab" id="tabUpload" data-mode="upload" aria-controls="panelUpload" aria-selected="true" data-i18n="tab.upload">Upload</button>
+        <button type="button" role="tab" id="tabDownload" data-mode="download" aria-controls="panelDownload" aria-selected="false" tabindex="-1" data-i18n="tab.download">Download</button>
+      </div>
       <div class="prefs" data-prefs data-prefs-layout></div>
     </header>
 
@@ -27,11 +33,6 @@
     <div class="home-grid">
     <!-- The upload and download panels are stacked in the same grid cell (see .mode-stage); the card takes the taller one's height, so switching doesn't change the layout -->
     <section class="card mode-init" id="mainCard" data-mode="upload">
-      <div class="mode-switch" id="modeSwitch" role="tablist" data-mode="upload">
-        <span class="mode-thumb" aria-hidden="true"></span>
-        <button type="button" role="tab" id="tabUpload" data-mode="upload" aria-controls="panelUpload" aria-selected="true" data-i18n="tab.upload">Upload</button>
-        <button type="button" role="tab" id="tabDownload" data-mode="download" aria-controls="panelDownload" aria-selected="false" tabindex="-1" data-i18n="tab.download">Download</button>
-      </div>
       <div class="mode-stage" data-mode="upload">
         <div class="mode-panel" id="panelUpload" role="tabpanel" aria-labelledby="tabUpload">
           <!-- One input for both text and files: type / paste text, then click "Share text"; files dropped, pasted or picked with "Choose files" upload right away -->
@@ -68,23 +69,23 @@
     </section>
 
     <section class="card history-card">
-      <div class="row between">
-        <h2 style="margin:0"><span class="hist-full" data-i18n="index.historyTitle">Local history</span><span class="hist-short" data-i18n="index.historyShort">History</span></h2>
-        <div class="history-actions">
-          <button id="clearGone" class="link" data-i18n="index.clearGone" disabled>Clear unavailable</button>
-          <span class="faint" aria-hidden="true">·</span>
-          <button id="clearHistory" class="link" data-i18n="index.clear">Clear all</button>
+      <div class="hist-head">
+        <h2 data-i18n="index.historyTitle">Local history</h2>
+        <button type="button" id="clearMenuBtn" class="hist-more" aria-expanded="false" aria-controls="clearMenu" data-i18n-title="index.clearMenu" data-i18n-aria="index.clearMenu" title="Clear history"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><circle cx="5.5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="18.5" cy="12" r="1.7"/></svg></button>
+        <div id="clearMenu" class="hist-menu hidden">
+          <button type="button" id="clearGone" data-i18n="index.clearGone" disabled>Clear unavailable</button>
+          <button type="button" id="clearHistory" data-i18n="index.clear">Clear all</button>
         </div>
       </div>
-      <div id="history" style="margin-top:8px"></div>
+      <div id="history"></div>
     </section>
     </div>
 
-    <p class="center faint" style="font-size:12px" data-i18n="index.footer" data-i18n-args='{"days":30,"size":"1 GB"}'>Files are deleted automatically after 30 days · Max file size 1 GB</p>
+    <p class="center faint" style="font-size:12px" data-i18n="index.footer" data-i18n-args='{"days":30,"size":"1 GB"}'>Files are deleted automatically after 30 days. Max file size 1 GB.</p>
   </main>
   <script src="/static/js/sha256.js?v=20261217-1"></script>
   <script src="/static/js/e2e.js?v=20261217-1"></script>
   <script src="/static/js/e2e-zip.js?v=20261215-2"></script>
-  <script src="/static/js/app.js?v=20261222-1"></script>
+  <script src="/static/js/app.js?v=20261222-2"></script>
 </body>
 </html>

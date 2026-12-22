@@ -2,25 +2,24 @@ I18N.add({
   en: {
     'share.pageTitle': 'Shared content · ShareWeb',
     'share.textName': 'Text content',
-    'share.validUntil': 'Valid until {d}',
-    'share.textTitle': 'Text share ✓',
-    'share.sha': 'SHA-256 checksum',
-    'share.code': 'Share code',
-    'share.clickToCopy': 'Click to copy',
+    'share.textTitle': 'Shared text',
+    'share.details': 'Details',
+    'share.until': 'Available until',
+    'share.downloads': 'Downloads',
+    'share.when': '{d}',
+    'share.sub': '{size} {kind}',
+    'share.sha': 'SHA-256',
+    'share.code': 'Code',
     'share.copyText': 'Copy all text',
     'share.copiedText': 'Text copied ✓', 'share.copyAgain': 'Copy again',
-    'share.imageTitle': 'Image share ✓',
-    'share.copyImage': '📋 Copy image to clipboard',
+    'share.copyImage': 'Copy image',
     'share.copiedImage': 'Image copied ✓',
-    'share.noImageClipboard': 'This browser can\'t copy images. Use "Download directly", or long-press / right-click the image to copy it.',
-    'share.videoTitle': 'Video share ✓',
-    'share.audioTitle': 'Audio share ✓',
-    'share.fileTitle': 'File share ✓',
-    'share.fileMeta': '{size} · Valid until {d} · Downloaded {n} times',
-    'share.download': '⬇️ Download directly',
+    'share.noImageClipboard': 'This browser can\'t copy images. Use "Download", or long-press / right-click the image to copy it.',
+    'share.download': 'Download',
     'share.mediaFallback': 'This format can\'t be played in the browser (common for <b>.mkv / .avi / .wmv / .flv</b>, or <b>.mov / .mp4</b> encoded with <b>H.265/HEVC</b>).<br>Download it and play it with a local player such as <b>VLC / PotPlayer</b>.',
-    'enc.title': 'Encrypted text transfer',
-    'enc.desc': 'For networks that block file downloads. The file is delivered as AES-256 encrypted text and restored with the ShareWeb decryption script (code 0000).',
+    'enc.title': 'Copy as encrypted text',
+    'enc.foot': 'For networks that block file downloads.',
+    'enc.desc': 'The file is delivered as AES-256 encrypted text and restored with the ShareWeb decryption script (code 0000).',
     'enc.textBtn': 'Copy encrypted text',
     'enc.copyKey': 'Copy key',
     'enc.howTitle': 'To restore the file:',
@@ -38,9 +37,7 @@ I18N.add({
     'enc.parts': 'Because of its size, the encrypted text is split into {n} parts. Copy them <b>in order</b> and paste them one after another into the same .txt file.',
     'enc.part': 'Part {i} / {n}',
     'enc.copyPart': 'Copy this part',
-    'gh.title': 'Download via GitHub',
     'gh.desc': 'Downloads the file from GitHub’s servers, for networks that allow GitHub but not this site.',
-    'gh.tag': 'Mirror',
     'gh.btn': 'Download via GitHub',
     'gh.open': 'Open download',
     'gh.note': 'This link is valid for a few minutes. If it expires, request a new one with the button above.',
@@ -53,14 +50,14 @@ I18N.add({
     'gh.saved': 'Downloaded ✓',
     'gh.openInstead': 'Couldn’t save the file here. Use this link instead:',
     'gh.failed': 'Could not get a GitHub link: {msg}',
-    'bundle.galleryTitle': 'Gallery · {n} images ✓',
-    'bundle.filesTitle': '{n} files ✓',
-    'bundle.images': 'Images · {n}',
-    'bundle.files': 'Other files · {n}',
-    'bundle.downloadAll': '⬇️ Download all (.zip)',
-    'bundle.copy': '📋 Copy',
+    'bundle.images': 'Images ({n})',
+    'bundle.subImages': '{n} images, {size}',
+    'bundle.subFiles': '{n} files, {size}',
+    'bundle.files': 'Files ({n})',
+    'bundle.downloadAll': 'Download all (.zip)',
+    'bundle.copy': 'Copy',
     'bundle.copied': 'Copied ✓',
-    'bundle.download': '⬇️ Download',
+    'bundle.download': 'Download',
     'bundle.downloadOne': 'Download',
     'bundle.prev': 'Previous',
     'bundle.next': 'Next',
@@ -74,25 +71,24 @@ I18N.add({
   zh: {
     'share.pageTitle': '共享内容 · ShareWeb',
     'share.textName': '文本内容',
-    'share.validUntil': '有效至 {d}',
-    'share.textTitle': '文字共享 ✓',
-    'share.sha': 'SHA-256 校验码',
+    'share.textTitle': '共享的文字',
+    'share.details': '详细信息',
+    'share.until': '有效期至',
+    'share.downloads': '下载次数',
+    'share.when': '{d}',
+    'share.sub': '{kind}，{size}',
+    'share.sha': 'SHA-256',
     'share.code': '提取码',
-    'share.clickToCopy': '点击复制',
     'share.copyText': '复制全部文字',
     'share.copiedText': '已复制文字 ✓', 'share.copyAgain': '再次复制',
-    'share.imageTitle': '图片共享 ✓',
-    'share.copyImage': '📋 复制图片到剪贴板',
+    'share.copyImage': '复制图片',
     'share.copiedImage': '已复制图片 ✓',
-    'share.noImageClipboard': '此浏览器不支持复制图片，请用“直接下载”，或长按/右键复制。',
-    'share.videoTitle': '视频共享 ✓',
-    'share.audioTitle': '音频共享 ✓',
-    'share.fileTitle': '文件共享 ✓',
-    'share.fileMeta': '{size} · 有效至 {d} · 已下载 {n} 次',
-    'share.download': '⬇️ 直接下载',
+    'share.noImageClipboard': '此浏览器不支持复制图片，请用“下载”，或长按/右键复制。',
+    'share.download': '下载',
     'share.mediaFallback': '此格式无法在浏览器直接在线播放（常见于 <b>.mkv / .avi / .wmv / .flv</b>，或 <b>H.265/HEVC</b> 编码的 <b>.mov / .mp4</b>）。<br>请用下面的<b>下载</b>模块保存后，用本地播放器（如 <b>VLC / PotPlayer</b>）观看。',
-    'enc.title': '加密文本传输',
-    'enc.desc': '适用于禁止下载文件的网络。文件以 AES-256 加密文本的形式传递，再用 ShareWeb 解密脚本（提取码 0000）还原。',
+    'enc.title': '复制为加密文本',
+    'enc.foot': '适用于禁止下载文件的网络。',
+    'enc.desc': '文件以 AES-256 加密文本的形式传递，再用 ShareWeb 解密脚本（提取码 0000）还原。',
     'enc.textBtn': '复制加密文本',
     'enc.copyKey': '复制密钥',
     'enc.howTitle': '还原步骤：',
@@ -110,9 +106,7 @@ I18N.add({
     'enc.parts': '加密文本较大，已分为 {n} 块。请<b>按顺序</b>复制，依次粘贴到同一个 .txt 文件中。',
     'enc.part': '第 {i} / {n} 块',
     'enc.copyPart': '复制此块',
-    'gh.title': '通过 GitHub 下载',
     'gh.desc': '从 GitHub 的服务器下载文件，适用于可以访问 GitHub、但无法访问本站的网络。',
-    'gh.tag': '镜像',
     'gh.btn': '通过 GitHub 下载',
     'gh.open': '打开下载',
     'gh.note': '该链接在几分钟内有效，过期后可点击上方按钮重新获取。',
@@ -125,14 +119,14 @@ I18N.add({
     'gh.saved': '已下载 ✓',
     'gh.openInstead': '无法在这里保存文件，请改用这个链接：',
     'gh.failed': '无法获取 GitHub 链接：{msg}',
-    'bundle.galleryTitle': '图库 · {n} 张图片 ✓',
-    'bundle.filesTitle': '{n} 个文件 ✓',
-    'bundle.images': '图片 · {n}',
-    'bundle.files': '其他文件 · {n}',
-    'bundle.downloadAll': '⬇️ 全部下载（.zip）',
-    'bundle.copy': '📋 复制',
+    'bundle.images': '图片（{n}）',
+    'bundle.subImages': '{n} 张图片，{size}',
+    'bundle.subFiles': '{n} 个文件，{size}',
+    'bundle.files': '文件（{n}）',
+    'bundle.downloadAll': '全部下载（.zip）',
+    'bundle.copy': '复制',
     'bundle.copied': '已复制 ✓',
-    'bundle.download': '⬇️ 下载',
+    'bundle.download': '下载',
     'bundle.downloadOne': '下载',
     'bundle.prev': '上一张',
     'bundle.next': '下一张',
@@ -240,6 +234,7 @@ I18N.add({
   },
 });
 const LOCK_ICON = '<svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>';
+const CLOCK_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>';
 const onceNote = (key, args) => `<p class="once-note" id="onceNote">${ONCE_ICON}<span>${S(key, args)}</span></p>`;
 const t = I18N.t, S = I18N.span, H = I18N.htmlSpan, setKey = I18N.setKey;
 
@@ -263,25 +258,41 @@ function flash(btn, key, restoreKey) {
   clearTimeout(btn._flash);
   btn._flash = setTimeout(reset, 2000);
 }
-// SHA-256: same style as the home page upload result — a heading row (title on the left / "click to copy" on the right) + the checksum on a clear background; click to copy
-function shaBlock(sha) {
-  return `<div class="copy-block share-sha"><div class="copy-head"><span class="copy-label">${S('share.sha')}</span><span class="copy-hint" data-i18n="share.clickToCopy">${esc(t('share.clickToCopy'))}</span></div><button type="button" class="copy-sha" id="copyShaBtn">${esc(sha || '-')}</button></div>`;
+// ---- Page layout: a card with the file and its buttons, then the details as a list, then "Copy as encrypted text" ----
+const COPY_ICON = '<svg class="sh-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2.5"/><path d="M5 15h-.5A1.5 1.5 0 0 1 3 13.5v-9A1.5 1.5 0 0 1 4.5 3h9A1.5 1.5 0 0 1 15 4.5V5"/></svg>';
+const CHEV_ICON = '<svg class="sh-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>';
+// The cards sit in a narrow column of their own; broad: a wider one, for pictures, video, text and galleries
+function openPage(broad, html) {
+  box.className = '';
+  box.parentElement.className = 'share-col' + (broad ? ' broad' : '');
+  box.innerHTML = `<div class="result-box">${html}</div>`;
 }
-// Code: the same boxes as the home page upload result (one size smaller); click to copy
-function codeBlock(d) {
-  if (!d.code) return '';
-  const digits = String(d.code).split('').map(c => `<span class="cbox">${esc(c)}</span>`).join('');
-  return `<div class="copy-block share-code"><div class="copy-head"><span class="copy-label">${S('share.code')}</span><span class="copy-hint" data-i18n="share.clickToCopy">${esc(t('share.clickToCopy'))}</span></div><button type="button" class="copy-code-group" id="copyCodeBtn" data-len="${String(d.code).length}" aria-label="${esc(d.code)}">${digits}</button></div>`;
+const row = (key, value) => `<div class="sh-row"><span>${S(key)}</span><span class="sh-val">${value}</span></div>`;
+const copyRow = (id, key, value) => `<button type="button" class="sh-row sh-copy" id="${id}"><span>${S(key)}</span><span class="sh-val"><span class="sh-now">${value}</span><span class="sh-done" role="status"></span>${COPY_ICON}</span></button>`;
+// The details list: code, expiry, downloads, SHA-256 (shortened; clicking copies all of it, hovering shows it), and the encryption note below
+function detailsHtml(d) {
+  const code = String(d.code || ''), sha = String(d.sha256 || '');
+  const digits = (code.length === 8 ? [code.slice(0, 4), code.slice(4)] : [code]).map(c => `<span>${esc(c)}</span>`).join('');
+  return `<section class="sh-group">
+      <h2 class="sh-label">${S('share.details')}</h2>
+      <div class="card sh-list">
+        ${code ? copyRow('copyCodeBtn', 'share.code', `<span class="sh-code">${digits}</span>`) : ''}
+        ${row('share.until', S('share.when', { d: { when: d.expires_at || '' } }))}
+        ${d.type === 'text' ? '' : row('share.downloads', esc(d.download_count ?? 0))}
+        ${sha ? copyRow('copyShaBtn', 'share.sha', `<span title="${esc(sha)}">${esc(sha.slice(0, 8))}…${esc(sha.slice(-6))}</span>`) : ''}
+      </div>
+      ${e2eNote(d)}
+    </section>`;
 }
-// Click to copy: the element turns green and the heading hint becomes "Copied ✓", reverting after 2 seconds (shared by the code and SHA-256)
+// Click to copy: the value becomes "Copied ✓" in green, reverting after 2 seconds (shared by the code and SHA-256)
 function bindCopy(el, value) {
   if (!el) return;
-  const hint = el.closest('.copy-block').querySelector('.copy-hint');
+  const done = el.querySelector('.sh-done');
   el.onclick = async () => {
-    const reset = () => { clearTimeout(el._flash); el.classList.remove('copied'); setKey(hint, 'share.clickToCopy'); hint.classList.remove('done'); if (lastFlash && lastFlash.el === el) lastFlash = null; };
+    const reset = () => { clearTimeout(el._flash); el.classList.remove('copied'); setKey(done, null); if (lastFlash && lastFlash.el === el) lastFlash = null; };
     takeFlash(el, reset);
-    await copy(value || '');
-    el.classList.add('copied'); setKey(hint, 'common.copied'); hint.classList.add('done');
+    if (!await copy(value || '')) return;
+    el.classList.add('copied'); setKey(done, 'common.copied');
     clearTimeout(el._flash);
     el._flash = setTimeout(reset, 2000);
   };
@@ -291,6 +302,7 @@ function bindCodeAndSha(d) {
   bindCopy(document.querySelector('#copyCodeBtn'), d.code);
   bindCopy(document.querySelector('#copyShaBtn'), d.sha256);
 }
+const downloadBtn = (url, filename, key) => `<a class="primary wide button" id="dlBtn" href="${url}" download="${esc(filename)}">${DL_ICON}${S(key)}</a>`;
 function abToB64(buf) {
   const bytes = new Uint8Array(buf);
   let binary = '';
@@ -321,32 +333,23 @@ fetch('/api/share/' + encodeURIComponent(token))
     // The expiry is a {date} variable, re-formatted when the language changes; without one, "never expires" is shown.
     const exp = { date: d.expires_at || '' };
     if (d.type === 'text') { renderText(d, exp); return; }
-    if (isImage && !d.one_time && !(d.e2e && d.size > E2EDL.IMAGE_CAP)) { renderImage(d, filename, exp); return; }
+    if (isImage && !d.one_time && !(d.e2e && d.size > E2EDL.IMAGE_CAP)) { renderImage(d, filename); return; }
     renderFile(d, filename, exp);
   })
   .catch(() => renderExpired());
 
-// "Download via GitHub" block: shared by the file and image pages; hidden when mirroring is off (or the file is too big)
+// "Download via GitHub": the second button on the file and image pages; hidden when mirroring is off (or the file is too big)
 function githubBlock(d) {
   if (!d.github) return '';
   return `
-      <div class="enc-box">
-        <div class="enc-head">
-          <div>
-            <h3 style="margin:0">${S('gh.title')}</h3>
-            <span class="meta">${S('gh.desc')}</span>
-          </div>
-          <span class="tag">${S('gh.tag')}</span>
-        </div>
-        <button class="primary wide" id="ghBtn">${GITHUB_ICON}<span id="ghBtnLabel" data-i18n="gh.btn">${esc(t('gh.btn'))}</span></button>
-        <div id="ghMsg" class="meta" style="margin-top:8px"></div>
+        <button class="primary tinted wide" id="ghBtn" data-i18n-title="gh.desc" title="${esc(t('gh.desc'))}">${GITHUB_ICON}<span id="ghBtnLabel" data-i18n="gh.btn">${esc(t('gh.btn'))}</span></button>
+        <div id="ghMsg" class="meta sh-msg"></div>
         <div id="ghLinkWrap" class="hidden" style="margin-top:8px">
           <div id="ghRenamed" class="note hidden" style="margin:0 0 8px"></div>
-          <div class="history-url"><input class="input" id="ghLink" readonly><a class="primary" id="ghOpen" target="_blank" rel="noopener" data-i18n="gh.open">${esc(t('gh.open'))}</a></div>
+          <div class="history-url"><input class="input" id="ghLink" readonly><a class="primary button" id="ghOpen" target="_blank" rel="noopener" data-i18n="gh.open">${esc(t('gh.open'))}</a></div>
           <div class="meta" id="ghNote" style="margin-top:6px">${S('gh.note')}</div>
-          <label class="primary wide button hidden" id="ghDecrypt" style="margin-top:8px">${LOCK_ICON}<span data-i18n="gh.e2eChoose">${esc(t('gh.e2eChoose'))}</span><input type="file" id="ghFile" hidden></label>
-        </div>
-      </div>`;
+          <label class="primary wide button hidden" id="ghDecrypt">${LOCK_ICON}<span data-i18n="gh.e2eChoose">${esc(t('gh.e2eChoose'))}</span><input type="file" id="ghFile" hidden></label>
+        </div>`;
 }
 // Files in the GitHub repo: the page fetches the link and saves the file itself. Opening the link would only show pictures and text in the tab,
 // because GitHub serves those for viewing, not as downloads (release links, for larger files, always download)
@@ -494,18 +497,18 @@ function renderNoKey(kind) {
   box.className = 'center';
   box.innerHTML = `
     <div style="padding:20px 0;">
-      <div class="drop-icon">🔒</div>
+      <div class="state-ic">${LOCK_ICON}</div>
       <h2 class="danger" style="margin-top:10px">${S('share.' + kind + 'Title')}</h2>
       <p class="muted">${S('share.' + kind + 'Desc')}</p>
       <a class="primary accent button" style="margin-top:12px;" href="/">${S('common.home')}</a>
     </div>`;
 }
-// "End-to-end encrypted" badge and note: with short codes (4 / 6 characters), say honestly that they don't stop the server
+// "End-to-end encrypted" note under the details: with short codes (4 / 6 characters), say honestly that they don't stop the server
 function e2eNote(d) {
   if (!d.e2e) return '';
   const n = d.code_len || (d.code ? d.code.length : 0);
   const text = !d.has_code ? S('share.e2eNoteLink') : n && n < 8 ? S('share.e2eNoteShort', { n }) : S('share.e2eNote');
-  return `<p class="e2e-note"><span class="e2e-badge">${LOCK_ICON}${S('share.e2eBadge')}</span><span>${text} <a href="/special#privacy">${S('share.e2eHow')}</a></span></p>`;
+  return `<p class="sh-foot e2e-note">${LOCK_ICON}<span><b>${S('share.e2eBadge')}</b><br>${text} <a href="/special#privacy">${S('share.e2eHow')}</a></span></p>`;
 }
 async function confirmOnce() {
   try { return (await fetch(`/api/share/${encodeURIComponent(token)}/confirm`, { method: 'POST' })).ok; } catch (e) { return false; }
@@ -674,7 +677,7 @@ function renderExpired() {
   box.className = 'center';
   box.innerHTML = `
     <div style="padding:20px 0;">
-      <div class="drop-icon">⏳</div>
+      <div class="state-ic">${CLOCK_ICON}</div>
       <h2 class="danger" style="margin-top:10px">${S('expired.title')}</h2>
       <p class="muted">${S('expired.desc')}</p>
       <a class="primary accent button" style="margin-top:12px;" href="/">${S('common.home')}</a>
@@ -682,18 +685,14 @@ function renderExpired() {
 }
 
 function renderText(d, exp) {
-  box.className = '';
-  box.innerHTML = `
-    <div class="result-box" style="margin-top:0;">
-      <h2>${S('share.textTitle')}</h2>
-      <p><span class="meta">${S('share.validUntil', { d: exp })}</span></p>
-      ${e2eNote(d)}
-      ${codeBlock(d)}
+  openPage(true, `
+    <div class="card sh-hero sh-text">
+      <div class="sh-thead">${fileIcon('text')}<h1 class="sh-name">${S('share.textTitle')}</h1></div>
       ${d.one_time ? (d.e2e ? onceNote('once.textE2E') : onceNote('once.text', { d: exp })) : ''}
       <div id="textContent" class="text-content">${esc(d.text || '')}</div>
-      ${shaBlock(d.sha256)}
-      <button class="primary accent wide" id="copyTextBtn" data-i18n="share.copyText">${esc(t('share.copyText'))}</button>
-    </div>`;
+      <button class="primary wide" id="copyTextBtn" data-i18n="share.copyText">${esc(t('share.copyText'))}</button>
+    </div>
+    ${detailsHtml(d)}`);
   bindCodeAndSha(d);
   document.querySelector('#copyTextBtn').onclick = async e => {
     const btn = e.currentTarget, ok = await copy(d.text || '');
@@ -711,28 +710,24 @@ function renderText(d, exp) {
   };
 }
 
-function renderImage(d, filename, exp) {
-  box.className = '';
+function renderImage(d, filename) {
   const url = `/download/${encodeURIComponent(token)}`;
   // End-to-end encrypted images: decrypted into memory and shown via a blob address (also used for copying the image)
   let imgUrl = `${url}?inline=1`;
-  box.innerHTML = `
-    <div class="result-box" style="margin-top:0;">
-      <h2 class="result-title">${S('share.imageTitle')}</h2>
-      <p>
-        <strong style="font-size:18px;word-break:break-all;">${esc(filename)}</strong><br>
-        <span class="meta">${S('share.fileMeta', { size: fmtSize(d.size), d: exp, n: d.download_count ?? 0 })}</span>
-      </p>
-      ${e2eNote(d)}
-      ${codeBlock(d)}
-      <img id="shareImg" ${d.e2e ? '' : `src="${imgUrl}"`} alt="${esc(filename)}" style="max-width:100%;border-radius:12px;border:1px solid var(--card-border);display:block;margin:10px 0">
-      ${shaBlock(d.sha256)}
-      <a class="primary accent wide button" id="dlBtn" href="${url}" download="${esc(filename)}" data-i18n="share.download">${esc(t('share.download'))}</a>
-      ${d.e2e ? progressHtml : ''}
-      <button class="primary wide" id="copyImgBtn" data-i18n="share.copyImage">${esc(t('share.copyImage'))}</button>
-      <div id="imgMsg" class="meta" style="margin-top:8px"></div>
-      ${githubBlock(d)}
-    </div>`;
+  openPage(true, `
+    <div class="card sh-hero">
+      <img id="shareImg" class="sh-img" ${d.e2e ? '' : `src="${imgUrl}"`} alt="${esc(filename)}">
+      <h1 class="sh-name">${esc(filename)}</h1>
+      <p class="sh-sub">${S('share.sub', { size: fmtSize(d.size), kind: { key: 'kind.image' } })}</p>
+      <div class="sh-acts">
+        ${downloadBtn(url, filename, 'share.download')}
+        ${d.e2e ? progressHtml : ''}
+        ${githubBlock(d)}
+        <button class="primary tinted wide" id="copyImgBtn">${COPY_ICON}${S('share.copyImage')}</button>
+        <div id="imgMsg" class="meta sh-msg"></div>
+      </div>
+    </div>
+    ${detailsHtml(d)}`);
   bindCodeAndSha(d);
   bindGithub(d, filename);
   if (d.e2e) {
@@ -762,8 +757,8 @@ function renderImage(d, filename, exp) {
     });
   }
   document.querySelector('#copyImgBtn').onclick = async e => {
-    const btn = e.currentTarget;
-    if (await copyImage(imgUrl)) flash(btn, 'share.copiedImage', 'share.copyImage');
+    const label = e.currentTarget.querySelector('span');   // Change only the text, keep the icon
+    if (await copyImage(imgUrl)) flash(label, 'share.copiedImage', 'share.copyImage');
     else setKey(document.querySelector('#imgMsg'), 'share.noImageClipboard');
   };
 }
@@ -793,7 +788,6 @@ async function copyImage(url) {
 }
 
 function renderFile(d, filename, exp) {
-  box.className = '';
   const downloadUrl = `/download/${encodeURIComponent(token)}`;
   const encUrl = downloadUrl + '?enc=1';
   const mime = (d.mime_type || '').toLowerCase();
@@ -806,64 +800,65 @@ function renderFile(d, filename, exp) {
   const isAudio = !bundle && !isVideo && (mime.startsWith('audio/') || AUDIO_EXT.includes(ext));
   // No <source type=...> filtering: set src directly and let the browser try decoding the actual content
   // (otherwise Chrome rejects .mov=video/quicktime etc. as unsupported from the type string without even trying).
-  const playerHtml = once && !bundle ? ''
+  const playerHtml = once || bundle ? ''
     : isVideo
-    ? `<video id="mediaEl" controls preload="metadata" playsinline style="width:100%;max-height:70vh;border-radius:12px;background:#000;margin:8px 0"></video><div id="mediaFallback" class="note hidden"></div>`
+    ? `<video id="mediaEl" controls preload="metadata" playsinline class="sh-img" style="width:100%;background:#000"></video><div id="mediaFallback" class="note hidden"></div>`
     : isAudio
-    ? `<audio id="mediaEl" controls preload="metadata" style="width:100%;margin:8px 0"></audio><div id="mediaFallback" class="note hidden"></div>`
-    : bundle ? bundleHtml(bundle, once) : '';
+    ? `<audio id="mediaEl" controls preload="metadata" class="sh-audio"></audio><div id="mediaFallback" class="note hidden"></div>`
+    : '';
   const nImages = bundle ? bundle.filter(e => e.view).length : 0;
-  const title = bundle
-    ? (nImages === bundle.length ? S('bundle.galleryTitle', { n: nImages }) : S('bundle.filesTitle', { n: bundle.length }))
-    : S(isVideo ? 'share.videoTitle' : isAudio ? 'share.audioTitle' : 'share.fileTitle');
-  const dlKey = bundle ? 'bundle.downloadAll' : 'share.download';
-  box.innerHTML = `
-    <div class="result-box" style="margin-top:0;">
-      <h2 class="result-title">${title}</h2>
-      <p>
-        <strong style="font-size:18px;word-break:break-all;">${esc(filename)}</strong><br>
-        <span class="meta">${S('share.fileMeta', { size: fmtSize(d.size), d: exp, n: d.download_count ?? 0 })}</span>
-      </p>
-      ${e2eNote(d)}
-      ${codeBlock(d)}
-      ${playerHtml}
-      ${shaBlock(d.sha256)}
-      ${once ? (d.claimed ? onceNote('once.claimed', { d: exp }) : onceNote(bundle ? 'once.bundle' : 'once.file')) : ''}
-      <a class="primary accent wide button" id="dlBtn" href="${downloadUrl}" download="${esc(filename)}" data-i18n="${dlKey}">${esc(t(dlKey))}</a>
-      ${d.e2e ? progressHtml : ''}
-
-      <div class="enc-box">
-        <div class="enc-head">
-          <div>
-            <h3 style="margin:0">${S('enc.title')}</h3>
-            <span class="meta">${S('enc.desc')}</span>
+  const kind = bundle ? (nImages === bundle.length ? 'image' : 'zip') : isVideo ? 'video' : isAudio ? 'audio' : fileKind(filename, mime);
+  const size = fmtSize(d.size);
+  const sub = !bundle ? S('share.sub', { size, kind: { key: 'kind.' + kind } }) : S(nImages === bundle.length ? 'bundle.subImages' : 'bundle.subFiles', { n: bundle.length, size });
+  openPage(!!bundle || (isVideo && !once), `
+    <div class="card sh-hero">
+      ${isVideo && playerHtml ? playerHtml : fileIcon(kind)}
+      <h1 class="sh-name">${esc(filename)}</h1>
+      <p class="sh-sub">${sub}</p>
+      ${isAudio ? playerHtml : ''}
+      <div class="sh-acts">
+        ${once ? (d.claimed ? onceNote('once.claimed', { d: exp }) : onceNote(bundle ? 'once.bundle' : 'once.file')) : ''}
+        ${downloadBtn(downloadUrl, filename, bundle ? 'bundle.downloadAll' : 'share.download')}
+        ${d.e2e ? progressHtml : ''}
+        ${githubBlock(d)}
+      </div>
+    </div>
+    ${bundle ? bundleHtml(bundle, once) : ''}
+    ${detailsHtml(d)}
+    <section class="sh-group enc-box">
+      <div class="card sh-list">
+        <button type="button" class="sh-row sh-disc" id="encToggle" aria-expanded="false" aria-controls="encPanel"><span>${S('enc.title')}</span>${CHEV_ICON}</button>
+        <div id="encPanel" class="sh-panel hidden">
+          <p class="meta">${S('enc.desc')}</p>
+          <button class="primary wide" id="encTextBtn" data-i18n="enc.textBtn">${esc(t('enc.textBtn'))}</button>
+          <div id="keyReveal" class="hidden">
+            <div class="keyfield">
+              <input class="input" id="keyBox" readonly value="${esc(d.enc_key || '')}">
+              <button class="primary" id="copyKeyBtn" style="white-space:nowrap" data-i18n="enc.copyKey">${esc(t('enc.copyKey'))}</button>
+            </div>
+            <div class="note">
+              <b>${S('enc.howTitle')}</b>
+              <ol class="steps" style="margin:6px 0 0">
+                <li>${H('enc.step1')}</li>
+                <li>${H('enc.step2')}</li>
+                <li>${H('enc.step3')}</li>
+              </ol>
+            </div>
           </div>
-          <span class="tag">AES-256</span>
-        </div>
-        <button class="primary accent wide" id="encTextBtn" data-i18n="enc.textBtn">${esc(t('enc.textBtn'))}</button>
-        <div id="keyReveal" class="hidden">
-          <div class="keyfield">
-            <input class="input" id="keyBox" readonly value="${esc(d.enc_key || '')}">
-            <button class="primary" id="copyKeyBtn" style="white-space:nowrap" data-i18n="enc.copyKey">${esc(t('enc.copyKey'))}</button>
+          <div id="encTextWrap" class="hidden" style="margin-top:12px"></div>
+          <div id="encProgress" class="hidden" style="margin-top:10px">
+            <div class="progress"><span id="encBar"></span></div>
+            <div class="meta" id="encMsg" style="margin-top:6px"></div>
           </div>
-          <div class="note">
-            <b>${S('enc.howTitle')}</b>
-            <ol class="steps" style="margin:6px 0 0">
-              <li>${H('enc.step1')}</li>
-              <li>${H('enc.step2')}</li>
-              <li>${H('enc.step3')}</li>
-            </ol>
-          </div>
-        </div>
-        <div id="encTextWrap" class="hidden" style="margin-top:12px"></div>
-        <div id="encProgress" class="hidden" style="margin-top:10px">
-          <div class="progress"><span id="encBar"></span></div>
-          <div class="meta" id="encMsg" style="margin-top:6px"></div>
         </div>
       </div>
-
-      ${githubBlock(d)}
-    </div>`;
+      <p class="sh-foot">${S('enc.foot')}</p>
+    </section>`);
+  // Opens in two steps, so one stray click can't use up a one-time share
+  document.querySelector('#encToggle').onclick = e => {
+    const open = !document.querySelector('#encPanel').classList.toggle('hidden');
+    e.currentTarget.setAttribute('aria-expanded', open);
+  };
 
   bindCodeAndSha(d);
   if (bundle) bindBundle(bundle, d);
@@ -1001,9 +996,6 @@ const thumbUrl = (e, i) => E2EG ? E2EG.thumbs.get(i) || (e.view === 'orig' && E2
 const viewUrl = (e, i) => E2EG ? (e.view === 'preview' ? E2EG.previews.get(i) || '' : e2eReady(i) || thumbUrl(e, i))
   : e.view === 'preview' ? itemUrl(i) + '/preview' : itemUrl(i);
 const dlUrl = i => E2EG ? (E2EG.id ? swItem(i) + '?dl=1' : '#') : itemUrl(i) + '?dl=1';
-const FILE_ICONS = [[/^video\//, '🎬'], [/^audio\//, '🎵'], [/^text\/|json|xml/, '📝'], [/pdf/, '📕'],
-  [/zip|rar|7z|tar|gzip|compressed/, '🗜️'], [/sheet|excel|csv/, '📊'], [/presentation|powerpoint/, '📽️'], [/word|document/, '📄']];
-const fileIcon = mime => (FILE_ICONS.find(([re]) => re.test(mime || '')) || [0, '📄'])[1];
 
 // once: one-time shares only show thumbnails; no opening large images and no per-file download buttons
 function bundleHtml(bundle, once = false) {
@@ -1022,21 +1014,23 @@ function bundleHtml(bundle, once = false) {
       </div>`;
     }).join('');
     html += `
-      <div class="bundle-head">
-        <span class="copy-label">${S('bundle.images', { n: images.length })}</span>
-      </div>
-      <div class="gallery" id="gallery">${tiles}</div>`;
+      <section class="sh-group">
+        <h2 class="sh-label">${S('bundle.images', { n: images.length })}</h2>
+        <div class="card sh-gallery"><div class="gallery" id="gallery">${tiles}</div></div>
+      </section>`;
   }
   if (files.length) {
     const rows = files.map(([e, i]) => `<li>
-        <span class="bl-icon" aria-hidden="true">${fileIcon(e.mime)}</span>
+        ${fileIcon(fileKind(e.name, e.mime))}
         <span class="bl-name">${esc(e.name)}</span>
         <span class="bl-size meta">${esc(fmtSize(e.size))}</span>
         ${once ? '' : `<a class="bl-dl" data-i="${i}" href="${dlUrl(i)}" download="${esc(e.name)}" data-i18n-title="bundle.downloadOne" title="${esc(t('bundle.downloadOne'))}">${DL_ICON}</a>`}
       </li>`).join('');
     html += `
-      ${images.length ? `<div class="bundle-head"><span class="copy-label">${S('bundle.files', { n: files.length })}</span></div>` : ''}
-      <ul class="bundle-list">${rows}</ul>`;
+      <section class="sh-group">
+        <h2 class="sh-label">${S('bundle.files', { n: files.length })}</h2>
+        <ul class="card bundle-list">${rows}</ul>
+      </section>`;
   }
   return html;
 }

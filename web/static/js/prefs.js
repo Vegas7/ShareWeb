@@ -4,7 +4,8 @@
 //   data-i18n="key"          textContent        data-i18n-html="key"   innerHTML (only for our own strings)
 //   data-i18n-args='{...}'   variables for both   data-i18n-placeholder / data-i18n-title
 //   data-i18n-date="ISO"     date formatted for the current language
-// A variable can be a plain value, {date: ISO} (formatted per language; empty shows "never expires"), or {key: 'x'} (another string).
+// A variable can be a plain value, {date: ISO} (formatted per language; empty shows "never expires"), {when: ISO} (the same, shorter: no seconds),
+// {ago: ISO} ("12 minutes ago", refreshed every minute), or {key: 'x'} (another string).
 // Dynamic content is built with I18N.span / I18N.htmlSpan / I18N.dateSpan; text is changed at runtime with I18N.setKey.
 // The end of the file has small helpers shared by all pages (esc / fmtSize / copy / local history).
 (function () {
@@ -34,9 +35,26 @@
   // Always 24-hour time (English defaults to 12-hour AM/PM, which wouldn't match Chinese)
   const H24 = { hourCycle: 'h23' };
   const fmtDate = d => new Date(d).toLocaleString(locale(), H24);
+  // "just now", "12 minutes ago", "3 hours ago", "yesterday", then the date (with the year only if it isn't this year)
+  function fmtAgo(iso) {
+    const d = new Date(iso), now = new Date(), min = Math.floor((now - d) / 60000);
+    if (!(min >= 1)) return t('common.justNow');
+    const rel = new Intl.RelativeTimeFormat(locale(), { numeric: 'auto' });
+    if (min < 60) return rel.format(-min, 'minute');
+    const day = x => new Date(x.getFullYear(), x.getMonth(), x.getDate());
+    const days = Math.round((day(now) - day(d)) / 86400000);
+    if (days === 0) return rel.format(-Math.floor(min / 60), 'hour');
+    if (days === 1) return rel.format(-1, 'day');
+    return d.toLocaleDateString(locale(), { month: 'long', day: 'numeric', ...(d.getFullYear() === now.getFullYear() ? {} : { year: 'numeric' }) });
+  }
+  setInterval(() => {
+    if (!document.hidden) document.querySelectorAll('[data-i18n-args*=\'"ago"\']').forEach(el => { el.textContent = t(el.dataset.i18n, argsOf(el)); });
+  }, 60000);
   function fmtArg(v) {
     if (v && typeof v === 'object') {
       if ('date' in v) return v.date ? fmtDate(v.date) : t('common.forever');
+      if ('when' in v) return v.when ? new Date(v.when).toLocaleString(locale(), { dateStyle: 'medium', timeStyle: 'short', ...H24 }) : t('common.forever');
+      if ('ago' in v) return fmtAgo(v.ago);
       if ('key' in v) return t(v.key);
     }
     return v;
@@ -195,6 +213,8 @@
       'common.home': 'Back to home',
       'common.backHome': '← Back to home',
       'common.forever': 'Never expires',
+      'common.justNow': 'just now',
+      'kind.image': 'image', 'kind.video': 'video', 'kind.audio': 'audio', 'kind.zip': 'archive', 'kind.pdf': 'PDF document', 'kind.doc': 'document', 'kind.sheet': 'spreadsheet', 'kind.slides': 'presentation', 'kind.text': 'text', 'kind.file': 'file',
       'brand.tagline': 'File Station',
       'nav.home': 'Home',
       'expired.pageTitle': 'Share expired · ShareWeb',
@@ -214,6 +234,8 @@
       'common.home': '返回首页',
       'common.backHome': '← 返回首页',
       'common.forever': '永久有效',
+      'common.justNow': '刚刚',
+      'kind.image': '图片', 'kind.video': '视频', 'kind.audio': '音频', 'kind.zip': '压缩包', 'kind.pdf': 'PDF 文档', 'kind.doc': '文档', 'kind.sheet': '表格', 'kind.slides': '演示文稿', 'kind.text': '文字', 'kind.file': '文件',
       'brand.tagline': '文件中转站',
       'nav.home': '首页',
       'expired.pageTitle': '共享已失效 · ShareWeb',
@@ -245,6 +267,36 @@ function fmtSize(bytes) {
   if (n < 1024 ** 4) return (n / 1024 ** 3).toFixed(2) + ' GB';
   return (n / 1024 ** 4).toFixed(2) + ' TB';
 }
+
+// Coloured file-type icon (local history, share page, file lists). fileKind returns one of the kind.* names above
+const FILE_KINDS = [
+  ['image', /^image\//, /^(jpe?g|png|gif|webp|avif|bmp|ico|svg|heic|heif|tiff?|jfif|raw|dng|psd)$/],
+  ['video', /^video\//, /^(mp4|mov|m4v|webm|ogv|mkv|avi|wmv|flv|ts)$/],
+  ['audio', /^audio\//, /^(mp3|wav|aac|flac|oga|ogg|m4a|wma|opus)$/],
+  ['pdf', /pdf/, /^pdf$/],
+  ['zip', /zip|rar|7z|x-tar|gzip|compressed/, /^(zip|rar|7z|tar|gz|tgz|bz2|xz|zst|iso|dmg)$/],
+  ['sheet', /sheet|excel|csv/, /^(xlsx?|xlsm|csv|tsv|ods|numbers)$/],
+  ['slides', /presentation|powerpoint/, /^(pptx?|odp|key)$/],
+  ['doc', /word|opendocument\.text|rtf/, /^(docx?|odt|rtf|pages)$/],
+  ['text', /^text\/|json|xml/, /^(txt|md|log|json|xml|ya?ml|ini|conf|html?|css|js|ts|py|sh|bat|ps1|sql)$/],
+];
+function fileKind(name, mime) {
+  const ext = /\.([^.]+)$/.exec(String(name || '').toLowerCase())?.[1] || '', m = String(mime || '').toLowerCase();
+  return (FILE_KINDS.find(k => k[2].test(ext)) || (m && FILE_KINDS.find(k => k[1].test(m))) || ['file'])[0];
+}
+const FILE_ART = {
+  image: '<rect x="3.5" y="4.5" width="17" height="15" rx="3"/><circle cx="9" cy="10" r="1.5"/><path d="m4.5 17 4.7-4 3.3 2.7 3-2.5 4.5 3.8"/>',
+  video: '<rect x="3" y="6" width="12.5" height="12" rx="3"/><path d="m15.5 10.5 5.5-3v9l-5.5-3"/>',
+  audio: '<path d="M9 17.500V6l10-2v11.5"/><circle cx="6.5" cy="17.5" r="2.5"/><circle cx="16.5" cy="15.5" r="2.5"/>',
+  zip: '<rect x="5" y="3" width="14" height="18" rx="3"/><path d="M12 3v2.500M12 8v2M12 12.500v4"/>',
+  sheet: '<rect x="3.5" y="4.5" width="17" height="15" rx="3"/><path d="M3.5 10h17M3.5 14.800h17M10 4.500v15"/>',
+  slides: '<rect x="3.5" y="4.5" width="17" height="11.5" rx="2.5"/><path d="M12 16v3.500M8.5 20h7"/>',
+  text: '<path d="M5 6.500h14M5 11h14M5 15.500h9"/>',
+  doc: '<path d="M7.5 3H14l5 5v11a2 2 0 0 1-2 2H7.500a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M14 3v5h5M9 13h6M9 16.500h6"/>',
+  file: '<path d="M7.5 3H14l5 5v11a2 2 0 0 1-2 2H7.500a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M14 3v5h5"/>',
+};
+FILE_ART.pdf = FILE_ART.doc;
+const fileIcon = kind => `<span class="ficon k-${kind}" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${FILE_ART[kind]}</svg></span>`;
 
 // Copy to the clipboard; falls back to execCommand without the Clipboard API. Returns whether it worked.
 async function copy(text) {

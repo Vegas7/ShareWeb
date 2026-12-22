@@ -1,11 +1,11 @@
 I18N.add({
-  en:{'index.pageTitle':'ShareWeb · File Station','tab.upload':'Upload','tab.download':'Download','index.dropHintTouch':'Photos, videos or any other file','index.dropTitle':'Drop a file here','index.dropHint':'Or click to choose one, or press <kbd>Ctrl</kbd>+<kbd>V</kbd> to paste text, an image or a file','index.pick':'Choose file','index.or':'or','index.pastePh':'Paste text here to share it','index.textBtn':'Share text','index.redeemTitle':'Retrieve a share','index.redeemHint':'Enter code <b>0000</b> for instructions','index.redeemBtn':'Retrieve','index.historyTitle':'Local history','index.clear':'Clear all','index.clearGone':'Clear unavailable','index.historyShort':'History','index.footer':'Files are deleted automatically after {days} days · Max file size {size}','index.footerNoLimit':'Files are deleted automatically after {days} days · No file size limit','upload.tooLarge':'This file is larger than the {size} limit','upload.noSpace':'Not enough disk space on the server',
-    'history.empty':'No records yet','history.untitled':'Shared content','history.sender':'Sent','history.code':'Code','history.text':'Text','history.deleted':'Deleted','history.expired':'Expired','history.goneTip':'This share is no longer available on the server','history.noneGone':'No unavailable entries','history.confirm':'Confirm','history.confirmAllTip':'Click again to remove all {n} entries from this browser\'s history (files on the server are not affected). Click elsewhere to cancel.','history.confirmGoneTip':'Click again to remove {n} deleted or expired entries. Click elsewhere to cancel.',
+  en:{'index.pageTitle':'ShareWeb · File Station','tab.upload':'Upload','tab.download':'Download','index.dropHintTouch':'Photos, videos or any other file','index.dropTitle':'Drop a file here','index.dropHint':'Or click to choose one, or press <kbd>Ctrl</kbd>+<kbd>V</kbd> to paste text, an image or a file','index.pick':'Choose file','index.or':'or','index.pastePh':'Paste text here to share it','index.textBtn':'Share text','index.redeemTitle':'Retrieve a share','index.redeemHint':'Enter code <b>0000</b> for instructions','index.redeemBtn':'Retrieve','index.historyTitle':'Local history','index.clear':'Clear all','index.clearGone':'Clear unavailable','index.clearMenu':'Clear history','index.footer':'Files are deleted automatically after {days} days. Max file size {size}.','index.footerNoLimit':'Files are deleted automatically after {days} days. No file size limit.','upload.tooLarge':'This file is larger than the {size} limit','upload.noSpace':'Not enough disk space on the server',
+    'history.empty':'No records yet','history.untitled':'Shared content','history.when':'{t}','history.whenOnce':'One-time, {t}','history.whenGot':'Received, {t}','history.copyLink':'Copy link','history.code':'Code','history.text':'Text','history.deleted':'Deleted','history.expired':'Expired','history.goneTip':'This share is no longer available on the server','history.noneGone':'No unavailable entries','history.confirm':'Confirm','history.confirmAllTip':'Click again to remove all {n} entries from this browser\'s history (files on the server are not affected). Click elsewhere to cancel.','history.confirmGoneTip':'Click again to remove {n} deleted or expired entries. Click elsewhere to cancel.',
     'result.duplicate':'Already on the server','result.done':'Upload complete ✓','result.created':'Share created','result.tapToCopy':'Click the code or link to copy','result.copySha':'SHA-256','result.shaCopied':'Copied ✓','result.new':'New share','result.validUntil':'Valid until {d}','result.code':'Share code','result.link':'Share link','result.clickToCopy':'Click to copy','result.copyFailed':'Copy failed, please copy manually',
     'upload.hashing':'Computing SHA-256…','upload.hashPct':'Computing checksum {p}%','upload.dupFound':'An identical file is already on the server','upload.hashFailed':'Could not compute SHA-256, uploading without resume support…','upload.resumePct':'Resuming upload {p}%','upload.retrying':'Connection lost, retrying in {s}s ({p}% uploaded)','upload.interrupted':'Upload interrupted at {p}%. Choose the same file again to continue from there','upload.checksum':'Checksum mismatch: the file changed during the upload. Please upload it again','upload.uploading':'Uploading…','upload.pct':'Uploading {p}%','upload.failed':'Upload failed: {msg}','net.error':'Network error','text.failed':'Failed to create the share',
     'redeem.need4':'Enter the 4, 6 or 8 character code','redeem.checking':'Checking the code…','redeem.cooldown':'Too many failed attempts. Try again after {t}','redeem.blacklisted':'Your IP has been blacklisted','redeem.wrong':'Wrong code. Failed attempts: {n}'},
-  zh:{'index.pageTitle':'ShareWeb · 文件中转站','tab.upload':'上传','tab.download':'下载','index.dropHintTouch':'照片、视频或任意文件','index.dropTitle':'拖放文件到这里','index.dropHint':'也可以点击选择，或直接 <kbd>Ctrl</kbd>+<kbd>V</kbd> 粘贴文字、图片或文件','index.pick':'选择文件','index.or':'或','index.pastePh':'文字分享直接粘贴到这里','index.textBtn':'分享文字','index.redeemTitle':'提取共享内容','index.redeemHint':'提取码 <b>0000</b> 获取使用方法','index.redeemBtn':'提取','index.historyTitle':'本地历史','index.clear':'清空','index.clearGone':'清除已失效','index.historyShort':'历史','index.footer':'文件默认保留 {days} 天后自动清理 · 单文件上限 {size}','index.footerNoLimit':'文件默认保留 {days} 天后自动清理 · 单文件大小不限','upload.tooLarge':'文件超过单文件上限 {size}','upload.noSpace':'服务器磁盘空间不足',
-    'history.empty':'暂无记录','history.untitled':'共享内容','history.sender':'发送者','history.code':'提取码','history.text':'文字','history.deleted':'已删除','history.expired':'已过期','history.goneTip':'该分享已不在服务器上','history.noneGone':'没有已失效的记录','history.confirm':'确认','history.confirmAllTip':'再点一次删除本浏览器中的全部 {n} 条记录（不影响服务器上的文件），点击其他地方取消。','history.confirmGoneTip':'再点一次删除 {n} 条已删除或已过期的记录，点击其他地方取消。',
+  zh:{'index.pageTitle':'ShareWeb · 文件中转站','tab.upload':'上传','tab.download':'下载','index.dropHintTouch':'照片、视频或任意文件','index.dropTitle':'拖放文件到这里','index.dropHint':'也可以点击选择，或直接 <kbd>Ctrl</kbd>+<kbd>V</kbd> 粘贴文字、图片或文件','index.pick':'选择文件','index.or':'或','index.pastePh':'文字分享直接粘贴到这里','index.textBtn':'分享文字','index.redeemTitle':'提取共享内容','index.redeemHint':'提取码 <b>0000</b> 获取使用方法','index.redeemBtn':'提取','index.historyTitle':'本地历史','index.clear':'清空','index.clearGone':'清除已失效','index.clearMenu':'清理历史','index.footer':'文件默认保留 {days} 天后自动清理，单文件上限 {size}','index.footerNoLimit':'文件默认保留 {days} 天后自动清理，单文件大小不限','upload.tooLarge':'文件超过单文件上限 {size}','upload.noSpace':'服务器磁盘空间不足',
+    'history.empty':'暂无记录','history.untitled':'共享内容','history.when':'{t}','history.whenOnce':'一次性，{t}','history.whenGot':'已接收，{t}','history.copyLink':'复制链接','history.code':'提取码','history.text':'文字','history.deleted':'已删除','history.expired':'已过期','history.goneTip':'该分享已不在服务器上','history.noneGone':'没有已失效的记录','history.confirm':'确认','history.confirmAllTip':'再点一次删除本浏览器中的全部 {n} 条记录（不影响服务器上的文件），点击其他地方取消。','history.confirmGoneTip':'再点一次删除 {n} 条已删除或已过期的记录，点击其他地方取消。',
     'result.duplicate':'服务器已有相同文件','result.done':'上传完成 ✓','result.created':'分享已创建','result.tapToCopy':'点击提取码或链接即可复制','result.copySha':'SHA-256','result.shaCopied':'已复制 ✓','result.new':'新建分享','result.validUntil':'有效至 {d}','result.code':'共享码','result.link':'分享链接','result.clickToCopy':'点击复制','result.copyFailed':'复制失败，请手动复制',
     'upload.hashing':'正在计算 SHA-256…','upload.hashPct':'计算校验码 {p}%','upload.dupFound':'发现服务器已有相同文件','upload.hashFailed':'无法计算 SHA-256，改为普通上传（不支持断点续传）…','upload.resumePct':'断点续传 {p}%','upload.retrying':'网络中断，{s} 秒后重试（已上传 {p}%）','upload.interrupted':'上传中断（已上传 {p}%），重新选择同一个文件即可从断点继续','upload.checksum':'校验失败：文件在上传过程中被修改，请重新上传','upload.uploading':'上传中…','upload.pct':'上传 {p}%','upload.failed':'上传失败：{msg}','net.error':'网络错误','text.failed':'生成失败',
     'redeem.need4':'请输入 4、6 或 8 位提取码','redeem.checking':'正在核对提取码…','redeem.cooldown':'提取失败次数过多，请于 {t} 后重试','redeem.blacklisted':'当前IP已被加入黑名单','redeem.wrong':'提取码错误，已失败 {n} 次'}
@@ -52,7 +52,7 @@ I18N.add({
     'history.once':'一次性'}
 });
 const ONCE_ICON='<svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></svg>';
-const t=I18N.t,S=I18N.span,D=I18N.dateSpan,setKey=I18N.setKey;
+const t=I18N.t,S=I18N.span,setKey=I18N.setKey;
 const $=s=>document.querySelector(s);const input=$('#fileInput'),drop=$('#dropzone'),paste=$('#pasteArea'),textBtn=$('#textShareBtn'),onceBtn=$('#onceBtn');
 // One-time switch: its state is captured when the upload starts (toggling during the upload doesn't affect this one)
 const onceOn=()=>!!onceBtn&&onceBtn.getAttribute('aria-pressed')==='true';let curOnce=false;
@@ -74,17 +74,17 @@ if(onceBtn){paste.addEventListener('input',syncOnceMsg);onceBtn.onclick=()=>{syn
   const refit=()=>{if(onceOn())fitOnceMsg()};addEventListener('resize',refit);document.addEventListener('langchange',refit);document.addEventListener('layoutchange',refit)}
 async function getHistory(){const db=await openDB();return new Promise((resolve,reject)=>{const r=db.transaction('items').objectStore('items').getAll();r.onsuccess=()=>resolve(r.result.sort((a,b)=>b.added_at.localeCompare(a.added_at)));r.onerror=()=>reject(r.error)})}
 let historyGone=new Map(),historyCount=0;
-function updateHistoryButtons(){const g=$('#clearGone');g.disabled=historyGone.size===0;if(g.dataset.armed)return;g.dataset.i18nTitle=historyGone.size?'':'history.noneGone';g.title=historyGone.size?'':t('history.noneGone');$('#clearHistory').disabled=historyCount===0}
+function updateHistoryButtons(){const g=$('#clearGone');g.disabled=historyGone.size===0;if(g.dataset.armed)return;g.dataset.i18nTitle=historyGone.size?'':'history.noneGone';g.title=historyGone.size?'':t('history.noneGone');$('#clearHistory').disabled=historyCount===0;$('#clearMenuBtn').disabled=historyCount===0}
 // The list scrolls inside the card; fade the top / bottom edge when there's more content that way
 const historyBox=$('#history');
 function updateHistoryFade(){const h=historyBox;h.classList.toggle('more-above',h.scrollTop>1);h.classList.toggle('more-below',h.scrollTop+h.clientHeight<h.scrollHeight-1)}
 historyBox.addEventListener('scroll',updateHistoryFade,{passive:true});
 // List height: try to fit the whole page on one screen. By default stacked, the list taking the rest of the screen height; only when the screen is wide enough but stacking leaves the list
-// too short for about three entries (about 240px, e.g. laptops, 1080p monitors) does it switch to two columns, with the list aligned to the bottom of the left card.
+// too short for about five entries (340px, e.g. laptops, 1080p monitors) does it switch to two columns, with the list aligned to the bottom of the left card.
 // Whether to use two columns is decided each time by actually measuring the stacked layout (within one script run, so no flash); the screen height is 100svh (unchanged when a phone's address bar collapses/expands);
 // when ultra-wide screens zoom the whole page (zoom in app.css), measurements are in zoomed pixels and are converted back to CSS pixels
 // Stack / side can be chosen manually at the top right (<html data-layout>): stacked, the list is at least about three entries tall (the page may need to scroll); side doesn't fit below SIDE_MIN_W and falls back to stacked
-const TALLER=.10,HISTORY_MIN=110,SINGLE_COL_MIN=240,TWO_COL_MIN_W=860,SIDE_MIN_W=720,svhProbe=document.createElement('div');
+const TALLER=.10,HISTORY_MIN=110,SINGLE_COL_MIN=240,SIDE_BY_SIDE_BELOW=340,TWO_COL_MIN_W=860,SIDE_MIN_W=720,svhProbe=document.createElement('div');
 svhProbe.style.cssText='position:fixed;top:0;left:0;width:0;height:100vh;height:100svh;visibility:hidden;pointer-events:none';document.body.appendChild(svhProbe);
 function fitHistory(){
   const z=parseFloat(getComputedStyle(document.documentElement).zoom)||1;
@@ -95,7 +95,7 @@ function fitHistory(){
   const ms=getComputedStyle(main);
   let avail=viewH-(main.getBoundingClientRect().height+(parseFloat(ms.marginTop)+parseFloat(ms.marginBottom))*z-h.getBoundingClientRect().height);
   const pref=document.documentElement.dataset.layout,w=innerWidth/z;
-  if(pref==='side'?w>=SIDE_MIN_W:pref!=='stack'&&w>=TWO_COL_MIN_W&&avail/z<SINGLE_COL_MIN){
+  if(pref==='side'?w>=SIDE_MIN_W:pref!=='stack'&&w>=TWO_COL_MIN_W&&avail/z<SIDE_BY_SIDE_BELOW){
     grid.classList.add('two-col');
     // If the screen has spare height, stretch the left card to fill the screen (first squeeze the list to its minimum and measure the page's natural height in two columns)
     // (measured with the stretched layout: once the drop zone becomes a vertical flex its padding no longer collapses, so the natural height differs slightly)
@@ -129,15 +129,17 @@ fitHistory();  // Decide one or two columns before the first paint, to avoid a f
 document.fonts?.ready.then(fitHistory);
 // Each code digit sits in an equal-width box (the code font's digits vary in width, e.g. 1 is narrower than 8), so every 4-character code box is the same width
 const codeDigits=c=>String(c||'').split('').map(d=>`<span>${esc(d)}</span>`).join('');
+const LINK_ICON='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path class="i-link" d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/><path class="i-ok" d="m5 12.5 4.5 4.5L19 7.5"/></svg>';
 // Local history links carry the key after # (end-to-end encrypted shares can't be opened without it)
 const historyHref=x=>x.url&&x.url.startsWith(location.origin+'/share/')?x.url.slice(location.origin.length):`/share/${encodeURIComponent(x.token||'')}`;
 async function renderHistory(){const box=$('#history');const items=await getHistory();historyGone=new Map();historyCount=items.length;updateHistoryButtons();if(!items.length){box.innerHTML=`<p class="muted">${S('history.empty')}</p>`;fitHistory();return}box.innerHTML=items.map(x=>{
-  // Sent and retrieved entries share one style: the file name opens the share page, and the line below shows the code and link (click to copy).
+  // One row per entry: type icon, name (opens the share page) with the time below, then the code and a copy-link button. Received entries say so.
   // Entries retrieved with older versions didn't store the code; don't show it until markHistoryStatus fills it in from the server
-  const name=x.name||x.filename?esc(x.name||x.filename):S('history.untitled'),title=esc(x.name||x.filename||'');
+  const text=x.type==='text',raw=x.name||x.filename||'',name=raw?esc(raw):S('history.untitled');
   const url=x.url||`${location.origin}/share/${encodeURIComponent(x.token||'')}`;
-  const meta=(x.role==='sender'?S('history.sender'):x.type==='file'?esc(fmtSize(x.size)):S('history.text'))+(x.once?' · '+S('history.once'):'');
-  return `<div class="history-item" data-token="${esc(x.token||'')}"><div class="history-line"><a class="history-link history-name" title="${title}" href="${esc(historyHref(x))}">${name}</a><span class="history-status"></span><span class="meta history-meta">${meta} · ${D(x.added_at)}</span></div><div class="history-share"><div class="copy-inline history-code${x.code?'':' hidden'}"><button type="button" class="copy-box history-code-box" data-len="${String(x.code||'').length}" data-copy="${esc(x.code||'')}" data-i18n-title="result.clickToCopy" title="${esc(t('result.clickToCopy'))}">${codeDigits(x.code)}</button><span class="copy-hint" data-i18n="result.clickToCopy">${esc(t('result.clickToCopy'))}</span></div><div class="copy-inline history-url-line"><button type="button" class="copy-box history-link-box" title="${esc(url)}" data-copy="${esc(url)}">${esc(url)}</button><span class="copy-hint" data-i18n="result.clickToCopy">${esc(t('result.clickToCopy'))}</span></div></div></div>`;
+  const when=S(x.role!=='sender'?'history.whenGot':x.once?'history.whenOnce':'history.when',{t:{ago:x.added_at}});
+  const tip=`${raw}\n${text?'':fmtSize(x.size)+', '}${I18N.date(x.added_at)}`;
+  return `<div class="history-item" data-token="${esc(x.token||'')}">${fileIcon(text?'text':fileKind(raw))}<div class="hi-row"><div class="hi-main"><a class="history-link history-name" title="${esc(tip)}" href="${esc(historyHref(x))}">${name}</a><span class="hi-sub"><span class="history-status"></span><span class="copy-hint" role="status"></span><span class="history-meta">${when}</span></span></div><div class="history-code${x.code?'':' hidden'}"><button type="button" class="copy-box history-code-box" data-len="${String(x.code||'').length}" data-copy="${esc(x.code||'')}" data-i18n-title="result.clickToCopy" title="${esc(t('result.clickToCopy'))}">${codeDigits(x.code)}</button></div><button type="button" class="hi-link" data-copy="${esc(url)}" data-i18n-title="history.copyLink" data-i18n-aria="history.copyLink" title="${esc(t('history.copyLink'))}" aria-label="${esc(t('history.copyLink'))}">${LINK_ICON}</button></div></div>`;
 }).join('');box.querySelectorAll('[data-copy]').forEach(b=>b.onclick=()=>copyWithFeedback(b));fitHistory();markHistoryStatus(items)}
 // Local history only lives in this browser and isn't affected when the server deletes files; ask the server and mark deleted/expired entries (if the query fails, leave them as they are).
 // Older (retrieved) entries didn't store the code: show the one the server returns and write it back to local history, so it's there next time
@@ -184,8 +186,9 @@ function fitResult(){const r=$('#result');if(fitResult.busy||!stage.classList.co
 // Shared feedback for click-to-copy: the element's border turns green and its hint (right after it, or in its block's heading row) becomes "Copied ✓", reverting after 2 seconds.
 // Only one "Copied" state at a time: clicking another reverts the previous one immediately (with the 0.2s colour transition), without waiting for its timeout.
 let lastCopied=null;
-function resetCopied(b){if(!b)return;clearTimeout(b._t);if(b._hint){setKey(b._hint,b._hint._key||'result.clickToCopy');b._hint.classList.remove('done','fail')}b.classList.remove('copied');if(lastCopied===b)lastCopied=null}
-async function copyWithFeedback(b){if(lastCopied&&lastCopied!==b)resetCopied(lastCopied);lastCopied=b;const ok=await copy(b.dataset.copy);const n=b.nextElementSibling;const hint=n&&n.classList.contains('copy-hint')?n:(b.closest('.copy-block')?.querySelector('.copy-hint')||null);b._hint=hint;if(hint&&!hint._key)hint._key=hint.dataset.i18n;if(lastCopied!==b)return;if(hint){setKey(hint,ok?'common.copied':'result.copyFailed');hint.classList.toggle('done',ok);hint.classList.toggle('fail',!ok)}b.classList.add('copied');clearTimeout(b._t);b._t=setTimeout(()=>resetCopied(b),2000)}
+function resetCopied(b){if(!b)return;clearTimeout(b._t);if(b._hint){if(b._hint._key)setKey(b._hint,b._hint._key);else{delete b._hint.dataset.i18n;b._hint.textContent=''}b._hint.classList.remove('done','fail')}b.classList.remove('copied');if(lastCopied===b)lastCopied=null}
+async function copyWithFeedback(b){if(lastCopied&&lastCopied!==b)resetCopied(lastCopied);lastCopied=b;const ok=await copy(b.dataset.copy);const n=b.nextElementSibling;const hint=n&&n.classList.contains('copy-hint')?n:(b.closest('.copy-block,.history-item')?.querySelector('.copy-hint')||null);b._hint=hint;if(hint&&!('_key' in hint))hint._key=hint.dataset.i18n;   // history rows have no hint text of their own
+  if(lastCopied!==b)return;if(hint){setKey(hint,ok?'common.copied':'result.copyFailed');hint.classList.toggle('done',ok);hint.classList.toggle('fail',!ok)}b.classList.add('copied');clearTimeout(b._t);b._t=setTimeout(()=>resetCopied(b),2000)}
 async function showResult(data,{duplicate=false}={}){lastResult={data,duplicate};renderResult();$('#progressWrap').classList.add('hidden');const r=$('#result');r.classList.remove('pop');void r.offsetWidth;r.classList.add('pop');clearTimeout(r._pop);r._pop=setTimeout(()=>r.classList.remove('pop'),1200);stage.classList.add('show-result');fitResult();await addHistory({token:data.token,name:data.filename,type:data.type||'file',size:data.size,role:'sender',code:data.code,url:data.url,once:!!data.one_time});await renderHistory()}
 function setProgress(p,key,args){$('#progressBar').style.width=p+'%';setKey($('#progressText'),key,{p:Math.floor(p),...args})}
 let uploadSeq=0;
@@ -440,22 +443,15 @@ function disarm(){clearTimeout(armTimer);if(!armedBtn)return;const b=armedBtn;ar
 function arm(b,tipKey,n){disarm();b.style.minWidth=b.getBoundingClientRect().width+'px';armedBtn=b;b.dataset.armed='1';b.classList.add('armed');setKey(b,'history.confirm');b.removeAttribute('data-i18n-title');b.title=t(tipKey,{n});playAnim(b,'anim-arm');if(!(canHover&&b.matches(':hover')))startArmTimer()}
 async function clearKeys(keys){const db=await openDB();await txDone(db,tx=>{const st=tx.objectStore('items');if(keys)keys.forEach(k=>st.delete(k));else st.clear()})}
 $('#clearHistory').dataset.label='index.clear';$('#clearGone').dataset.label='index.clearGone';
-const clearAll=async()=>{await clearKeys(null);renderHistory()},clearGone=async()=>{const keys=[...historyGone.values()];if(keys.length){await clearKeys(keys);renderHistory()}};
+// Both clear buttons sit in the "•••" menu; it closes after clearing, on Esc, and when clicking elsewhere
+const menuBtn=$('#clearMenuBtn'),menu=$('#clearMenu');
+function openMenu(on){if(!on)disarm();menu.classList.toggle('hidden',!on);menuBtn.setAttribute('aria-expanded',on)}
+menuBtn.onclick=()=>openMenu(menu.classList.contains('hidden'));
+document.addEventListener('pointerdown',e=>{if(!menu.classList.contains('hidden')&&!e.target.closest('#clearMenu,#clearMenuBtn'))openMenu(false)});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!menu.classList.contains('hidden')){openMenu(false);menuBtn.focus()}});
+const clearAll=async()=>{await clearKeys(null);openMenu(false);renderHistory()},clearGone=async()=>{const keys=[...historyGone.values()];if(keys.length){await clearKeys(keys);openMenu(false);renderHistory()}};
 $('#clearHistory').onclick=async e=>{const b=e.currentTarget;if(!historyCount)return;if(!b.dataset.armed){arm(b,'history.confirmAllTip',historyCount);return}disarm();await clearAll()};
 $('#clearGone').onclick=async e=>{const b=e.currentTarget;if(!historyGone.size)return;if(!b.dataset.armed){arm(b,'history.confirmGoneTip',historyGone.size);return}disarm();await clearGone()};
-// The title and both clear buttons must fit on one line (wrapping would make the scrollable history list below shorter):
-// if they don't fit, the title shortens to "History", and if still not (320 px small screens), the button text gets slightly smaller
-const histCard=$('.history-card'),histRow=histCard.querySelector('.row');
-function fitHistoryHead(){
-  const h=histRow.querySelector('h2'),a=histRow.querySelector('.history-actions');
-  const wraps=()=>a.getBoundingClientRect().top>h.getBoundingClientRect().top+4;
-  histCard.classList.remove('compact','tight');
-  if(wraps())histCard.classList.add('compact');
-  if(wraps())histCard.classList.add('tight');
-}
-new ResizeObserver(()=>requestAnimationFrame(fitHistoryHead)).observe(histCard);
-document.addEventListener('langchange',()=>requestAnimationFrame(fitHistoryHead));
-document.fonts&&document.fonts.ready.then(fitHistoryHead);fitHistoryHead();
 document.addEventListener('click',e=>{if(armedBtn&&!armedBtn.contains(e.target))disarm()},true);
 document.addEventListener('keydown',e=>{if(e.key==='Escape')disarm()});
 ['clearHistory','clearGone'].forEach(id=>{const b=$('#'+id);if(!canHover)return;b.addEventListener('mouseenter',()=>{if(armedBtn===b)clearTimeout(armTimer)});b.addEventListener('mouseleave',()=>{if(armedBtn===b)startArmTimer()})});
