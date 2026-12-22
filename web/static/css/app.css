@@ -296,15 +296,19 @@ button,.button{font:inherit}
 .sh-ic{width:1.15em;height:1.15em;flex:none}
 .sh-img{display:block;max-width:100%;max-height:70vh;margin:0 auto 18px;border-radius:14px}
 .sh-audio{display:block;width:100%;max-width:592px;margin:0 auto 18px}
-/* Shared text: icon and title on one line, then the note, the text and the button */
-.sh-text{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;column-gap:12px;text-align:left}
-.sh-text .sh-doc .ficon{--fi:36px;margin:0}
-.sh-text .sh-body{display:contents}
-.sh-text .once-note,.sh-text .text-content,.sh-text .sh-acts{grid-column:1/-1}
-.sh-text .once-note{order:1;margin:12px 0 0}
-.sh-text .text-content{order:2;margin-top:14px}
-.sh-text .sh-acts{order:3;width:100%;max-width:none}
-.sh-text .sh-acts > .primary:first-child{margin-top:12px}
+/* Shared text: the text itself on one quiet sheet, with the copy button in its corner (it stays in view while a long text scrolls). No colour band here */
+.sh-text{border-radius:24px;background:var(--fill);padding:0 18px 22px;text-align:left}
+.sh-thead{position:sticky;top:0;z-index:1;display:flex;align-items:center;gap:8px;padding:14px 0 10px;border-radius:2px;background:var(--fill)}
+.sh-thead .ficon{--fi:28px;margin-right:2px}
+.sh-thead h1{margin:0;font-size:15px;line-height:1.3;font-weight:600;letter-spacing:-.01em}
+.sh-tsize{font-size:15px;color:var(--muted);white-space:nowrap}
+.sh-thead > button{margin-left:auto;gap:7px;min-width:134px;min-height:42px;padding:0 16px;white-space:nowrap}
+.sh-thead .sh-ic{width:18px;height:18px}
+.sh-text .once-note{margin:2px 0 14px}
+.sh-text .text-content{max-width:46em;padding:0;border-radius:0;background:none;font-size:17px;line-height:1.55}
+.sh-text.short .text-content{font-size:23px;line-height:1.4;letter-spacing:-.022em}
+/* One-time text keeps to the screen height and scrolls inside, so all of it can turn to dust */
+.sh-text.once .text-content{max-height:62vh;overflow:auto}
 /* Details and other lists: a small heading, a card of rows with separators that start at the text, a note below */
 .sh-group{margin-top:22px}
 .sh-label{font-size:13px;line-height:18px;font-weight:400;letter-spacing:0;color:var(--muted);margin:0 0 7px;padding:0 20px}
@@ -467,7 +471,7 @@ button,.button{font:inherit}
 .center{text-align:center}
 .back{display:inline-block;margin-bottom:16px;color:var(--accent);text-decoration:none;font-weight:600}
 .back:hover{text-decoration:underline}
-.text-content{white-space:pre-wrap;word-break:break-word;background:var(--fill);border:0;border-radius:12px;padding:16px;cursor:text;max-height:70vh;overflow:auto;font-size:14px}
+.text-content{white-space:pre-wrap;word-break:break-word;cursor:text}
 .keyfield{display:flex;gap:8px;align-items:center;margin-top:10px}
 .keyfield .input{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13px}
 .note{font-size:13px;color:var(--muted);background:var(--fill);border-radius:12px;padding:10px 12px;margin-top:12px}
@@ -861,7 +865,7 @@ html.lb-open{overflow:hidden}
 }
 /* ==== Share page: a full-width band in the colour of the file type (or of the picture), the file standing in it as a document, details below on the open page ==== */
 body.share{overflow-x:clip}
-body.share:not(.sh-page-text){background:var(--card)}
+body.share{background:var(--card)}
 .sh-band{position:absolute;z-index:-1;inset:-74px calc(50% - 50vw) 0;overflow:hidden;background:radial-gradient(120% 160% at 15% 0%,var(--b1),transparent 75%),linear-gradient(100deg,var(--b1),var(--b2))}
 .sh-band.photo::before{content:"";position:absolute;inset:-70px;background:var(--photo) center/100% 100%;filter:blur(34px) saturate(1.25);animation:sw-fade .5s ease-out}
 .sh-band.free{bottom:auto;transition:opacity .6s ease}
@@ -877,62 +881,62 @@ body.share:not(.sh-page-text){background:var(--card)}
 .b-video{--b1:#8f45c4;--b2:#451a78}
 .b-text{--b1:#5d52df;--b2:#2a2288}
 .b-image{--b1:#4f5f80;--b2:#262f45}
-/* Phones and small windows: everything centred, one below the other. (Shared text keeps its cards here) */
+/* Phones and small windows: everything centred, one below the other. */
 @media (max-width:999px){
-  .banded:not(.sh-page-text) .topbar,.banded:not(.sh-page-text) .topbar .pref-btn,.banded:not(.sh-page-text) .topbar .brand-link:hover .brand-name{color:#fff}
-  .banded:not(.sh-page-text) .topbar .pref-btn{opacity:.9}
-  .banded:not(.sh-page-text) .topbar .pref-btn:focus-visible,.banded:not(.sh-page-text) .topbar .brand-link:focus-visible{outline-color:#fff}
-  .banded:not(.sh-page-text) .sh-band,.banded:not(.sh-page-text) .sh-page{display:block}
-  .banded:not(.sh-page-text) .sh-band{background:radial-gradient(150% 90% at 10% 0%,var(--b1),transparent 75%),linear-gradient(150deg,var(--b1),var(--b2))}
-  .banded:not(.sh-page-text) .sh-hero{position:relative;background:none;border-radius:0;padding:4px 0 28px;color:#fff}
-  .banded:not(.sh-page-text) .sh-doc{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;width:150px;height:195px;margin:4px auto 20px;padding-top:14px;filter:drop-shadow(0 8px 12px rgba(0,0,0,.2))}
-  .banded:not(.sh-page-text) .sh-doc > *{position:relative}
-  .banded:not(.sh-page-text) .sh-doc .sh-page{position:absolute;inset:0;width:100%;height:100%;color:var(--sheet)}
-  .banded:not(.sh-page-text) .sh-doc .ficon{--fi:58px;margin:0}
-  .banded:not(.sh-page-text) .sh-doc b{display:block;min-height:18px;font-size:13px;line-height:18px;font-weight:600;color:var(--muted)}
-  .banded:not(.sh-page-text) .piled .sh-doc{display:none}
-  .banded:not(.sh-page-text) .piled .sh-pile{display:block;position:relative;width:272px;height:204px;margin:6px auto 16px}
-  .banded:not(.sh-page-text) .sh-pile img{position:absolute;left:24px;top:18px;width:224px;height:156px;object-fit:cover;border-radius:12px;box-shadow:0 10px 24px rgba(0,0,0,.35)}
-  .banded:not(.sh-page-text) .sh-pile .p0{z-index:3}
-  .banded:not(.sh-page-text) .sh-pile .p1{z-index:2;transform:translate(10px,5px) rotate(6deg)}
-  .banded:not(.sh-page-text) .sh-pile .p2{z-index:1;transform:translate(-10px,8px) rotate(-8deg)}
-  .banded:not(.sh-page-text) .sh-art .sh-img{max-height:min(46svh,420px);margin-bottom:20px;box-shadow:0 10px 26px rgba(0,0,0,.34)}
-  .banded:not(.sh-page-text) .sh-name{font-size:30px;line-height:1.1;letter-spacing:-.035em}
-  .banded:not(.sh-page-text) .sh-name.long{font-size:23px;line-height:1.2;letter-spacing:-.025em}
-  .banded:not(.sh-page-text) .sh-sub{color:#fff;font-size:17px;margin:6px 0 20px}
-  .banded:not(.sh-page-text) .sh-hero .meta,.banded:not(.sh-page-text) .sh-hero .meta a{color:#fff}
-  .banded:not(.sh-page-text) .sh-acts .primary{background:#fff;color:#1d1d1f}
-  .banded:not(.sh-page-text) .sh-acts .primary.tinted{background:rgba(0,0,0,.24);color:#fff}
-  .banded:not(.sh-page-text) .sh-hero .primary:focus-visible{outline-color:#fff}
-  .banded:not(.sh-page-text) .sh-hero .once-note,.banded:not(.sh-page-text) .sh-hero .note{background:rgba(0,0,0,.24);color:#fff}
-  .banded:not(.sh-page-text) .sh-hero .once-note{margin-bottom:14px}
-  .banded:not(.sh-page-text) .sh-hero .note :is(b,a){color:#fff}
-  .banded:not(.sh-page-text) .sh-hero .progress{background:rgba(255,255,255,.28)}
-  .banded:not(.sh-page-text) .sh-hero .progress span{background:#fff}
-  .banded:not(.sh-page-text) .sh-hero .input{background:var(--field)}
-  .banded:not(.sh-page-text) .sh-list,.banded:not(.sh-page-text) .sh-gallery,.banded:not(.sh-page-text) .bundle-list{background:none;border-radius:0}
-  .banded:not(.sh-page-text) .sh-group{margin-top:28px}
-  .banded:not(.sh-page-text) .sh-label{padding:0;margin-bottom:4px;font-size:22px;line-height:28px;font-weight:700;letter-spacing:-.025em;color:var(--text)}
-  .banded:not(.sh-page-text) .sh-row{padding-left:0;padding-right:0}
-  .banded:not(.sh-page-text) .sh-row + .sh-row::before{left:0}
-  .banded:not(.sh-page-text) .sh-gallery{padding:8px 0 0}
-  .banded:not(.sh-page-text) .bundle-list li{padding-left:0;padding-right:0}
-  .banded:not(.sh-page-text) .bundle-list li + li::before{left:0}
-  .banded:not(.sh-page-text) .e2e-note{margin-top:16px;padding:0}
-  .banded:not(.sh-page-text) .enc-box{margin-top:20px}
-  .banded:not(.sh-page-text) .enc-box .sh-list{border-top:1px solid var(--card-border);border-bottom:1px solid var(--card-border)}
-  .banded:not(.sh-page-text) .enc-box .sh-panel,.banded:not(.sh-page-text) .sh-foot{padding-left:0;padding-right:0}
+  .share.banded .topbar,.share.banded .topbar .pref-btn,.share.banded .topbar .brand-link:hover .brand-name{color:#fff}
+  .share.banded .topbar .pref-btn{opacity:.9}
+  .share.banded .topbar .pref-btn:focus-visible,.share.banded .topbar .brand-link:focus-visible{outline-color:#fff}
+  .share.banded .sh-band,.share.banded .sh-page{display:block}
+  .share.banded .sh-band{background:radial-gradient(150% 90% at 10% 0%,var(--b1),transparent 75%),linear-gradient(150deg,var(--b1),var(--b2))}
+  .share.banded .sh-hero{position:relative;background:none;border-radius:0;padding:4px 0 28px;color:#fff}
+  .share.banded .sh-doc{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;width:150px;height:195px;margin:4px auto 20px;padding-top:14px;filter:drop-shadow(0 8px 12px rgba(0,0,0,.2))}
+  .share.banded .sh-doc > *{position:relative}
+  .share.banded .sh-doc .sh-page{position:absolute;inset:0;width:100%;height:100%;color:var(--sheet)}
+  .share.banded .sh-doc .ficon{--fi:58px;margin:0}
+  .share.banded .sh-doc b{display:block;min-height:18px;font-size:13px;line-height:18px;font-weight:600;color:var(--muted)}
+  .share.banded .piled .sh-doc{display:none}
+  .share.banded .piled .sh-pile{display:block;position:relative;width:272px;height:204px;margin:6px auto 16px}
+  .share.banded .sh-pile img{position:absolute;left:24px;top:18px;width:224px;height:156px;object-fit:cover;border-radius:12px;box-shadow:0 10px 24px rgba(0,0,0,.35)}
+  .share.banded .sh-pile .p0{z-index:3}
+  .share.banded .sh-pile .p1{z-index:2;transform:translate(10px,5px) rotate(6deg)}
+  .share.banded .sh-pile .p2{z-index:1;transform:translate(-10px,8px) rotate(-8deg)}
+  .share.banded .sh-art .sh-img{max-height:min(46svh,420px);margin-bottom:20px;box-shadow:0 10px 26px rgba(0,0,0,.34)}
+  .share.banded .sh-name{font-size:30px;line-height:1.1;letter-spacing:-.035em}
+  .share.banded .sh-name.long{font-size:23px;line-height:1.2;letter-spacing:-.025em}
+  .share.banded .sh-sub{color:#fff;font-size:17px;margin:6px 0 20px}
+  .share.banded .sh-hero .meta,.share.banded .sh-hero .meta a{color:#fff}
+  .share.banded .sh-acts .primary{background:#fff;color:#1d1d1f}
+  .share.banded .sh-acts .primary.tinted{background:rgba(0,0,0,.24);color:#fff}
+  .share.banded .sh-hero .primary:focus-visible{outline-color:#fff}
+  .share.banded .sh-hero .once-note,.share.banded .sh-hero .note{background:rgba(0,0,0,.24);color:#fff}
+  .share.banded .sh-hero .once-note{margin-bottom:14px}
+  .share.banded .sh-hero .note :is(b,a){color:#fff}
+  .share.banded .sh-hero .progress{background:rgba(255,255,255,.28)}
+  .share.banded .sh-hero .progress span{background:#fff}
+  .share.banded .sh-hero .input{background:var(--field)}
+  .share .result-box .sh-list,.share .result-box .sh-gallery,.share .result-box .bundle-list{background:none;border-radius:0}
+  .share .result-box .sh-group{margin-top:28px}
+  .share .result-box .sh-label{padding:0;margin-bottom:4px;font-size:22px;line-height:28px;font-weight:700;letter-spacing:-.025em;color:var(--text)}
+  .share .result-box .sh-row{padding-left:0;padding-right:0}
+  .share .result-box .sh-row + .sh-row::before{left:0}
+  .share .result-box .sh-gallery{padding:8px 0 0}
+  .share .result-box .bundle-list li{padding-left:0;padding-right:0}
+  .share .result-box .bundle-list li + li::before{left:0}
+  .share .result-box .e2e-note{margin-top:16px;padding:0}
+  .share .result-box .enc-box{margin-top:20px}
+  .share .result-box .enc-box .sh-list{border-top:1px solid var(--card-border);border-bottom:1px solid var(--card-border)}
+  .share .result-box .enc-box .sh-panel,.share .result-box .sh-foot{padding-left:0;padding-right:0}
 }
 @media (min-width:1000px){
   /* ---- Share page: a full-width band in the colour of the file type (or of the picture), the details as one strip below ---- */
-  .banded .share-col.share-col{max-width:none}
+  .banded .share-col.share-col,.share .share-col:has(.sh-text){max-width:none}
   .banded .topbar,.banded .topbar .pref-btn,.banded .topbar .brand-link:hover .brand-name{color:#fff}
   .banded .topbar .pref-btn{opacity:.86}
   .banded .topbar .pref-btn:hover{opacity:1}
   .banded .topbar .pref-btn:focus-visible,.banded .topbar .brand-link:focus-visible{outline-color:#fff}
   .share .result-box{display:grid;grid-template-columns:minmax(0,1fr) auto}
   .share .result-box > *{grid-column:1/-1}
-  .share .sh-hero,.share .sh-text{position:relative;display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:48px;align-items:center;padding:0;border-radius:0;background:none;text-align:left}
+  .share .sh-hero{position:relative;display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:48px;align-items:center;padding:0;border-radius:0;background:none;text-align:left}
   .sh-band{display:block;grid-area:1/1/2/-1}
   .sh-band.free{grid-area:auto}
   .sh-art,.sh-body{padding:14px 0 44px}
@@ -959,7 +963,6 @@ body.share:not(.sh-page-text){background:var(--card)}
   .share .sh-name{font-size:46px;line-height:1.08;letter-spacing:-.035em}
   .share .sh-name.long{font-size:32px;line-height:1.15;letter-spacing:-.025em}
   .share .sh-sub{font-size:19px;color:inherit;margin:8px 0 24px}
-  .share .sh-text .sh-name{margin-bottom:22px}
   .share .sh-audio{margin:0 0 22px;max-width:560px}
   .share .sh-body > .note{margin:0 0 18px}
   .share .sh-hero .meta,.share .sh-hero .meta a{color:#fff}
@@ -969,17 +972,22 @@ body.share:not(.sh-page-text){background:var(--card)}
   .share .sh-acts > .once-note{order:-1}
   .share .sh-acts > .primary{flex:none;width:auto;min-height:46px;padding:0 24px;font-size:16px;background:#fff;color:#1d1d1f}
   .share .sh-acts > .primary:hover{background:#e9e9ee}
-  .share .sh-acts > #dlBtn,.share .sh-acts > #ghBtn,.share .sh-acts > #copyImgBtn,.share .sh-acts > #copyTextBtn{order:0}
+  .share .sh-acts > #dlBtn,.share .sh-acts > #ghBtn,.share .sh-acts > #copyImgBtn{order:0}
   .share .sh-acts > .primary.tinted{background:rgba(0,0,0,.22);color:#fff}
   .share .sh-acts > .primary.tinted:hover{background:rgba(0,0,0,.34)}
   .share .sh-hero .primary:focus-visible{outline-color:#fff}
   .share .sh-hero .once-note,.share .sh-hero .note{max-width:640px;background:rgba(0,0,0,.24);color:#fff}
   .share .sh-hero .note b,.share .sh-hero .note a,.share .sh-hero .once-note a{color:#fff}
-  .share .sh-text .once-note{margin:0 0 18px}
   .share .sh-hero .progress{background:rgba(255,255,255,.28)}
   .share .sh-hero .progress span{background:#fff}
   .share .sh-hero .input{background:var(--field)}
-  .share .sh-text .text-content{order:0;margin:24px 0 0;padding:20px 24px;border-radius:18px;background:var(--card);font-size:16px;line-height:1.55}
+  .sh-text{margin-top:8px;padding:0 40px 40px}
+  .sh-thead{padding:28px 0 18px}
+  .sh-thead > button{min-height:46px}
+  .sh-text .once-note{max-width:640px;margin:0 0 20px}
+  .sh-text .text-content{font-size:18px;line-height:1.65}
+  .sh-text.short .text-content{font-size:28px}
+  .sh-text ~ .sh-details{margin-top:10px}
   /* The details strip */
   .share .sh-details{order:1;margin:0}
   .share .sh-details .sh-label{position:absolute;opacity:0;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
@@ -1001,7 +1009,7 @@ body.share:not(.sh-page-text){background:var(--card)}
   .share .enc-box > .sh-foot{display:none}
   .share .enc-box:has([aria-expanded="true"]){order:4;grid-column:1/-1;margin:20px 0 0}
   .share .enc-box:has([aria-expanded="true"]) .sh-list{background:var(--card)}
-  .banded:not(.sh-page-text) .enc-box:has([aria-expanded="true"]) .sh-list{background:var(--fill)}
+  .share.banded .enc-box:has([aria-expanded="true"]) .sh-list{background:var(--fill)}
   .share .bundle-list{border-radius:0;background:none}
   .share .bundle-list li{padding-left:0;padding-right:0}
   .share .bundle-list li + li::before{left:0}

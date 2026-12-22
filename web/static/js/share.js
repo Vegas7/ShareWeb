@@ -10,7 +10,7 @@ I18N.add({
     'share.sub': '{size} {kind}',
     'share.sha': 'SHA-256',
     'share.code': 'Code',
-    'share.copyText': 'Copy all text',
+    'share.copyText': 'Copy', 'share.copyFailed': 'Copy failed',
     'share.copiedText': 'Text copied ✓', 'share.copyAgain': 'Copy again',
     'share.copyImage': 'Copy image',
     'share.copiedImage': 'Image copied ✓',
@@ -79,7 +79,7 @@ I18N.add({
     'share.sub': '{kind}，{size}',
     'share.sha': 'SHA-256',
     'share.code': '提取码',
-    'share.copyText': '复制全部文字',
+    'share.copyText': '复制', 'share.copyFailed': '复制失败',
     'share.copiedText': '已复制文字 ✓', 'share.copyAgain': '再次复制',
     'share.copyImage': '复制图片',
     'share.copiedImage': '已复制图片 ✓',
@@ -265,8 +265,7 @@ const CHEV_ICON = '<svg class="sh-chev" viewBox="0 0 24 24" fill="none" stroke="
 function openPage(broad, html) {
   box.className = '';
   box.parentElement.className = 'share-col' + (broad ? ' broad' : '');
-  document.body.classList.add('banded');
-  document.body.classList.toggle('sh-page-text', html.includes('id="textContent"'));
+  document.body.classList.toggle('banded', html.includes('sh-band'));   // everything but shared text has the coloured band
   box.innerHTML = `<div class="result-box">${html}</div>`;
 }
 // ---- The first card. On wide screens it becomes a full-width band in the colour of the file type (app.css .sh-band), with the file standing in it as a document ----
@@ -726,22 +725,22 @@ function renderExpired() {
 }
 
 function renderText(d, exp) {
+  // Short messages are set larger
+  const text = d.text || '', short = text.length <= 160 && text.split('\n').length <= 6;
   openPage(true, `
-    <div class="card sh-hero sh-text">
-      ${band('text')}
-      <div class="sh-art">${docArt('text', S('kind.text'))}</div>
-      <div class="sh-body">
-        <h1 class="sh-name">${S('share.textTitle')}</h1>
-        ${d.one_time ? (d.e2e ? onceNote('once.textE2E') : onceNote('once.text', { d: exp })) : ''}
-        <div class="sh-acts"><button class="primary wide" id="copyTextBtn" data-i18n="share.copyText">${esc(t('share.copyText'))}</button></div>
+    <div class="sh-text${short ? ' short' : ''}${d.one_time ? ' once' : ''}">
+      <div class="sh-thead">
+        ${fileIcon('text')}<h1>${S('share.textTitle')}</h1><span class="sh-tsize">${fmtSize(new Blob([text]).size)}</span>
+        <button class="primary accent" id="copyTextBtn">${COPY_ICON}<span data-i18n="share.copyText">${esc(t('share.copyText'))}</span></button>
       </div>
-      <div id="textContent" class="text-content">${esc(d.text || '')}</div>
+      ${d.one_time ? (d.e2e ? onceNote('once.textE2E') : onceNote('once.text', { d: exp })) : ''}
+      <div id="textContent" class="text-content">${esc(text)}</div>
     </div>
     ${detailsHtml(d)}`);
   bindCodeAndSha(d);
   document.querySelector('#copyTextBtn').onclick = async e => {
-    const btn = e.currentTarget, ok = await copy(d.text || '');
-    flash(btn, 'share.copiedText', 'share.copyText');
+    const btn = e.currentTarget, ok = await copy(text);
+    flash(btn.querySelector('span'), ok ? 'common.copied' : 'share.copyFailed', 'share.copyText');
     // One-time text: once it's copied, it turns to dust (end-to-end encrypted text was already deleted when opened; other text is deleted now).
     // Only after a successful copy, so the text never vanishes without being on the clipboard. "Copy again" stays while the page is open.
     if (!d.one_time || !ok || btn.dataset.gone) return;
