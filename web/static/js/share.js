@@ -564,7 +564,7 @@ const TOUCH_SAVE = E2EDL.isMobile || (/Macintosh/.test(navigator.userAgent) && n
 let snapLoad = null;
 function loadSnap() {
   return snapLoad || (snapLoad = new Promise((res, rej) => {
-    const sc = document.createElement('script'); sc.src = '/static/js/snap.js?v=20261219-1';
+    const sc = document.createElement('script'); sc.src = '/static/js/snap.js?v=20261222-1';
     sc.onload = res; sc.onerror = rej; document.head.append(sc);
   }));
 }
@@ -600,27 +600,31 @@ async function snapAway(msgKey, extra) {
   panel.className = 'once-gone'; panel.setAttribute('role', 'status');
   panel.innerHTML = `<h1 data-i18n="once.goneTitle">${esc(t('once.goneTitle'))}</h1>
     <p data-i18n="${msgKey}">${esc(t(msgKey))}</p>`;
-  // Wide screens: the coloured band stays behind the dust, then fades out
-  const strip = document.querySelector('.sh-band');
-  if (strip && strip.offsetHeight) {
-    strip.style.height = strip.offsetHeight + 'px'; strip.classList.add('free'); box.parentElement.prepend(strip);
-  }
-  try { await loadSnap(); await Snap.dust(gone); }
-  catch (e) { for (const el of gone) el.style.visibility = 'hidden'; }
-  if (strip) { strip.classList.add('out'); setTimeout(() => strip.remove(), 700); }
-  document.body.classList.remove('banded');
-  // Shrink the card height smoothly: measure the heights before and after, then transition
-  const h0 = card.offsetHeight;
-  for (const el of gone) el.remove();
-  card.prepend(panel);
-  if (extra) panel.append(extra);
-  const h1 = card.offsetHeight;
-  if (matchMedia('(prefers-reduced-motion: reduce)').matches || Math.abs(h0 - h1) < 2) { panel.classList.add('show'); return; }
-  Object.assign(card.style, { height: h0 + 'px', overflow: 'hidden' });
-  card.offsetHeight;
-  card.style.transition = 'height .5s cubic-bezier(.4,0,.2,1)'; card.style.height = h1 + 'px';
-  setTimeout(() => panel.classList.add('show'), 200);
-  setTimeout(() => Object.assign(card.style, { height: '', overflow: '', transition: '' }), 560);
+  // The coloured band turns to dust with the rest; it is taken out of the card first because it lies behind everything
+  const strip = document.querySelector('.sh-band'), banded = strip && strip.offsetHeight;
+  if (banded) { strip.style.height = strip.offsetHeight + 'px'; strip.classList.add('free'); box.parentElement.prepend(strip); }
+  // The confirmation comes in while the last specks are still flying
+  let swapped = false;
+  const swap = () => {
+    if (swapped) return; swapped = true;
+    if (strip) strip.remove();
+    document.body.classList.remove('banded', 'dusting');
+    // Shrink the card height smoothly: measure the heights before and after, then transition
+    const h0 = card.offsetHeight;
+    for (const el of gone) el.remove();
+    card.prepend(panel);
+    if (extra) panel.append(extra);
+    const h1 = card.offsetHeight;
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches || Math.abs(h0 - h1) < 2) { panel.offsetHeight; panel.classList.add('show'); return; }
+    Object.assign(card.style, { height: h0 + 'px', overflow: 'hidden' });
+    card.offsetHeight;
+    panel.classList.add('show');
+    card.style.transition = 'height .5s cubic-bezier(.4,0,.2,1)'; card.style.height = h1 + 'px';
+    setTimeout(() => Object.assign(card.style, { height: '', overflow: '', transition: '' }), 560);
+  };
+  try { await loadSnap(); await Snap.dust(gone, { band: banded ? strip : null, start: () => banded && document.body.classList.add('dusting'), late: swap }); }
+  catch (e) {}
+  swap();
 }
 
 // A button under the progress bar: clicking calls retry() (called inside the click so the browser allows opening "Save as")

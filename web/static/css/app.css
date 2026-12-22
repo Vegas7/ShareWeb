@@ -315,7 +315,7 @@ button,.button{font:inherit}
 .sh-list{padding:0;margin:0;overflow:hidden;border-radius:20px}
 .sh-row{display:flex;align-items:center;gap:12px;width:100%;min-height:50px;padding:8px 16px 8px 20px;border:0;background:none;color:var(--text);font:inherit;font-size:16px;line-height:1.35;letter-spacing:inherit;text-align:left;position:relative}
 .sh-row + .sh-row::before{content:"";position:absolute;top:0;left:20px;right:0;height:1px;background:var(--card-border)}
-.sh-val{margin-left:auto;display:flex;align-items:center;gap:9px;min-width:0;color:var(--muted);text-align:right;font-variant-numeric:tabular-nums}
+.sh-val{margin-left:auto;display:flex;align-items:center;gap:9px;min-width:0;color:var(--muted);text-align:right}
 .sh-copy,.sh-disc{cursor:pointer;transition:background-color .15s ease}
 .sh-copy .sh-ic{width:18px;height:18px;color:var(--accent)}
 .sh-code{display:inline-flex;gap:.4em;font-family:"Tilt Neon",system-ui,sans-serif;font-size:20px;line-height:1.2;letter-spacing:.06em;color:var(--code)}
@@ -874,8 +874,11 @@ body.share{overflow-x:clip}
 body.share{background:var(--card)}
 .sh-band{position:absolute;z-index:-1;inset:-74px calc(50% - 50vw) 0;overflow:hidden;background:radial-gradient(120% 160% at 15% 0%,var(--b1),transparent 75%),linear-gradient(100deg,var(--b1),var(--b2))}
 .sh-band.photo::before{content:"";position:absolute;inset:-70px;background:var(--photo) center/100% 100%;filter:blur(34px) saturate(1.25);animation:sw-fade .5s ease-out}
-.sh-band.free{bottom:auto;transition:opacity .6s ease}
-.sh-band.out{opacity:0}
+.sh-band.free{bottom:auto}
+/* While the band turns to dust, the bar stays on top and its white turns dark as the sweep passes: the name first, the buttons later */
+.dusting .topbar{position:relative;z-index:61}
+.dusting.banded .topbar .brand{color:var(--text);transition:color .42s ease .3s}
+.dusting.banded.banded .topbar .pref-btn{color:var(--muted);opacity:1;transition:color .38s ease 1.2s,opacity .38s ease 1.2s}
 .share .share-col:has(> .sh-band.free){position:relative}
 .b-sheet{--b1:#1d8440;--b2:#0b4a33}
 .b-pdf{--b1:#c4354f;--b2:#741531}
