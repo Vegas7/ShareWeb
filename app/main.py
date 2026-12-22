@@ -244,12 +244,13 @@ async def public_config():
 
 @app.post("/api/share-status")
 async def share_status_api(request: Request, payload: ShareStatusRequest):
-    """For the home page's local history: mark "deleted / expired", and fill in codes of still-valid shares (older history entries didn't store them).
-    Holding the link (token) opens the share anyway, so the code is equivalent to the link; returning it to the token holder reveals nothing more."""
+    """For the home page's local history: mark "deleted / expired", and fill in codes of still-valid shares (older history entries didn't store them),
+    and say until when they're available and how often they were downloaded.
+    Holding the link (token) opens the share anyway, and the share page shows all of this, so returning it to the token holder reveals nothing more."""
     ensure_not_blacklisted(request)
     tokens = [t for t in payload.tokens if isinstance(t, str) and 0 < len(t) <= 64]
-    status, codes = await run_in_threadpool(share_status, tokens)
-    return {"status": status, "codes": codes}
+    status, codes, info = await run_in_threadpool(share_status, tokens)
+    return {"status": status, "codes": codes, "info": info}
 
 @app.post("/api/upload/init")
 async def upload_init(request: Request, payload: UploadInitRequest):

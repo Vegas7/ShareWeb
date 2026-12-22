@@ -5,7 +5,7 @@
   --fill:#f5f5f7;
   --text:#1d1d1f; --muted:#636368; --faint:#6e6e73;   /* all at least 4.5:1 on white and on the grey page */
   /* Apple system blue #007AFF: used for links, buttons and selected states (slightly darker when pressed) */
-  --accent:#007aff; --accent-press:#0062cc; --accent-soft:rgba(0,122,255,.1); --on-soft:#0062cc; --code:#0068d6;   /* on-soft: text on an accent-soft button; code: small share codes */
+  --accent:#007aff; --accent-press:#0062cc; --accent-soft:rgba(0,122,255,.1); --on-soft:#0062cc; --code:#0068d6; --ghost:#8a8a90; --sheet:#fff;   /* on-soft: text on an accent-soft button; code: small share codes */
   --dark:#007aff; --dark-press:#0062cc;
   --ok:#248a3d; --ok-soft:#e9f6ec;
   --warn:#b25000; --warn-soft:#fff3e5;
@@ -30,7 +30,7 @@
     --card:#1c1c1e; --card-border:#3a3a3c;
     --fill:#2c2c2e;
     --text:#f5f5f7; --muted:#a8a8ad; --faint:#98989d;
-    --accent:#0a84ff; --accent-press:#0062cc; --accent-soft:rgba(0,122,255,.2); --on-soft:#6cb6ff; --code:#409cff;
+    --accent:#0a84ff; --accent-press:#0062cc; --accent-soft:rgba(0,122,255,.2); --on-soft:#6cb6ff; --code:#409cff; --ghost:#7c7c82; --sheet:#2e2e33;
     --dark:#007aff; --dark-press:#0062cc;
     --ok:#30d158; --ok-soft:rgba(48,209,88,.14);
     --warn:#ff9f0a; --warn-soft:rgba(255,159,10,.14);
@@ -47,7 +47,7 @@
   --card:#1c1c1e; --card-border:#3a3a3c;
   --fill:#2c2c2e;
   --text:#f5f5f7; --muted:#a8a8ad; --faint:#98989d;
-  --accent:#0a84ff; --accent-press:#0062cc; --accent-soft:rgba(0,122,255,.2); --on-soft:#6cb6ff; --code:#409cff;
+  --accent:#0a84ff; --accent-press:#0062cc; --accent-soft:rgba(0,122,255,.2); --on-soft:#6cb6ff; --code:#409cff; --ghost:#7c7c82; --sheet:#2e2e33;
   --dark:#007aff; --dark-press:#0062cc;
   --ok:#30d158; --ok-soft:rgba(48,209,88,.14);
   --warn:#ff9f0a; --warn-soft:rgba(255,159,10,.14);
@@ -278,22 +278,32 @@ button,.button{font:inherit}
 #shareState > .result-box{background:none;padding:0;border-radius:0;margin:0}
 /* First card: icon or picture, name, buttons */
 .sh-hero{padding:28px 24px 24px;text-align:center;margin-bottom:0}
-.sh-hero > .ficon{--fi:68px;margin:0 auto 14px}
+.sh-doc .ficon{--fi:68px;margin:0 auto 14px}
+/* Only the wide layout shows these */
+.sh-band,.sh-page,.sh-doc b,.sh-pile{display:none}
+.sh-video .sh-doc{display:none!important}
 .sh-name{font-size:22px;line-height:1.27;font-weight:700;letter-spacing:-.02em;margin:0;overflow-wrap:anywhere}
 .sh-sub{font-size:15px;line-height:1.35;color:var(--muted);margin:4px 0 18px}
 .sh-acts{max-width:592px;margin:0 auto}
-.sh-acts .wide,.sh-text .wide{min-height:50px;font-size:17px}
+.sh-acts .wide{min-height:50px;font-size:17px}
 .sh-acts > .primary:first-child{margin-top:0}
 .sh-acts .wide + .wide{margin-top:10px}
 .sh-acts .once-note{margin:0 0 4px}
-.sh-hero > .note{max-width:592px;margin:0 auto 18px}
+.sh-art > .note,.sh-body > .note{max-width:592px;margin:0 auto 18px}
 .sh-msg:not(:empty){margin-top:8px}
 .sh-msg:empty{display:none}
 .sh-ic{width:1.15em;height:1.15em;flex:none}
 .sh-img{display:block;max-width:100%;max-height:70vh;margin:0 auto 18px;border-radius:14px}
 .sh-audio{display:block;width:100%;max-width:592px;margin:0 auto 18px}
-.sh-text{text-align:left}
-.sh-thead{display:flex;align-items:center;gap:12px;margin-bottom:14px}
+/* Shared text: icon and title on one line, then the note, the text and the button */
+.sh-text{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;column-gap:12px;text-align:left}
+.sh-text .sh-doc .ficon{--fi:36px;margin:0}
+.sh-text .sh-body{display:contents}
+.sh-text .once-note,.sh-text .text-content,.sh-text .sh-acts{grid-column:1/-1}
+.sh-text .once-note{order:1;margin:12px 0 0}
+.sh-text .text-content{order:2;margin-top:14px}
+.sh-text .sh-acts{order:3;width:100%;max-width:none}
+.sh-text .sh-acts > .primary:first-child{margin-top:12px}
 /* Details and other lists: a small heading, a card of rows with separators that start at the text, a note below */
 .sh-group{margin-top:22px}
 .sh-label{font-size:13px;line-height:18px;font-weight:400;letter-spacing:0;color:var(--muted);margin:0 0 7px;padding:0 20px}
@@ -397,6 +407,8 @@ button,.button{font:inherit}
 .hi-row{flex:1;min-width:0;display:flex;align-items:center;gap:2px;min-height:64px;padding-right:8px;border-bottom:1px solid var(--card-border)}
 .history-item:last-child .hi-row{border-bottom:0}
 .hi-main{flex:1;min-width:0;margin-right:8px}
+/* Only the wide layout shows these: picture preview, two more columns, button labels */
+.hi-thumb,.hi-cell,.hi-kind,.hi-lbl,.hist-all{display:none}
 .history-name{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:16px;line-height:21px}
 .hi-sub{display:block;font-size:13px;line-height:18px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .history-meta{display:inline-block}
@@ -843,3 +855,173 @@ html.lb-open{overflow:hidden}
 .compose-e2e a{color:var(--accent);text-decoration:none;white-space:nowrap}
 .compose-e2e a:hover{text-decoration:underline}
 .e2e-note a{color:var(--accent);text-decoration:none;white-space:nowrap}.e2e-note a:hover{text-decoration:underline}
+
+/* ==== Wide screens (from 1000px): a website layout of its own. Phones and small windows keep the cards above ==== */
+@media (min-width:1000px){
+  /* ---- Home page: white space. The page itself is the input box, with the prompt as its headline; the history below is an open list ---- */
+  body.home{background:var(--card)}
+  .home .pref-layout{display:none}
+  .home .home-grid{padding-top:16px}
+  .home #mainCard,.home .history-card{background:none;border-radius:0;padding:0;margin:0;container-type:normal}
+  .home .mode-stage{overflow-clip-margin:24px}
+  .home .mode-stage.switching{clip-path:none}
+  .home .compose{display:grid;grid-template:minmax(0,1fr) auto/minmax(0,1fr) auto;align-items:center;column-gap:24px;height:clamp(300px,43svh,460px);border:0;border-radius:6px}
+  .home .compose:has(.compose-text:focus){box-shadow:none}
+  .home .compose.drag{box-shadow:0 0 0 18px var(--accent-soft)}
+  .home .compose-text{grid-column:1/-1;height:100%;min-height:0;padding:0;font-size:20px;caret-color:var(--accent)}
+  .home .compose-text:placeholder-shown{padding-right:calc(100% - 590px);font-size:56px;line-height:1.08;letter-spacing:-.04em;font-weight:700;word-break:keep-all;overflow:hidden}
+  .home .compose-text::placeholder{color:var(--ghost)}
+  .home .compose-e2e{padding:0;font-size:13px}
+  .home .compose-bar{padding:0}
+  .home .compose-bar .once-msg{display:none}
+  .home #progressWrap{padding:20px 0 0}
+  .home .redeem-title{font-size:40px;line-height:1.1;letter-spacing:-.035em;font-weight:700;margin-bottom:26px}
+  .home #panelDownload{padding:0}
+  .home .result-pane{--code-box-w:58px;--code-box-h:72px;--code-font:49px;gap:16px}
+  .home .result-pane .rp-title{font-size:26px;letter-spacing:-.02em}
+  .home .result-pane.c1{--code-box-w:46px;--code-box-h:57px;--code-font:39px;gap:10px}
+  .home .history-card{margin-top:52px}
+  .home .hist-head{padding:0;margin-bottom:12px;align-items:baseline}
+  .home .hist-head h2{font-size:28px;letter-spacing:-.03em}
+  /* The clear buttons are plain links here instead of a menu */
+  .home .hist-more{display:none}
+  .home .hist-menu{display:flex!important;position:static;gap:8px;min-width:0;padding:0;margin-right:-12px;border:0;background:none;box-shadow:none;animation:none}
+  .home .hist-menu button{width:auto;min-height:36px;padding:0 12px;border-radius:99px;color:var(--accent);font-size:15px;text-align:center}
+  .home .hist-menu button:hover{background:var(--accent-soft)}
+  .home .hist-menu button:disabled{display:none}
+  .home .hist-menu button.armed{background:var(--danger);color:#fff}
+  .home #history{max-height:none;overflow:visible}
+  .home #history > p{margin:0;padding:18px 0;border-top:1px solid var(--card-border);font-size:16px}
+  .home .history-item{position:relative;z-index:0;gap:20px;padding:0;border-top:1px solid var(--card-border)}
+  /* The row under the mouse: a rounded highlight in place of its lines */
+  .home .history-item::before{content:"";position:absolute;z-index:-1;inset:-1px -16px 0;border-radius:18px;background:var(--fill);opacity:0}
+  .home .history-item:hover::before{opacity:1}
+  .home .history-item:hover,.home .history-item:hover + .history-item{border-top-color:transparent}
+  .home .history-item .ficon{--fi:48px}
+  .home .hi-thumb{display:block;flex:none;width:48px;height:48px;border-radius:12px;object-fit:cover}
+  .home .ficon:has(+ .hi-thumb){display:none}
+  .home .hi-row{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,.95fr) minmax(0,1.2fr) 174px 126px;gap:20px;min-height:80px;padding:0;border:0}
+  .home .hi-main{margin:0}
+  .home .history-name{font-size:19px;line-height:25px;letter-spacing:-.02em}
+  .home .hi-sub{font-size:14px;line-height:20px}
+  .home .history-meta,.home .history-status{display:none}
+  .home .hi-kind{display:inline-block}
+  .home .hi-kind::first-letter,.home .hi-cell span::first-letter{text-transform:uppercase}
+  .home .hi-cell{display:block;min-width:0}
+  .home .hi-cell > span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:16px;line-height:22px}
+  .home .hi-cell > span + span{font-size:14px;line-height:20px;color:var(--muted)}
+  .home .hi-once{color:var(--warn)}
+  .home .history-code-box{height:44px;font-size:22px;padding:0 6px;margin-left:-6px;background:none}
+  .home .history-code-box span{width:.88em}
+  .home .history-code-box:hover{background:var(--accent-soft)}
+  .home .hi-link{justify-self:end;display:inline-flex;align-items:center;justify-content:center;gap:6px;width:auto;min-width:118px;height:36px;padding:0 15px;border-radius:99px;background:var(--accent-soft);color:var(--on-soft);font:inherit;font-size:14px;font-weight:600;white-space:nowrap}
+  .home .hi-link:hover{background:color-mix(in srgb,var(--accent) 20%,transparent)}
+  .home .hi-link svg{width:16px;height:16px}
+  .home .hi-lbl:not(.hi-ok){display:inline}
+  .home .hi-link.copied{background:var(--ok-soft);color:var(--ok)}
+  .home .hi-link.copied svg,.home .hi-link.copied .hi-lbl:not(.hi-ok){display:none}
+  .home .hi-link.copied .hi-ok{display:inline}
+  /* "Copied" shows where you clicked: in the button for the link, under the name for the code */
+  .home .history-item:has(.hi-link.copied) .copy-hint{display:none}
+  .home .history-item:not(:has(.hi-link.copied)) .copy-hint.done ~ .hi-kind,.home .copy-hint.fail ~ .hi-kind{display:none}
+  .home .history-item.gone .hi-link,.home .history-item.gone .history-code{display:none}
+  .home #history:not(.all) > .history-item:nth-child(n+11){display:none}
+  .home .hist-all{display:block;width:100%;min-height:52px;border:0;border-top:1px solid var(--card-border);background:none;color:var(--accent);font:inherit;font-size:16px;cursor:pointer}
+  .home .hist-all:hover{text-decoration:underline}
+  .home .home-grid + p{margin-top:28px}
+  /* ---- Share page: a full-width band in the colour of the file type (or of the picture), the details as one strip below ---- */
+  body.share{overflow-x:clip}
+  .banded .share-col.share-col{max-width:none}
+  .banded .topbar,.banded .topbar .pref-btn,.banded .topbar .brand-link:hover .brand-name{color:#fff}
+  .banded .topbar .pref-btn{opacity:.86}
+  .banded .topbar .pref-btn:hover{opacity:1}
+  .banded .topbar .pref-btn:focus-visible,.banded .topbar .brand-link:focus-visible{outline-color:#fff}
+  .share .result-box{display:grid;grid-template-columns:minmax(0,1fr) auto}
+  .share .result-box > *{grid-column:1/-1}
+  .share .sh-hero,.share .sh-text{position:relative;display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:48px;align-items:center;padding:0;border-radius:0;background:none;text-align:left}
+  .sh-band{display:block;position:absolute;z-index:-1;grid-area:1/1/2/-1;inset:-74px calc(50% - 50vw) 0;overflow:hidden;background:radial-gradient(120% 160% at 15% 0%,var(--b1),transparent 75%),linear-gradient(100deg,var(--b1),var(--b2))}
+  .sh-band.photo::before{content:"";position:absolute;inset:-70px;background:var(--photo) center/100% 100%;filter:blur(34px) saturate(1.25);animation:sw-fade .5s ease-out}
+  .sh-band.free{grid-area:auto;bottom:auto;transition:opacity .6s ease}
+  .sh-band.out{opacity:0}
+  .share .share-col:has(> .sh-band.free){position:relative}
+  .b-sheet{--b1:#1d8440;--b2:#0b4a33}
+  .b-pdf{--b1:#c4354f;--b2:#741531}
+  .b-audio{--b1:#cf2b72;--b2:#6d1452}
+  .b-zip{--b1:#5f6978;--b2:#2b313b}
+  .b-file{--b1:#5f6978;--b2:#2b313b}
+  .b-doc{--b1:#2470dd;--b2:#0d3a8c}
+  .b-slides{--b1:#ba5612;--b2:#71290a}
+  .b-video{--b1:#8f45c4;--b2:#451a78}
+  .b-text{--b1:#5d52df;--b2:#2a2288}
+  .b-image{--b1:#4f5f80;--b2:#262f45}
+  .sh-art,.sh-body{padding:14px 0 44px}
+  .share .sh-doc{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;width:192px;height:250px;padding-top:18px;filter:drop-shadow(0 10px 14px rgba(0,0,0,.2))}
+  .share .sh-doc > *{position:relative}
+  .share .sh-page{display:block;position:absolute;inset:0;width:100%;height:100%;color:var(--sheet)}
+  .share .sh-doc .ficon{--fi:72px;margin:0}
+  .share .sh-doc b{display:inline-block;min-height:20px;font-size:15px;line-height:20px;font-weight:600;color:var(--muted)}
+  .share .sh-doc b::first-letter{text-transform:uppercase}
+  .share .sh-doc b span{display:inline-block}
+  .share .sh-doc b span::first-letter{text-transform:uppercase}
+  .share .sh-art .sh-img{max-width:560px;max-height:360px;margin:0;border-radius:14px;box-shadow:0 10px 26px rgba(0,0,0,.34);cursor:zoom-in}
+  .share .sh-art img.zoomed{position:fixed;z-index:60;inset:0;width:100%;height:100%;max-width:none;max-height:none;border-radius:0;object-fit:contain;background:rgba(0,0,0,.94);box-shadow:none;cursor:zoom-out}
+  .share .sh-art .sh-img:focus-visible{outline:3px solid #fff;outline-offset:3px}
+  .share .sh-art img.sh-img:not([src]){width:375px;height:250px;background:rgba(255,255,255,.12)}
+  .share .sh-video{width:560px}
+  .share .piled .sh-doc{display:none}
+  .share .piled .sh-pile{display:block;position:relative;width:310px;height:236px}
+  .share .sh-pile img{position:absolute;left:28px;top:22px;width:254px;height:176px;object-fit:cover;border-radius:12px;box-shadow:0 12px 30px rgba(0,0,0,.35)}
+  .share .sh-pile .p0{z-index:3}
+  .share .sh-pile .p1{z-index:2;transform:translate(12px,6px) rotate(6deg)}
+  .share .sh-pile .p2{z-index:1;transform:translate(-12px,10px) rotate(-8deg)}
+  .share .sh-hero .sh-body{display:block;min-width:0;color:#fff}
+  .share .sh-name{font-size:46px;line-height:1.08;letter-spacing:-.035em}
+  .share .sh-name.long{font-size:32px;line-height:1.15;letter-spacing:-.025em}
+  .share .sh-sub{font-size:19px;color:inherit;margin:8px 0 24px}
+  .share .sh-text .sh-name{margin-bottom:22px}
+  .share .sh-audio{margin:0 0 22px;max-width:560px}
+  .share .sh-body > .note{margin:0 0 18px}
+  .share .sh-hero .meta,.share .sh-hero .meta a{color:#fff}
+  /* Buttons side by side, as wide as their text; notes, progress and messages take a full line below (or above) them */
+  .share .sh-acts{display:flex;flex-wrap:wrap;gap:12px;max-width:640px;margin:0;width:auto}
+  .share .sh-acts > *{order:1;flex:1 1 100%;margin:0!important}
+  .share .sh-acts > .once-note{order:-1}
+  .share .sh-acts > .primary{flex:none;width:auto;min-height:46px;padding:0 24px;font-size:16px;background:#fff;color:#1d1d1f}
+  .share .sh-acts > .primary:hover{background:#e9e9ee}
+  .share .sh-acts > #dlBtn,.share .sh-acts > #ghBtn,.share .sh-acts > #copyImgBtn,.share .sh-acts > #copyTextBtn{order:0}
+  .share .sh-acts > .primary.tinted{background:rgba(0,0,0,.22);color:#fff}
+  .share .sh-acts > .primary.tinted:hover{background:rgba(0,0,0,.34)}
+  .share .sh-hero .primary:focus-visible{outline-color:#fff}
+  .share .sh-hero .once-note,.share .sh-hero .note{max-width:640px;background:rgba(0,0,0,.24);color:#fff}
+  .share .sh-hero .note b,.share .sh-hero .note a,.share .sh-hero .once-note a{color:#fff}
+  .share .sh-text .once-note{margin:0 0 18px}
+  .share .sh-hero .progress{background:rgba(255,255,255,.28)}
+  .share .sh-hero .progress span{background:#fff}
+  .share .sh-hero .input{background:var(--field)}
+  .share .sh-text .text-content{order:0;margin:24px 0 0;padding:20px 24px;border-radius:18px;background:var(--card);font-size:16px;line-height:1.55}
+  /* The details strip */
+  .share .sh-details{order:1;margin:0}
+  .share .sh-details .sh-label{position:absolute;opacity:0;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+  .share .sh-details .sh-list{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);padding:22px 0;border-radius:0;background:none;overflow:visible;border-bottom:1px solid var(--card-border)}
+  .share .sh-details .sh-row{flex-direction:column;justify-content:center;gap:4px;padding:6px 10px;border-radius:14px;text-align:center;font-size:13px;color:var(--muted)}
+  .share .sh-details .sh-row + .sh-row::before{top:8px;bottom:8px;left:0;right:auto;width:1px;height:auto}
+  .share .sh-details .sh-val{margin:0;height:30px;font-size:19px;font-weight:600;letter-spacing:-.015em;color:var(--text);white-space:nowrap}
+  .share .sh-details .sh-code{font-size:23px;font-weight:400}
+  .share .result-box > .sh-group:not(.sh-details,.enc-box){order:2;margin-top:26px}
+  .share .result-box > .sh-group:not(.sh-details,.enc-box) .sh-label{padding:0;margin-bottom:12px;font-size:20px;line-height:26px;font-weight:700;letter-spacing:-.02em;color:var(--text)}
+  .share .sh-gallery{padding:0;border-radius:0;background:none}
+  .share .sh-gallery .gallery{grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:14px}
+  .share .result-box > .e2e-note{order:3;grid-column:1;padding:0;margin:20px 0 0}
+  /* "Copy as encrypted text": a link beside the note; opened, a card of its own */
+  .share .enc-box{order:3;grid-column:2;margin:12px 0 0 32px}
+  .share .enc-box .sh-list{background:none}
+  .share .enc-box .sh-disc{width:auto;min-height:36px;margin-left:auto;gap:4px;padding:0 10px;border-radius:99px;color:var(--accent);font-size:15px}
+  .share .enc-box .sh-chev{margin:0;color:inherit}
+  .share .enc-box > .sh-foot{display:none}
+  .share .enc-box:has([aria-expanded="true"]){order:4;grid-column:1/-1;margin:20px 0 0}
+  .share .enc-box:has([aria-expanded="true"]) .sh-list{background:var(--card)}
+  .share .enc-box:has([aria-expanded="true"]) .sh-disc{width:100%;min-height:52px;padding:0 20px;justify-content:space-between}
+  .share .enc-box:has([aria-expanded="true"]) > .sh-foot{display:block}
+  .share .enc-box .sh-panel .wide{width:auto}
+  .share .once-gone{width:100%;max-width:640px;margin:0 auto}
+}

@@ -119,24 +119,26 @@ def delete_key_share(token, api_key_id):
 def share_status(tokens):
     """For the home page's local history: check read-only whether a set of shares still exists.
 
-    Returns ({token: "ok" | "expired" | "deleted"}, {still-valid token: code}).
+    Returns ({token: "ok" | "expired" | "deleted"}, {still-valid token: code}, {still-valid token: expiry, downloads, one-time}).
     Unlike get_share_by_token, it doesn't deactivate/delete expired files along the way.
     """
     tokens = [t for t in dict.fromkeys(tokens) if t]
     if not tokens:
-        return {}, {}
+        return {}, {}, {}
     now = iso(utcnow())
     marks = ",".join("?" * len(tokens))
     with connect() as conn:
-        rows = conn.execute(f"SELECT token, code, active, expires_at, locked, one_time FROM shares WHERE token IN ({marks})", tokens).fetchall()
-    found, code_map = {}, {}
+        rows = conn.execute(f"SELECT token, code, active, expires_at, locked, one_time, download_count FROM shares WHERE token IN ({marks})", tokens).fetchall()
+    found, code_map, info = {}, {}, {}
     for r in rows:
         alive = r["active"] and (r["locked"] or not r["expires_at"] or r["expires_at"] > now)
         # One-time shares already taken (the record lingers briefly before deletion) show as "deleted"
         found[r["token"]] = "ok" if alive else ("deleted" if r["one_time"] and not r["active"] else "expired")
         if alive and r["code"]:   # The server doesn't know the code of end-to-end encrypted shares
             code_map[r["token"]] = r["code"]
-    return {t: found.get(t, "deleted") for t in tokens}, code_map
+        if alive:   # Locked shares never expire
+            info[r["token"]] = {"until": "" if r["locked"] else r["expires_at"] or "", "downloads": r["download_count"] or 0, "once": bool(r["one_time"])}
+    return {t: found.get(t, "deleted") for t in tokens}, code_map, info
 
 
 def get_active_file_by_sha256(sha256):

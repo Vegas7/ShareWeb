@@ -265,7 +265,40 @@ const CHEV_ICON = '<svg class="sh-chev" viewBox="0 0 24 24" fill="none" stroke="
 function openPage(broad, html) {
   box.className = '';
   box.parentElement.className = 'share-col' + (broad ? ' broad' : '');
+  document.body.classList.add('banded');
   box.innerHTML = `<div class="result-box">${html}</div>`;
+}
+// ---- The first card. On wide screens it becomes a full-width band in the colour of the file type (app.css .sh-band), with the file standing in it as a document ----
+const PAGE_SVG = '<svg class="sh-page" viewBox="0 0 300 390" aria-hidden="true"><path fill="currentColor" d="M26 0h188l86 86v278a26 26 0 0 1-26 26H26a26 26 0 0 1-26-26V26A26 26 0 0 1 26 0z"/><path fill="#8a8f9c" fill-opacity=".36" d="M214 0l86 86h-64a22 22 0 0 1-22-22z"/></svg>';
+const band = kind => `<div class="sh-band b-${kind}" aria-hidden="true"></div>`;
+// label: what's printed on the document, e.g. PDF (wide screens only; phones show just the icon)
+const docArt = (kind, label) => `<div class="sh-doc">${PAGE_SVG}${fileIcon(kind)}<b>${label}</b></div>`;
+const extLabel = name => { const m = /\.([a-z0-9]{1,5})$/i.exec(name); return m ? esc(m[1].toUpperCase()) : ''; };
+const heroName = name => `<h1 class="sh-name${name.length > 26 ? ' long' : ''}">${esc(name)}</h1>`;
+// Colour the band from a loaded picture: shrink it to a few pixels, darken what's too bright for white text, and let CSS blur it
+function tintBand(img) {
+  const el = document.querySelector('.sh-band'); if (!el) return;
+  try {
+    const w = 24, h = 14, c = document.createElement('canvas'); c.width = w; c.height = h;
+    const x = c.getContext('2d', { willReadFrequently: true }); x.fillStyle = '#777'; x.fillRect(0, 0, w, h); x.drawImage(img, 0, 0, w, h);
+    const p = x.getImageData(0, 0, w, h), lin = v => (v /= 255) <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4;
+    for (let i = 0; i < p.data.length; i += 4) {
+      const lum = .2126 * lin(p.data[i]) + .7152 * lin(p.data[i + 1]) + .0722 * lin(p.data[i + 2]), k = Math.min(1, (.15 / (lum || .001)) ** (1 / 2.4));
+      for (let j = 0; j < 3; j++) p.data[i + j] *= k;
+    }
+    x.putImageData(p, 0, 0);
+    el.style.setProperty('--photo', `url(${c.toDataURL()})`); el.classList.add('photo');
+  } catch (e) {}   // A picture the browser can't draw: the band keeps its plain colour
+}
+const whenLoaded = (img, fn) => { if (img.complete && img.naturalWidth) fn(img); else img.addEventListener('load', () => fn(img), { once: true }); };
+// Several pictures: the first three lie on a pile in place of the document, and the first one colours the band
+function pilePictures() {
+  const pile = document.querySelector('.sh-pile'); if (!pile) return;
+  [...document.querySelectorAll('#gallery .g-open img')].slice(0, 3).forEach((img, i) => whenLoaded(img, () => {
+    const c = new Image(); c.alt = ''; c.className = 'p' + i; c.src = img.currentSrc || img.src; pile.append(c);
+    pile.parentElement.classList.add('piled');
+    if (i === 0) tintBand(img);
+  }));
 }
 const row = (key, value) => `<div class="sh-row"><span>${S(key)}</span><span class="sh-val">${value}</span></div>`;
 const copyRow = (id, key, value) => `<button type="button" class="sh-row sh-copy" id="${id}"><span>${S(key)}</span><span class="sh-val"><span class="sh-now">${value}</span><span class="sh-done" role="status"></span>${COPY_ICON}</span></button>`;
@@ -273,7 +306,7 @@ const copyRow = (id, key, value) => `<button type="button" class="sh-row sh-copy
 function detailsHtml(d) {
   const code = String(d.code || ''), sha = String(d.sha256 || '');
   const digits = (code.length === 8 ? [code.slice(0, 4), code.slice(4)] : [code]).map(c => `<span>${esc(c)}</span>`).join('');
-  return `<section class="sh-group">
+  return `<section class="sh-group sh-details">
       <h2 class="sh-label">${S('share.details')}</h2>
       <div class="card sh-list">
         ${code ? copyRow('copyCodeBtn', 'share.code', `<span class="sh-code">${digits}</span>`) : ''}
@@ -281,8 +314,8 @@ function detailsHtml(d) {
         ${d.type === 'text' ? '' : row('share.downloads', esc(d.download_count ?? 0))}
         ${sha ? copyRow('copyShaBtn', 'share.sha', `<span title="${esc(sha)}">${esc(sha.slice(0, 8))}…${esc(sha.slice(-6))}</span>`) : ''}
       </div>
-      ${e2eNote(d)}
-    </section>`;
+    </section>
+    ${e2eNote(d)}`;
 }
 // Click to copy: the value becomes "Copied ✓" in green, reverting after 2 seconds (shared by the code and SHA-256)
 function bindCopy(el, value) {
@@ -573,8 +606,15 @@ async function snapAway(msgKey, extra) {
   panel.innerHTML = `<div class="once-gone-icon" aria-hidden="true">${ONCE_ICON.replace(/width="16" height="16"/, 'width="24" height="24"')}</div>
     <div class="once-gone-title" data-i18n="once.goneTitle">${esc(t('once.goneTitle'))}</div>
     <p class="meta" data-i18n="${msgKey}">${esc(t(msgKey))}</p>`;
+  // Wide screens: the coloured band stays behind the dust, then fades out
+  const strip = document.querySelector('.sh-band');
+  if (strip && strip.offsetHeight) {
+    strip.style.height = strip.offsetHeight + 'px'; strip.classList.add('free'); box.parentElement.prepend(strip);
+  }
   try { await loadSnap(); await Snap.dust(gone); }
   catch (e) { for (const el of gone) el.style.visibility = 'hidden'; }
+  if (strip) { strip.classList.add('out'); setTimeout(() => strip.remove(), 700); }
+  document.body.classList.remove('banded');
   // Shrink the card height smoothly: measure the heights before and after, then transition
   const h0 = card.offsetHeight;
   for (const el of gone) el.remove();
@@ -687,10 +727,14 @@ function renderExpired() {
 function renderText(d, exp) {
   openPage(true, `
     <div class="card sh-hero sh-text">
-      <div class="sh-thead">${fileIcon('text')}<h1 class="sh-name">${S('share.textTitle')}</h1></div>
-      ${d.one_time ? (d.e2e ? onceNote('once.textE2E') : onceNote('once.text', { d: exp })) : ''}
+      ${band('text')}
+      <div class="sh-art">${docArt('text', S('kind.text'))}</div>
+      <div class="sh-body">
+        <h1 class="sh-name">${S('share.textTitle')}</h1>
+        ${d.one_time ? (d.e2e ? onceNote('once.textE2E') : onceNote('once.text', { d: exp })) : ''}
+        <div class="sh-acts"><button class="primary wide" id="copyTextBtn" data-i18n="share.copyText">${esc(t('share.copyText'))}</button></div>
+      </div>
       <div id="textContent" class="text-content">${esc(d.text || '')}</div>
-      <button class="primary wide" id="copyTextBtn" data-i18n="share.copyText">${esc(t('share.copyText'))}</button>
     </div>
     ${detailsHtml(d)}`);
   bindCodeAndSha(d);
@@ -716,8 +760,10 @@ function renderImage(d, filename) {
   let imgUrl = `${url}?inline=1`;
   openPage(true, `
     <div class="card sh-hero">
-      <img id="shareImg" class="sh-img" ${d.e2e ? '' : `src="${imgUrl}"`} alt="${esc(filename)}">
-      <h1 class="sh-name">${esc(filename)}</h1>
+      ${band('image')}
+      <div class="sh-art"><img id="shareImg" class="sh-img" ${d.e2e ? '' : `src="${imgUrl}"`} alt="${esc(filename)}"></div>
+      <div class="sh-body">
+      ${heroName(filename)}
       <p class="sh-sub">${S('share.sub', { size: fmtSize(d.size), kind: { key: 'kind.image' } })}</p>
       <div class="sh-acts">
         ${downloadBtn(url, filename, 'share.download')}
@@ -726,10 +772,23 @@ function renderImage(d, filename) {
         <button class="primary tinted wide" id="copyImgBtn">${COPY_ICON}${S('share.copyImage')}</button>
         <div id="imgMsg" class="meta sh-msg"></div>
       </div>
+      </div>
     </div>
     ${detailsHtml(d)}`);
   bindCodeAndSha(d);
   bindGithub(d, filename);
+  // Colour the band, and keep a small preview for the local history
+  whenLoaded(document.querySelector('#shareImg'), async img => { tintBand(img); const u = await makeThumb(img); if (u) setHistoryThumb(d.token, u); });
+  // Wide screens show the picture beside its name; a click (or Enter) shows it as large as the window, another click or Esc closes it
+  const pic = document.querySelector('#shareImg'), wide = matchMedia('(min-width:1000px)');
+  const zoom = on => { pic.classList.toggle('zoomed', on); document.documentElement.classList.toggle('lb-open', on); };
+  const role = () => { if (wide.matches) { pic.tabIndex = 0; pic.setAttribute('role', 'button'); } else { pic.removeAttribute('tabindex'); pic.removeAttribute('role'); zoom(false); } };
+  role(); wide.addEventListener('change', role);
+  pic.onclick = () => { if (wide.matches) zoom(!pic.classList.contains('zoomed')); };
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape') zoom(false);
+    else if ((e.key === 'Enter' || e.key === ' ') && document.activeElement === pic) { e.preventDefault(); pic.onclick(); }
+  });
   if (d.e2e) {
     let blob = null;
     const ready = E2EDL.toBlob({ url }, e2eInfo(d)).then(b => {
@@ -812,8 +871,10 @@ function renderFile(d, filename, exp) {
   const sub = !bundle ? S('share.sub', { size, kind: { key: 'kind.' + kind } }) : S(nImages === bundle.length ? 'bundle.subImages' : 'bundle.subFiles', { n: bundle.length, size });
   openPage(!!bundle || (isVideo && !once), `
     <div class="card sh-hero">
-      ${isVideo && playerHtml ? playerHtml : fileIcon(kind)}
-      <h1 class="sh-name">${esc(filename)}</h1>
+      ${band(kind)}
+      <div class="sh-art${isVideo && playerHtml ? ' sh-video' : ''}">${isVideo && playerHtml ? playerHtml : ''}${docArt(kind, extLabel(filename))}${nImages ? '<div class="sh-pile" aria-hidden="true"></div>' : ''}</div>
+      <div class="sh-body">
+      ${heroName(filename)}
       <p class="sh-sub">${sub}</p>
       ${isAudio ? playerHtml : ''}
       <div class="sh-acts">
@@ -821,6 +882,7 @@ function renderFile(d, filename, exp) {
         ${downloadBtn(downloadUrl, filename, bundle ? 'bundle.downloadAll' : 'share.download')}
         ${d.e2e ? progressHtml : ''}
         ${githubBlock(d)}
+      </div>
       </div>
     </div>
     ${bundle ? bundleHtml(bundle, once) : ''}
@@ -860,28 +922,27 @@ function renderFile(d, filename, exp) {
     e.currentTarget.setAttribute('aria-expanded', open);
   };
 
+  pilePictures();
   bindCodeAndSha(d);
   if (bundle) bindBundle(bundle, d);
 
   const mediaEl = document.querySelector('#mediaEl');
   if (mediaEl) {
+    // Can't be played here: a note takes the player's place (wide screens show a video as a document then, with the note by the buttons)
+    const noPlayer = (key, html) => {
+      const fb = document.querySelector('#mediaFallback'), art = document.querySelector('.sh-video');
+      mediaEl.style.display = 'none'; fb.classList.remove('hidden'); setKey(fb, key, null, html);
+      if (art && matchMedia('(min-width:1000px)').matches) { art.classList.remove('sh-video'); document.querySelector('.sh-acts').before(fb); }
+    };
     if (!d.e2e) mediaEl.src = downloadUrl + '?inline=1';
     // End-to-end encrypted: decrypted by the service worker as playback proceeds; without one, files that aren't too big are decrypted whole and then played
     else (async () => {
       const src = await E2EDL.mediaUrl({ url: downloadUrl + '?inline=1' }, e2eInfo(d)).catch(() => null);
       if (src) { mediaEl.src = src; return; }
       if (d.size <= E2EDL.MEDIA_CAP) { mediaEl.src = URL.createObjectURL(await E2EDL.toBlob({ url: downloadUrl + '?inline=1' }, e2eInfo(d))); return; }
-      const fb = document.querySelector('#mediaFallback');
-      mediaEl.style.display = 'none'; fb.classList.remove('hidden'); setKey(fb, 'e2e.noPlayer');
+      noPlayer('e2e.noPlayer');
     })().catch(() => mediaEl.dispatchEvent(new Event('error')));
-    mediaEl.addEventListener('error', () => {
-      const fb = document.querySelector('#mediaFallback');
-      mediaEl.style.display = 'none';
-      if (fb) {
-        fb.classList.remove('hidden');
-        setKey(fb, 'share.mediaFallback', null, true);
-      }
-    }, true);
+    mediaEl.addEventListener('error', () => noPlayer('share.mediaFallback', true), true);
   }
 
   // One-time shares: claim before downloading (or creating encrypted text). After claiming, this browser can download again within the retry window (a fallback if the download is blocked);

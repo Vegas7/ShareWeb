@@ -55,6 +55,8 @@
       if ('date' in v) return v.date ? fmtDate(v.date) : t('common.forever');
       if ('when' in v) return v.when ? new Date(v.when).toLocaleString(locale(), { dateStyle: 'medium', timeStyle: 'short', ...H24 }) : t('common.forever');
       if ('ago' in v) return fmtAgo(v.ago);
+      // Day only (Jan 21); the year is added when it's far away
+      if ('day' in v) { const d = new Date(v.day); return d.toLocaleDateString(locale(), { month: 'short', day: 'numeric', ...(Math.abs(d - Date.now()) > 3e10 ? { year: 'numeric' } : {}) }); }
       if ('key' in v) return t(v.key);
     }
     return v;
@@ -321,6 +323,27 @@ document.addEventListener('copy', e => {
   e.preventDefault();
 });
 
+// A small square preview of a picture for the local history on wide screens (JPEG data URL). It only lives in this browser's history, like the entry itself.
+// src: a File / Blob or a loaded <img>. Returns null for anything the browser can't draw.
+async function makeThumb(src) {
+  try {
+    const im = src instanceof Blob ? await createImageBitmap(src) : src;
+    const w = im.naturalWidth || im.width, h = im.naturalHeight || im.height, k = Math.min(w, h), n = 96;
+    if (!k) return null;
+    const c = document.createElement('canvas'); c.width = c.height = n;
+    const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, n, n); x.imageSmoothingQuality = 'high';
+    x.drawImage(im, (w - k) / 2, (h - k) / 2, k, k, 0, 0, n, n);
+    if (im.close) im.close();
+    return c.toDataURL('image/jpeg', .82);
+  } catch (e) { return null; }
+}
+// thumb: null removes it (the share is gone)
+async function setHistoryThumb(key, thumb) {
+  try {
+    const db = await openDB();
+    await txDone(db, tx => { const st = tx.objectStore('items'), q = st.get(key); q.onsuccess = () => { if (q.result) st.put({ ...q.result, thumb }); }; });
+  } catch (e) {}
+}
 // Local history (IndexedDB, only in this browser): the home page records uploads, the retrieve page records shares received
 function openDB() {
   return new Promise((resolve, reject) => {
@@ -342,7 +365,16 @@ function txDone(db, fn) {
 async function addHistory(item) {
   try {
     const db = await openDB();
-    await txDone(db, tx => tx.objectStore('items').put({ ...item, key: item.key || item.token, added_at: item.added_at || new Date().toISOString() }));
+    const key = item.key || item.token;
+    await txDone(db, tx => {
+      const st = tx.objectStore('items'), old = st.get(key);
+      old.onsuccess = () => {
+        const o = old.result;
+        // Opening a share you made yourself doesn't turn it into a received one
+        if (o && o.role === 'sender' && item.role === 'receiver') { if (!o.code && item.code) st.put({ ...o, code: item.code }); return; }
+        st.put({ thumb: o && o.thumb, ...item, key, added_at: item.added_at || new Date().toISOString() });
+      };
+    });
   } catch (e) {
     console.warn('saving local history failed:', e);  // If IndexedDB is disabled (private mode etc.), the main flow still works
   }
