@@ -89,7 +89,7 @@ p{margin-top:0}
 /* Brand area: same size as Apple's top bar (developer.apple.com): small icon + one 21px title line; the subtitle is hidden, for screen readers only */
 .brand{display:flex;align-items:center;gap:9px;min-width:0}
 .brand h1,.brand .brand-name{margin:0;font-size:21px;font-weight:600;letter-spacing:-.015em;line-height:1;white-space:nowrap}
-.brand-link{color:inherit;text-decoration:none;min-height:44px}
+.brand-link{color:inherit;text-decoration:none;min-height:44px;justify-self:start}   /* only the logo and name are the link, not the whole grid column */
 .brand-link:hover .brand-name{color:var(--accent)}
 .brand p{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .brand .logo.cloud{background:var(--card);padding:2px}

@@ -185,10 +185,9 @@ I18N.add({
     'e2e.checksum': 'the file didn’t match its checksum',
     'e2e.gone': 'this share is no longer available',
     'e2e.tooBig': 'This file is too large to decrypt in this browser. Open the link in Chrome, Edge or Firefox on a computer.',
-    'e2e.saveAgain': 'Save again',
     'e2e.noPlayer': 'Online playback isn’t available in this browser for encrypted files of this size. Download the file to play it.',
     'once.destroyed': 'The file is saved on your device. It was deleted from the server after this first download.',
-    'once.destroyedMem': 'The file was deleted from the server after this first download. If it didn’t save, use “Save again” before you close this page.',
+    'once.destroyedMem': 'The file was verified, then deleted from the server after this first download. Look for it in your browser’s downloads.',
     'once.destroyedText': 'The encrypted text is ready and this one-time share has been deleted from the server. Copy the text below before you leave this page.',
     'once.goneTitle': 'This share has self-destructed.',
     'once.destroyedCopied': 'The text is on your clipboard. It was deleted from the server after this first view, so paste it somewhere before you leave this page.',
@@ -220,10 +219,9 @@ I18N.add({
     'e2e.checksum': '文件与校验码不符',
     'e2e.gone': '这个分享已不存在',
     'e2e.tooBig': '文件太大，无法在这个浏览器里解密。请在电脑上用 Chrome、Edge 或 Firefox 打开链接。',
-    'e2e.saveAgain': '重新保存',
     'e2e.noPlayer': '这个浏览器无法在线播放这么大的加密文件，请下载后播放。',
     'once.destroyed': '文件已保存到你的设备，并在这次首次下载后从服务器删除。',
-    'once.destroyedMem': '文件已在这次首次下载后从服务器删除。如果没有保存成功，请在关闭页面前点“重新保存”。',
+    'once.destroyedMem': '文件已通过校验，并在这次首次下载后从服务器删除。请在浏览器的下载列表中查看。',
     'once.destroyedText': '加密文本已生成，这个一次性分享已从服务器删除。离开页面前请先复制下面的文本。',
     'once.goneTitle': '这个分享已自毁。',
     'once.destroyedCopied': '文字已复制到剪贴板，并在这次首次查看后从服务器删除。离开本页前请先把它粘贴到别处。',
@@ -557,13 +555,12 @@ function dlStatus(key, args, frac) {
 // Put the progress bar under the button that started this download (direct / via GitHub); buttons such as "Save here instead" follow it
 function placeProgress(anchor) {
   const p = document.querySelector('#dlProgress'); if (!p || !anchor || anchor.nextElementSibling === p) return;
-  const extra = ['#saveHereBtn', '#saveAgainBtn'].map(sel => document.querySelector(sel)).filter(Boolean);
-  anchor.after(p); p.after(...extra);
+  const b = document.querySelector('#saveHereBtn');
+  anchor.after(p); if (b) p.after(b);
 }
-let saveAgainBlob = null;
 const TOUCH_SAVE = E2EDL.isMobile || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);   // iPads report a Mac
 // After a one-time share is destroyed: the file details and download buttons "turn to dust" (snap.js, loaded only when needed), and the card shrinks to a confirmation.
-// The title goes too. What stays: the "Save again" button; and when encrypted text was generated, the whole encrypted text area (the text still needs copying).
+// The title goes too. What stays: when encrypted text was generated, the whole encrypted text area (the text still needs copying).
 let snapLoad = null;
 function loadSnap() {
   return snapLoad || (snapLoad = new Promise((res, rej) => {
@@ -587,7 +584,7 @@ function backOnPage() {
       const ty = e.type === 'visibilitychange' ? (document.hidden ? 'hide' : 'show') : e.type;
       if (ty === 'blur' || ty === 'hide') left = true;
       else if ((ty === 'focus' || ty === 'show' || ty === 'pageshow') && left) finish(350);
-      else if (ty === 'pointerup') finish(400);   // after the tap's click has gone through (e.g. "Save again")
+      else if (ty === 'pointerup') finish(400);   // after the tap's click has gone through
     }
     for (const [tg, ev] of evs) tg.addEventListener(ev, on, true);
     const cap = setTimeout(() => finish(0), 20000);
@@ -598,8 +595,6 @@ function backOnPage() {
 async function snapAway(msgKey, extra) {
   const card = document.querySelector('#shareState > .result-box'); if (!card) return;
   const keepText = msgKey === 'once.destroyedText';
-  const again = document.querySelector('#saveAgainBtn');
-  if (again) again.remove();   // It may be in the GitHub block along with the progress bar; take it out first and put it in the confirmation at the end
   const gone = [...card.children].filter(el => !(keepText && el.matches('.enc-box')));
   const panel = document.createElement('div');
   panel.className = 'once-gone'; panel.setAttribute('role', 'status');
@@ -618,7 +613,6 @@ async function snapAway(msgKey, extra) {
   const h0 = card.offsetHeight;
   for (const el of gone) el.remove();
   card.prepend(panel);
-  if (again) panel.append(again);
   if (extra) panel.append(extra);
   const h1 = card.offsetHeight;
   if (matchMedia('(prefers-reduced-motion: reduce)').matches || Math.abs(h0 - h1) < 2) { panel.classList.add('show'); return; }
@@ -629,14 +623,6 @@ async function snapAway(msgKey, extra) {
   setTimeout(() => Object.assign(card.style, { height: '', overflow: '', transition: '' }), 560);
 }
 
-function showSaveAgain(name) {
-  if (document.querySelector('#saveAgainBtn')) return;
-  const b = document.createElement('button');
-  b.className = 'primary wide'; b.id = 'saveAgainBtn'; b.style.marginTop = '8px';
-  b.dataset.i18n = 'e2e.saveAgain'; b.textContent = t('e2e.saveAgain');
-  b.onclick = () => E2EDL.saveBlob(saveAgainBlob, name);
-  document.querySelector('#dlProgress').after(b);
-}
 // A button under the progress bar: clicking calls retry() (called inside the click so the browser allows opening "Save as")
 function saveButton(msgKey, btnKey, retry) {
   dlStatus(msgKey, null, 0);
@@ -689,16 +675,16 @@ async function e2eSave(d, src, once, opt = {}) {
     if (!useSW) {
       if (d.size > E2EDL.MEM_CAP) { dlStatus(opt.noSW ? 'e2e.takenOverBig' : 'e2e.tooBig'); return; }
       if (!await claim()) return;
-      saveAgainBlob = await E2EDL.toBlob(src, info, onBytes);
+      const blob = await E2EDL.toBlob(src, info, onBytes);
       if (once) {
-        await confirmOnce(); dlStatus('once.destroyedMem', null, 1); showSaveAgain(info.name);
-        E2EDL.saveBlob(saveAgainBlob, info.name);
+        await confirmOnce(); dlStatus('once.destroyedMem', null, 1);
+        E2EDL.saveBlob(blob, info.name);
         // Phones and tablets show a "View / Download" prompt over the page: the dust waits until the page is in front again
         if (once.done) once.done('once.destroyedMem', TOUCH_SAVE ? backOnPage() : null);
         return;
       }
       dlStatus('e2e.saved', null, 1);
-      E2EDL.saveBlob(saveAgainBlob, info.name);
+      E2EDL.saveBlob(blob, info.name);
       return;
     }
     // The service worker decrypts while downloading (large one-time shares go this way too: after the server sees the transfer complete, this browser can still download again within the retry window)
@@ -970,7 +956,6 @@ function renderFile(d, filename, exp) {
     destroyed = true;
     for (const sel of ['#dlBtn', '#encTextBtn', '#ghBtn']) { const el = document.querySelector(sel); if (el) { el.classList.add('disabled'); el.setAttribute('aria-disabled', 'true'); el.disabled = true; el.removeAttribute('href'); } }
     const n = document.querySelector('#onceNote'); if (n) n.remove();
-    addEventListener('beforeunload', e => { if (saveAgainBlob) { e.preventDefault(); e.returnValue = ''; } });
     return Promise.resolve(wait).then(() => snapAway(msgKey));
   };
   const onceCtl = claimed => once ? { claimed, claim: claimOnce, done: destroyedUi } : null;
