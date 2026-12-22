@@ -334,7 +334,7 @@ function setBoxes(n){
 }
 // Remove extra boxes when deleting back to the first few characters
 function shrinkBoxes(){let f=0;codeInputs.forEach((el,i)=>{if(el.value)f=i+1});if(stepLen(f)<codeInputs.length)setBoxes(stepLen(f))}
-function focusBox(i){const el=codeInputs[i];if(el){el.focus();el.select()}}
+function focusBox(i,opt){const el=codeInputs[i];if(el){el.focus(opt);el.select()}}
 function fillCode(str){const c=E2E.normalizeCode(str).split('').filter(ch=>CODE_CHAR.test(ch)).slice(0,codeMax);setBoxes(stepLen(c.length));codeInputs.forEach((el,j)=>el.value=c[j]||'');return c.length}
 // Typing a character: when continuing to type in the last box (rather than clicking back into it to edit), add two boxes first
 function typeChar(el,ch){
@@ -402,15 +402,15 @@ $('#redeemBtn').onclick=redeemCode;
 
 // ---- Upload / download switch (remembers which was used last) ----
 const modeTabs=[...document.querySelectorAll('#modeSwitch [role=tab]')];
-function setMode(mode,{focus=false}={}){
+function setMode(mode,{focus=false,scroll=true}={}){
   const stg=$('.mode-stage');
   if(stg.dataset.mode&&stg.dataset.mode!==mode){stg.classList.add('switching');clearTimeout(setMode.t);setMode.t=setTimeout(()=>stg.classList.remove('switching'),500)}
   for(const el of [$('#modeSwitch'),stg,$('#mainCard')])el.dataset.mode=mode;
   modeTabs.forEach(b=>{const on=b.dataset.mode===mode;b.setAttribute('aria-selected',on);b.tabIndex=on?0:-1});
   $('#panelUpload').inert=mode!=='upload';$('#panelDownload').inert=mode!=='download';
   try{localStorage.setItem('shareweb.mode',mode)}catch(e){}
-  // When switching to download, put the cursor in the first empty box (desktop only; popping up the keyboard on phones is more annoying than helpful)
-  if(focus&&mode==='download'&&matchMedia('(hover: hover) and (pointer: fine)').matches)focusBox(Math.max(0,codeInputs.findIndex(x=>!x.value)))
+  // When switching to download (or opening the page on it), put the cursor in the first empty box (desktop only; popping up the keyboard on phones is more annoying than helpful)
+  if(focus&&mode==='download'&&matchMedia('(hover: hover) and (pointer: fine)').matches)focusBox(Math.max(0,codeInputs.findIndex(x=>!x.value)),{preventScroll:!scroll})
 }
 // Clicking anywhere on the switch (either button or the edge) switches to the other side
 $('#modeSwitch').onclick=()=>{
@@ -421,7 +421,7 @@ $('#modeSwitch').onclick=()=>{
 modeTabs.forEach(b=>{
   b.onkeydown=e=>{if(e.key!=='ArrowLeft'&&e.key!=='ArrowRight')return;e.preventDefault();const next=modeTabs[e.key==='ArrowRight'?1:0];setMode(next.dataset.mode);next.focus()};
 });
-setMode((()=>{try{return localStorage.getItem('shareweb.mode')}catch(e){return null}})()==='download'?'download':'upload');
+setMode((()=>{try{return localStorage.getItem('shareweb.mode')}catch(e){return null}})()==='download'?'download':'upload',{focus:true,scroll:false});   // no scrolling: a reload keeps its scroll position
 requestAnimationFrame(()=>requestAnimationFrame(()=>$('#mainCard').classList.remove('mode-init')));
 // Dragging a file in on the download side: switch back to upload so the file can be dropped there
 document.addEventListener('dragenter',e=>{if([...(e.dataTransfer?.types||[])].includes('Files'))setMode('upload')});
@@ -483,8 +483,8 @@ function pastedFile(cd){
 function onPaste(e){
   if(!e.clipboardData)return;
   const cd=e.clipboardData,txt=cd.getData('text/plain'),file=pastedFile(cd);
-  // Pasting text into an input: let the input handle it; pasting files / images into the home page's input still uploads them
-  if(isEditable(e.target)&&!(e.target===paste&&file&&!(txt&&file.name.startsWith('paste-'))))return;
+  // Pasting text into an input: let the input handle it; pasting files / images into the home page's text box or the code boxes still uploads them
+  if(isEditable(e.target)&&!((e.target===paste||codeBox.contains(e.target))&&file&&!(txt&&file.name.startsWith('paste-'))))return;
   // Word / Excel etc. attach a picture of the same content when copying text; with text present, the text wins; files with real names still upload as files
   const textWins=txt&&file&&file.name.startsWith('paste-');
   if(file&&!textWins){e.preventDefault();setMode('upload');uploadAll([file]);$('#progressWrap').scrollIntoView({block:'nearest',behavior:'smooth'});return}
