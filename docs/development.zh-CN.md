@@ -34,7 +34,7 @@ app/                  后端 (FastAPI)
   github_mirror.py    GitHub 镜像
   geoip.py            访客 IP 地理位置 (本地 DB-IP Lite 库)
 web/                  前端 (原生 HTML / CSS / JS, 无构建步骤)
-  static/js/prefs.js  语言 / 主题 / 首页排版切换与各页面共用的小工具
+  static/js/prefs.js  语言 / 主题切换与各页面共用的小工具
   static/js/e2e.js    端到端加密的格式与提取码推导 (页面和 service worker 共用)
   static/js/e2e-zip.js 多文件分享: 在浏览器里打包 zip 并生成缩略图
   static/js/e2e-dl.js 分享页的解密下载 / 预览 / 一次性分享的销毁确认

@@ -7,8 +7,8 @@
   <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
   <link rel="icon" href="/static/favicon-32.png" sizes="32x32" type="image/png">
   <link rel="apple-touch-icon" href="/static/apple-touch-icon.png">
-  <link rel="stylesheet" href="/static/css/app.css?v=20261222-2">
-  <script src="/static/js/prefs.js?v=20261222-2"></script>
+  <link rel="stylesheet" href="/static/css/app.css?v=20261222-3">
+  <script src="/static/js/prefs.js?v=20261222-3"></script>
 </head>
 <body class="home">
   <main class="container">
@@ -26,12 +26,11 @@
         <button type="button" role="tab" id="tabUpload" data-mode="upload" aria-controls="panelUpload" aria-selected="true" data-i18n="tab.upload">Upload</button>
         <button type="button" role="tab" id="tabDownload" data-mode="download" aria-controls="panelDownload" aria-selected="false" tabindex="-1" data-i18n="tab.download">Download</button>
       </div>
-      <div class="prefs" data-prefs data-prefs-layout></div>
+      <div class="prefs" data-prefs></div>
     </header>
 
-    <!-- Wide screens: two columns, upload / download on the left, local history on the right (matching the left's height); narrow screens: stacked -->
     <div class="home-grid">
-    <!-- The upload and download panels are stacked in the same grid cell (see .mode-stage); the card takes the taller one's height, so switching doesn't change the layout -->
+    <!-- The upload and download panels are stacked in the same grid cell (see .mode-stage), which takes the taller one's height, so switching doesn't change the layout -->
     <section class="card mode-init" id="mainCard" data-mode="upload">
       <div class="mode-stage" data-mode="upload">
         <div class="mode-panel" id="panelUpload" role="tabpanel" aria-labelledby="tabUpload">
@@ -41,7 +40,14 @@
           <div id="dropzone" class="compose">
             <textarea id="pasteArea" class="compose-text" placeholder="Type or paste text, or drop files here" data-i18n-placeholder="index.composePh"></textarea>
             <!-- End-to-end encryption note (wording depends on the code length, see app.js) -->
-            <p class="compose-e2e" id="e2eNote"><svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><span id="e2eNoteText" data-i18n="index.e2eNote8">End-to-end encrypted. Only people with the link or code can open your files, not even us.</span> <a href="/special#privacy" data-i18n="index.e2eHow">How it works</a></p>
+            <!-- While a file uploads, its progress takes the place of the note, so nothing on the page moves -->
+            <div class="compose-note">
+              <p class="compose-e2e" id="e2eNote"><svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><span id="e2eNoteText" data-i18n="index.e2eNote8">End-to-end encrypted. Only people with the link or code can open your files, not even us.</span> <a href="/special#privacy" data-i18n="index.e2eHow">How it works</a></p>
+              <div id="progressWrap" class="hidden">
+                <div class="progress"><span id="progressBar"></span></div>
+                <div id="progressText" class="muted" style="margin-top:8px;font-size:13px"></div>
+              </div>
+            </div>
             <div class="compose-bar">
               <input id="fileInput" type="file" hidden multiple>
               <button id="onceBtn" type="button" class="compose-once" aria-pressed="false" data-i18n-aria="once.chip" aria-label="One-time"><svg class="btn-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></svg><span data-i18n="once.chip">One-time</span></button>
@@ -61,10 +67,6 @@
           <div id="redeemMsg" class="error"></div>
           <p class="meta redeem-hint" data-i18n-html="index.redeemHint">Enter code <b>0000</b> for instructions</p>
         </div>
-      </div>
-      <div id="progressWrap" class="hidden">
-        <div class="progress"><span id="progressBar"></span></div>
-        <div id="progressText" class="muted" style="margin-top:8px;font-size:13px"></div>
       </div>
     </section>
 
@@ -88,6 +90,6 @@
   <script src="/static/js/sha256.js?v=20261217-1"></script>
   <script src="/static/js/e2e.js?v=20261217-1"></script>
   <script src="/static/js/e2e-zip.js?v=20261215-2"></script>
-  <script src="/static/js/app.js?v=20261222-3"></script>
+  <script src="/static/js/app.js?v=20261222-4"></script>
 </body>
 </html>

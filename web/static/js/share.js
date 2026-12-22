@@ -266,6 +266,7 @@ function openPage(broad, html) {
   box.className = '';
   box.parentElement.className = 'share-col' + (broad ? ' broad' : '');
   document.body.classList.add('banded');
+  document.body.classList.toggle('sh-page-text', html.includes('id="textContent"'));
   box.innerHTML = `<div class="result-box">${html}</div>`;
 }
 // ---- The first card. On wide screens it becomes a full-width band in the colour of the file type (app.css .sh-band), with the file standing in it as a document ----

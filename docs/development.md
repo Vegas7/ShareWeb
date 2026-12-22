@@ -34,7 +34,7 @@ app/                  Backend (FastAPI)
   github_mirror.py    GitHub mirror
   geoip.py            Visitor IP location (local DB-IP Lite database)
 web/                  Frontend (plain HTML / CSS / JS, no build step)
-  static/js/prefs.js  Language / theme / layout switching and small helpers shared by all pages
+  static/js/prefs.js  Language / theme switching and small helpers shared by all pages
   static/js/e2e.js    End-to-end encryption format and code derivation (shared by pages and the service worker)
   static/js/e2e-zip.js Multi-file shares: zip and thumbnails built in the browser
   static/js/e2e-dl.js Share page decryption: download / preview / one-time share destroy confirmation

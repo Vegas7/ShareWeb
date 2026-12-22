@@ -73,4 +73,4 @@ The admin panel is at `/admin`.
 ## Home page
 
 - **History**: The home page lists the shares uploaded or received on this device, marking expired or deleted ones. On wide windows it also shows until when each share is available, how often it was downloaded, and a small preview of pictures. The list and the previews are kept only in this browser.
-- **Language, theme and layout**: English / Chinese interface; theme follows the system (default) / light / dark, with a colour fade when switching; windows from 1000 px wide have a layout of their own; in smaller windows (720–999 px) the home page layout can be set at the top right: auto / stack / side.
+- **Language and theme**: English / Chinese interface; theme follows the system (default) / light / dark, with a colour fade when switching. The pages adapt to phones, small windows and wide screens by themselves.

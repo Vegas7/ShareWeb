@@ -25,8 +25,8 @@ I18N.add({
 });
 // Strings for the combined text-and-file input (touch devices can't drag and drop, so the hint doesn't mention it)
 I18N.add({
-  en:{'index.composePh':'Type or paste text, or drop files here','index.composePhTouch':'Type or paste text to share it'},
-  zh:{'index.composePh':'输入或粘贴文字，或把文件拖到这里','index.composePhTouch':'输入或粘贴要分享的文字'}
+  en:{'index.composePh':'Type or paste text, or drop files here','index.composePhTouch':'Type or paste text, or add files'},
+  zh:{'index.composePh':'输入或粘贴文字，或把文件拖到这里','index.composePhTouch':'输入或粘贴文字，或添加文件'}
 });
 // End-to-end encryption
 I18N.add({
@@ -71,65 +71,14 @@ function showOnceBubble(){const bar=onceBar.getBoundingClientRect(),b=onceBtn.ge
   clearTimeout(bubbleT);bubbleT=setTimeout(()=>onceBubble.classList.remove('show'),2500)}
 if(onceBtn){paste.addEventListener('input',syncOnceMsg);onceBtn.onclick=()=>{syncOnceMsg();const on=!onceOn();onceBtn.setAttribute('aria-pressed',on);onceBar.classList.toggle('once-on',on);
   if(!on){onceBubble.classList.remove('show');return}fitOnceMsg();if(onceBar.classList.contains('tight'))showOnceBubble()};
-  const refit=()=>{if(onceOn())fitOnceMsg()};addEventListener('resize',refit);document.addEventListener('langchange',refit);document.addEventListener('layoutchange',refit)}
+  const refit=()=>{if(onceOn())fitOnceMsg()};addEventListener('resize',refit);document.addEventListener('langchange',refit)}
 async function getHistory(){const db=await openDB();return new Promise((resolve,reject)=>{const r=db.transaction('items').objectStore('items').getAll();r.onsuccess=()=>resolve(r.result.sort((a,b)=>b.added_at.localeCompare(a.added_at)));r.onerror=()=>reject(r.error)})}
 let historyGone=new Map(),historyCount=0;
 function updateHistoryButtons(){const g=$('#clearGone');g.disabled=historyGone.size===0;if(g.dataset.armed)return;g.dataset.i18nTitle=historyGone.size?'':'history.noneGone';g.title=historyGone.size?'':t('history.noneGone');$('#clearHistory').disabled=historyCount===0;$('#clearMenuBtn').disabled=historyCount===0}
-// The list scrolls inside the card; fade the top / bottom edge when there's more content that way
 const historyBox=$('#history');
-function updateHistoryFade(){const h=historyBox;h.classList.toggle('more-above',h.scrollTop>1);h.classList.toggle('more-below',h.scrollTop+h.clientHeight<h.scrollHeight-1)}
-historyBox.addEventListener('scroll',updateHistoryFade,{passive:true});
-// List height: try to fit the whole page on one screen. By default stacked, the list taking the rest of the screen height; only when the screen is wide enough but stacking leaves the list
-// too short for about five entries (340px, e.g. laptops, 1080p monitors) does it switch to two columns, with the list aligned to the bottom of the left card.
-// Whether to use two columns is decided each time by actually measuring the stacked layout (within one script run, so no flash); the screen height is 100svh (unchanged when a phone's address bar collapses/expands);
-// when ultra-wide screens zoom the whole page (zoom in app.css), measurements are in zoomed pixels and are converted back to CSS pixels
-// Stack / side can be chosen manually at the top right (<html data-layout>): stacked, the list is at least about three entries tall (the page may need to scroll); side doesn't fit below SIDE_MIN_W and falls back to stacked
 // canHover: a real mouse; on touch screens :hover sticks after a tap
-const TALLER=.10,HISTORY_MIN=110,SINGLE_COL_MIN=240,SIDE_BY_SIDE_BELOW=340,TWO_COL_MIN_W=860,SIDE_MIN_W=720,WIDE=matchMedia('(min-width:1000px)'),canHover=matchMedia('(hover: hover) and (pointer: fine)').matches,svhProbe=document.createElement('div');
-svhProbe.style.cssText='position:fixed;top:0;left:0;width:0;height:100vh;height:100svh;visibility:hidden;pointer-events:none';document.body.appendChild(svhProbe);
-function fitHistory(){
-  const z=parseFloat(getComputedStyle(document.documentElement).zoom)||1;
-  const viewH=Math.min(svhProbe.getBoundingClientRect().height||innerHeight,innerHeight);
-  const grid=$('.home-grid'),h=historyBox,main=$('main.container'),card=$('#mainCard');
-  const ta=$('#pasteArea');
-  grid.classList.remove('two-col','fill');card.style.minHeight='';ta.style.minHeight='';
-  // Wide screens: the page itself is the input box and the list is part of the page, both sized in app.css; nothing to measure
-  if(WIDE.matches){h.style.maxHeight='none';h.classList.remove('more-above','more-below');return}
-  const ms=getComputedStyle(main);
-  let avail=viewH-(main.getBoundingClientRect().height+(parseFloat(ms.marginTop)+parseFloat(ms.marginBottom))*z-h.getBoundingClientRect().height);
-  const pref=document.documentElement.dataset.layout,w=innerWidth/z;
-  if(pref==='side'?w>=SIDE_MIN_W:pref!=='stack'&&w>=TWO_COL_MIN_W&&avail/z<SIDE_BY_SIDE_BELOW){
-    grid.classList.add('two-col');
-    // If the screen has spare height, stretch the left card to fill the screen (first squeeze the list to its minimum and measure the page's natural height in two columns)
-    // (measured with the stretched layout: once the drop zone becomes a vertical flex its padding no longer collapses, so the natural height differs slightly)
-    h.style.maxHeight=HISTORY_MIN+'px';grid.classList.add('fill');
-    const spare=viewH-(main.getBoundingClientRect().height+(parseFloat(ms.marginTop)+parseFloat(ms.marginBottom))*z);
-    if(spare>1)card.style.minHeight=Math.floor((card.getBoundingClientRect().height+spare)/z)+'px';else grid.classList.remove('fill');
-    const cs=getComputedStyle(h.closest('.card'));
-    avail=$('#mainCard').getBoundingClientRect().bottom-h.getBoundingClientRect().top-(parseFloat(cs.paddingBottom)+parseFloat(cs.borderBottomWidth))*z;
-  }
-  const floor=pref==='stack'&&w>=TWO_COL_MIN_W?SINGLE_COL_MIN:HISTORY_MIN;let room=Math.floor(avail/z);
-  // In the stacked layout the top card gets a bit taller: at most 10% of the screen height, only from spare space — it never makes the page scroll,
-  // and at least two local history entries stay fully visible (all of them if fewer than two). Short screens (small phones, landscape) have no spare room and stay unchanged.
-  if(!grid.classList.contains('two-col')){
-    const rows=h.querySelectorAll('.history-item'),top=h.getBoundingClientRect().top;
-    // Measure where the content itself ends (not scrollHeight: that follows the list box's current height, so the result would depend on the previous layout)
-    const upTo=el=>el?Math.ceil((el.getBoundingClientRect().bottom-top)/z+h.scrollTop)+2:0;
-    const keep=Math.max(floor,upTo(rows.length>=2?rows[1]:h.lastElementChild));
-    const extra=Math.min(Math.round(viewH/z*TALLER),room-keep);
-    // offsetHeight ignores transforms from animations (during "New share" the input scales back from 97%)
-    if(extra>=8){ta.style.minHeight=(ta.offsetHeight+extra)+'px';room-=extra}
-  }
-  h.style.maxHeight=Math.max(floor,room)+'px';
-  updateHistoryFade();
-}
-addEventListener('resize',()=>fitHistory());
-document.addEventListener('layoutchange',()=>fitHistory());document.addEventListener('langchange',()=>fitResult());
-// Also recalculate when upload progress / a result appearing makes the left card taller
-// (on the next frame: fitHistory itself briefly changes the card size, and calculating directly in the callback triggers ResizeObserver loop warnings)
-if(window.ResizeObserver)new ResizeObserver(()=>requestAnimationFrame(fitHistory)).observe($('#mainCard'));
-fitHistory();  // Decide one or two columns before the first paint, to avoid a flash
-document.fonts?.ready.then(fitHistory);
+const canHover=matchMedia('(hover: hover) and (pointer: fine)').matches;
+addEventListener('resize',()=>fitResult());document.addEventListener('langchange',()=>fitResult());document.fonts?.ready.then(()=>fitResult());
 // Each code digit sits in an equal-width box (the code font's digits vary in width, e.g. 1 is narrower than 8), so every 4-character code box is the same width
 const codeDigits=c=>String(c||'').split('').map(d=>`<span>${esc(d)}</span>`).join('');
 const LINK_ICON='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path class="i-link" d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/><path class="i-ok" d="m5 12.5 4.5 4.5L19 7.5"/></svg>';
@@ -141,7 +90,7 @@ const thumbHtml=u=>`<img class="hi-thumb" src="${esc(u)}" alt="">`;
 // The wide layout has two more columns: when / by whom, and until when / how many downloads (filled in by markHistoryStatus)
 const twoLines=(a,b)=>`<span>${a}</span><span>${b}</span>`;
 async function renderHistory(){const box=$('#history');const items=await getHistory();historyGone=new Map();historyCount=items.length;updateHistoryButtons();
-  histAll.classList.toggle('hidden',items.length<=HIST_FIRST||box.classList.contains('all'));setKey(histAll,'history.showAll',{n:items.length});if(!items.length){box.innerHTML=`<p class="muted">${S('history.empty')}</p>`;fitHistory();return}box.innerHTML=items.map(x=>{
+  histAll.classList.toggle('hidden',items.length<=HIST_FIRST||box.classList.contains('all'));setKey(histAll,'history.showAll',{n:items.length});if(!items.length){box.innerHTML=`<p class="muted">${S('history.empty')}</p>`;return}box.innerHTML=items.map(x=>{
   // One row per entry: type icon, name (opens the share page) with the time below, then the code and a copy-link button. Received entries say so.
   // Entries retrieved with older versions didn't store the code; don't show it until markHistoryStatus fills it in from the server
   const text=x.type==='text',raw=x.name||x.filename||'',name=raw?esc(raw):S('history.untitled');
@@ -150,7 +99,7 @@ async function renderHistory(){const box=$('#history');const items=await getHist
   const kind=text?'text':fileKind(raw),kindSize=S('history.kind',{kind:{key:'kind.'+kind},size:fmtSize(x.size||0)});
   const tip=`${raw}\n${text?'':fmtSize(x.size)+', '}${I18N.date(x.added_at)}`;
   return `<div class="history-item" data-token="${esc(x.token||'')}">${fileIcon(kind)}${x.thumb&&kind==='image'?thumbHtml(x.thumb):''}<div class="hi-row"><div class="hi-main"><a class="history-link history-name" title="${esc(tip)}" href="${esc(historyHref(x))}">${name}</a><span class="hi-sub"><span class="history-status"></span><span class="copy-hint" role="status"></span><span class="history-meta">${when}</span><span class="hi-kind">${kindSize}</span></span></div><div class="hi-cell">${twoLines(S('history.when',{t:{ago:x.added_at}}),S(x.role==='sender'?'history.byYou':'history.received'))}</div><div class="hi-cell hi-life"></div><div class="history-code${x.code?'':' hidden'}"><button type="button" class="copy-box history-code-box" data-len="${String(x.code||'').length}" data-copy="${esc(x.code||'')}" data-i18n-title="result.clickToCopy" title="${esc(t('result.clickToCopy'))}">${codeDigits(x.code)}</button></div><button type="button" class="hi-link" data-copy="${esc(url)}" data-i18n-title="history.copyLink" data-i18n-aria="history.copyLink" title="${esc(t('history.copyLink'))}" aria-label="${esc(t('history.copyLink'))}">${LINK_ICON}<span class="hi-lbl">${S('history.copyLink')}</span><span class="hi-lbl hi-ok">${S('common.copied')}</span></button></div></div>`;
-}).join('');box.querySelectorAll('[data-copy]').forEach(b=>b.onclick=()=>copyWithFeedback(b));fitHistory();markHistoryStatus(items)}
+}).join('');box.querySelectorAll('[data-copy]').forEach(b=>b.onclick=()=>copyWithFeedback(b));markHistoryStatus(items)}
 // Local history only lives in this browser and isn't affected when the server deletes files; ask the server and mark deleted/expired entries (if the query fails, leave them as they are).
 // Older (retrieved) entries didn't store the code: show the one the server returns and write it back to local history, so it's there next time
 function fillHistoryCodes(items,codes){
@@ -172,7 +121,7 @@ let lastResult=null;
 const LOCK_ICON='<svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>';
 const CLOCK_ICON='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>';
 const stage=$('#composeStage'),CHECK_SVG='<svg class="rp-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M7.5 12.5l3 3 6-6"/></svg>';
-function showCompose(focus){if(!stage.classList.contains('show-result'))return;stage.classList.remove('show-result');if(stage.style.minHeight){stage.style.minHeight='';fitHistory()}if(focus){paste.focus({preventScroll:true});paste.select()}}
+function showCompose(focus){if(!stage.classList.contains('show-result'))return;stage.classList.remove('show-result');stage.style.minHeight='';if(focus){paste.focus({preventScroll:true});paste.select()}}
 function renderResult(){if(!lastResult)return;const {data,duplicate}=lastResult;const r=$('#result');
   const digits=String(data.code||'').split('').map((d,i)=>`<span class="cbox" style="--i:${i}">${esc(d)}</span>`).join('');
   // Title, then one row of chips: file name · size / encrypted / one-time (or the expiry); hovering a chip shows the full wording
@@ -191,16 +140,13 @@ function renderResult(){if(!lastResult)return;const {data,duplicate}=lastResult;
   const sha=$('#rpSha'),shaL=sha.querySelector('span');sha.onclick=async()=>{const ok=await copy(data.sha256||'');setKey(shaL,ok?'result.shaCopied':'result.copyFailed');sha.classList.toggle('copied',ok);clearTimeout(sha._t);sha._t=setTimeout(()=>{setKey(shaL,'result.copySha');sha.classList.remove('copied')},2000)};
   $('#rpNew').onclick=()=>showCompose(true);fitResult()}
 // The result is as tall as the upload box: if it doesn't fit, first shrink the digits (c1), then drop the hint line (c2), and only then make the cell taller
-function fitResult(){const r=$('#result');if(fitResult.busy||!stage.classList.contains('show-result'))return;fitResult.busy=true;try{const was=stage.style.minHeight;
+function fitResult(){const r=$('#result');if(fitResult.busy||!stage.classList.contains('show-result'))return;fitResult.busy=true;try{
   r.classList.remove('c1','c2');stage.style.minHeight='';
   // Use the layout height (not scrollHeight: it comes out too small while the digits' pop-in animation is scaling)
   const need=()=>{const cs=getComputedStyle(r),k=[...r.children];return k.reduce((a,e)=>a+e.offsetHeight,0)+(parseFloat(cs.rowGap)||0)*(k.length-1)+parseFloat(cs.paddingTop)+parseFloat(cs.paddingBottom)};
   const over=()=>need()>r.clientHeight+1;
   if(over())r.classList.add('c1');if(over())r.classList.add('c2');
-  if(over())stage.style.minHeight=Math.ceil(need())+'px';
-  if(stage.style.minHeight!==was)fitHistory()}finally{fitResult.busy=false}}
-// When the layout changes (one column / two columns / stretched), the cell height changes, so tighten the result again
-{const base=fitHistory;fitHistory=function(){base();fitResult()}}
+  if(over())stage.style.minHeight=Math.ceil(need())+'px';}finally{fitResult.busy=false}}
 // Shared feedback for click-to-copy: the element's border turns green and its hint (right after it, or in its block's heading row) becomes "Copied ✓", reverting after 2 seconds.
 // Only one "Copied" state at a time: clicking another reverts the previous one immediately (with the 0.2s colour transition), without waiting for its timeout.
 let lastCopied=null;

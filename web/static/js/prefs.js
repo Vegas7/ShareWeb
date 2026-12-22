@@ -27,10 +27,6 @@
   const curTheme = () => theme || (darkMQ.matches ? 'dark' : 'light');
   if (theme) root.dataset.theme = theme;
   root.lang = lang === 'zh' ? 'zh-CN' : 'en';
-  // Home page layout: auto / stack (top and bottom) / side (left and right). The home page script lays out by <html data-layout>
-  const LAYOUTS = ['auto', 'stack', 'side'];
-  let layout = LAYOUTS.includes(store.get('sw-layout')) ? store.get('sw-layout') : 'auto';
-  root.dataset.layout = layout;
 
   // Always 24-hour time (English defaults to 12-hour AM/PM, which wouldn't match Chinese)
   const H24 = { hourCycle: 'h23' };
@@ -104,29 +100,11 @@
   // "文A" translate icon (Material Icons "translate"). The icon doesn't change with the language; the target language is in title / aria-label.
   const TRANSLATE = '<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M12.87 15.07l-2.54-2.51.03-.03c1.74-1.94 2.98-4.17 3.71-6.53H17V4h-7V2H8v2H1v1.99h11.17C11.5 7.92 10.44 9.75 9 11.35 8.07 10.32 7.3 9.19 6.69 8h-2c.73 1.63 1.73 3.17 2.98 4.56l-5.09 5.02L4 19l5-5 3.11 3.11.76-2.04zM18.5 10h-2L12 22h2l1.12-3h4.75L21 22h2l-4.5-12zm-2.62 7l1.62-4.33L19.12 17h-3.24z"/></svg>';
 
-  // Layout icons: the big block is the upload/download card, the small one the local history
-  const svg = body => '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true">' + body + '</svg>';
-  const LAYOUT_ICON = {
-    auto: svg('<rect x="3.5" y="3.5" width="10" height="10" rx="1.5"/><rect x="16" y="3.5" width="4.5" height="10" rx="1.5"/><rect x="3.5" y="16" width="17" height="4.5" rx="1.5"/>'),
-    stack: svg('<rect x="3.5" y="3.5" width="17" height="10" rx="1.5"/><rect x="3.5" y="16" width="17" height="4.5" rx="1.5"/>'),
-    side: svg('<rect x="3.5" y="3.5" width="10" height="17" rx="1.5"/><rect x="16" y="3.5" width="4.5" height="17" rx="1.5"/>'),
-  };
-  const LAYOUT_KEY = { auto: 'prefs.layoutAuto', stack: 'prefs.layoutStack', side: 'prefs.layoutSide' };
-
   function renderToggles() {
     document.querySelectorAll('[data-prefs]').forEach(slot => {
       if (!slot.querySelector('[data-pref="lang"]')) {
-        slot.innerHTML = ('prefsLayout' in slot.dataset
-          ? '<button type="button" class="pref-btn pref-layout" data-pref="layout"></button>'
-          : '')
-          + '<button type="button" class="pref-btn" data-pref="lang">' + TRANSLATE + '</button>'
+        slot.innerHTML = '<button type="button" class="pref-btn" data-pref="lang">' + TRANSLATE + '</button>'
           + '<button type="button" class="pref-btn" data-pref="theme"></button>';
-      }
-      const yb = slot.querySelector('[data-pref="layout"]');
-      if (yb) {
-        yb.innerHTML = LAYOUT_ICON[layout];
-        yb.title = t('prefs.layoutTitle', { mode: { key: LAYOUT_KEY[layout] } });
-        yb.setAttribute('aria-label', yb.title);
       }
       const lb = slot.querySelector('[data-pref="lang"]');
       lb.title = t('prefs.lang');
@@ -180,20 +158,10 @@
     });
   }
 
-  function setLayout(l) {
-    layout = l;
-    root.dataset.layout = l;
-    store.set('sw-layout', l);
-    renderToggles();
-    document.dispatchEvent(new CustomEvent('layoutchange', { detail: { layout } }));
-  }
-
-  // Like the language / theme buttons, the layout button cycles on each click: auto → stack → side → auto
   document.addEventListener('click', e => {
     const btn = e.target.closest('[data-pref]');
     if (!btn) return;
-    if (btn.dataset.pref === 'layout') setLayout(LAYOUTS[(LAYOUTS.indexOf(layout) + 1) % LAYOUTS.length]);
-    else if (btn.dataset.pref === 'lang') setLang(lang === 'en' ? 'zh' : 'en');
+    if (btn.dataset.pref === 'lang') setLang(lang === 'en' ? 'zh' : 'en');
     else toggleTheme();
   });
   // Until a theme is chosen, the icon follows when the system switches between light and dark
@@ -206,10 +174,6 @@
       'prefs.lang': 'Switch to Chinese',
       'prefs.themeTitle': 'Theme: {mode}',
       'prefs.themeLight': 'Light', 'prefs.themeDark': 'Dark',
-      'prefs.layoutTitle': 'Layout: {mode}',
-      'prefs.layoutAuto': 'Auto',
-      'prefs.layoutStack': 'Vertical',
-      'prefs.layoutSide': 'Horizontal',
       'common.loading': 'Loading…',
       'common.copied': 'Copied ✓',
       'common.home': 'Back to home',
@@ -227,10 +191,6 @@
       'prefs.lang': '切换到英文',
       'prefs.themeTitle': '主题：{mode}',
       'prefs.themeLight': '亮色', 'prefs.themeDark': '暗色',
-      'prefs.layoutTitle': '排版：{mode}',
-      'prefs.layoutAuto': '自适应',
-      'prefs.layoutStack': '竖向',
-      'prefs.layoutSide': '横向',
       'common.loading': '加载中…',
       'common.copied': '已复制 ✓',
       'common.home': '返回首页',
@@ -247,8 +207,7 @@
   });
 
   window.I18N = {
-    t, add, apply, setLang, setLayout,
-    get layout() { return layout; }, span, htmlSpan, dateSpan, setKey,
+    t, add, apply, setLang, span, htmlSpan, dateSpan, setKey,
     get lang() { return lang; },
     get locale() { return locale(); },
     date: fmtDate,
