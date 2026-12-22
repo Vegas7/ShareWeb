@@ -500,12 +500,18 @@ kbd{background:var(--field);border:1px solid var(--field-border);border-bottom-w
 /* One-time share notes (home page result / share page) */
 .once-note{display:flex;gap:8px;align-items:flex-start;font-size:13px;line-height:1.45;color:var(--warn);background:var(--warn-soft);border-radius:12px;padding:10px 12px;margin:12px 0;text-align:left}
 .once-note svg{flex:none;margin-top:1px}
-.once-gone{background:var(--card);border-radius:var(--radius);text-align:center;min-height:190px;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:32px 24px 24px;opacity:0;transform:translateY(6px);transition:opacity .45s,transform .45s}
+/* After the dust: a plain white page that says the share is gone */
+.once-gone{padding:10px 0 24px;text-align:left;opacity:0;transform:translateY(6px);transition:opacity .45s,transform .45s}
 .once-gone.show{opacity:1;transform:none}
-.once-gone-icon{width:52px;height:52px;border-radius:50%;margin:0 auto 14px;display:flex;align-items:center;justify-content:center;color:var(--warn);background:var(--warn-soft)}
-.once-gone-title{font-size:17px;font-weight:600;margin-bottom:4px}
-.once-gone .meta{margin:0 auto;line-height:1.55;text-wrap:pretty}
-.once-gone #saveAgainBtn,.once-gone #copyAgainBtn{margin-top:16px;align-self:stretch}
+.once-gone h1{margin:0;font-size:38px;line-height:1.08;letter-spacing:-.04em;font-weight:700;text-wrap:balance}
+.once-gone p{max-width:34em;margin:14px 0 0;font-size:17px;line-height:1.45;color:var(--muted);text-wrap:pretty}
+.once-gone > button{margin-top:24px!important}
+@media (min-width:640px){
+  .once-gone{padding-top:18px}
+  .once-gone h1{font-size:56px}
+  .once-gone p{font-size:21px;line-height:1.4}
+  .once-gone > .wide{width:auto;min-height:46px;padding:0 24px}
+}
 .file-empty{padding:22px;text-align:center}
 .cleanup-row{margin-top:14px}
 .sort-ctl{display:inline-flex;align-items:center;gap:8px}
@@ -929,7 +935,7 @@ body.share{background:var(--card)}
 }
 @media (min-width:1000px){
   /* ---- Share page: a full-width band in the colour of the file type (or of the picture), the details as one strip below ---- */
-  .banded .share-col.share-col,.share .share-col:has(.sh-text){max-width:none}
+  .banded .share-col.share-col,.share .share-col:has(.sh-text,.once-gone){max-width:none}
   .banded .topbar,.banded .topbar .pref-btn,.banded .topbar .brand-link:hover .brand-name{color:#fff}
   .banded .topbar .pref-btn{opacity:.86}
   .banded .topbar .pref-btn:hover{opacity:1}
@@ -1016,7 +1022,6 @@ body.share{background:var(--card)}
   .share .enc-box:has([aria-expanded="true"]) .sh-disc{width:100%;min-height:52px;padding:0 20px;justify-content:space-between}
   .share .enc-box:has([aria-expanded="true"]) > .sh-foot{display:block}
   .share .enc-box .sh-panel .wide{width:auto}
-  .share .once-gone{width:100%;max-width:640px;margin:0 auto}
 }
 
 /* ==== How-to page: open columns with a line above each, no cards ==== */

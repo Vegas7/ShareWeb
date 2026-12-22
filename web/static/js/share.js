@@ -187,11 +187,11 @@ I18N.add({
     'e2e.tooBig': 'This file is too large to decrypt in this browser. Open the link in Chrome, Edge or Firefox on a computer.',
     'e2e.saveAgain': 'Save again',
     'e2e.noPlayer': 'Online playback isn’t available in this browser for encrypted files of this size. Download the file to play it.',
-    'once.destroyed': 'Saved and verified. This one-time share has now been deleted from the server.',
-    'once.destroyedMem': 'Decrypted and verified, and the share has been deleted from the server. If the file didn’t save, use “Save again”. Keep this page open until it’s saved.',
+    'once.destroyed': 'The file is saved on your device. It was deleted from the server after this first download.',
+    'once.destroyedMem': 'The file was deleted from the server after this first download. If it didn’t save, use “Save again” before you close this page.',
     'once.destroyedText': 'The encrypted text is ready and this one-time share has been deleted from the server. Copy the text below before you leave this page.',
-    'once.goneTitle': 'This one-time share is gone',
-    'once.destroyedCopied': 'The text is on your clipboard, and this one-time share has been deleted from the server. Paste it somewhere before you leave this page.',
+    'once.goneTitle': 'This share has self-destructed.',
+    'once.destroyedCopied': 'The text is on your clipboard. It was deleted from the server after this first view, so paste it somewhere before you leave this page.',
     'once.textE2E': 'One-time share: this text has been deleted from the server. Copy it before you leave this page.',
     'gh.e2eDirect': 'Downloading from GitHub and decrypting in this browser…',
     'gh.e2eRelease': 'GitHub serves this file still encrypted. Download it with “Open download”, then choose the downloaded file here to decrypt it.',
@@ -222,11 +222,11 @@ I18N.add({
     'e2e.tooBig': '文件太大，无法在这个浏览器里解密。请在电脑上用 Chrome、Edge 或 Firefox 打开链接。',
     'e2e.saveAgain': '重新保存',
     'e2e.noPlayer': '这个浏览器无法在线播放这么大的加密文件，请下载后播放。',
-    'once.destroyed': '已保存并校验。这个一次性分享已从服务器删除。',
-    'once.destroyedMem': '已解密并校验，分享已从服务器删除。如果文件没有保存成功，请点“重新保存”。保存好之前不要关闭这个页面。',
+    'once.destroyed': '文件已保存到你的设备，并在这次首次下载后从服务器删除。',
+    'once.destroyedMem': '文件已在这次首次下载后从服务器删除。如果没有保存成功，请在关闭页面前点“重新保存”。',
     'once.destroyedText': '加密文本已生成，这个一次性分享已从服务器删除。离开页面前请先复制下面的文本。',
-    'once.goneTitle': '这个一次性分享已销毁',
-    'once.destroyedCopied': '文字已复制到剪贴板，这个一次性分享已从服务器删除。离开本页前请先把它粘贴到别处。',
+    'once.goneTitle': '这个分享已自毁。',
+    'once.destroyedCopied': '文字已复制到剪贴板，并在这次首次查看后从服务器删除。离开本页前请先把它粘贴到别处。',
     'once.textE2E': '一次性分享：这段文字已从服务器删除，离开本页前请先复制。',
     'gh.e2eDirect': '正在从 GitHub 下载并在浏览器里解密…',
     'gh.e2eRelease': 'GitHub 上的文件仍是加密的。请先点“打开下载”下载它，再在这里选择下载好的文件进行解密。',
@@ -603,9 +603,8 @@ async function snapAway(msgKey, extra) {
   const gone = [...card.children].filter(el => !(keepText && el.matches('.enc-box')));
   const panel = document.createElement('div');
   panel.className = 'once-gone'; panel.setAttribute('role', 'status');
-  panel.innerHTML = `<div class="once-gone-icon" aria-hidden="true">${ONCE_ICON.replace(/width="16" height="16"/, 'width="24" height="24"')}</div>
-    <div class="once-gone-title" data-i18n="once.goneTitle">${esc(t('once.goneTitle'))}</div>
-    <p class="meta" data-i18n="${msgKey}">${esc(t(msgKey))}</p>`;
+  panel.innerHTML = `<h1 data-i18n="once.goneTitle">${esc(t('once.goneTitle'))}</h1>
+    <p data-i18n="${msgKey}">${esc(t(msgKey))}</p>`;
   // Wide screens: the coloured band stays behind the dust, then fades out
   const strip = document.querySelector('.sh-band');
   if (strip && strip.offsetHeight) {
