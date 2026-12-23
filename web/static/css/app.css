@@ -247,15 +247,30 @@ button,.button{font:inherit}
 .rp-check{flex:none;width:24px;height:24px;color:var(--ok)}
 .result-pane .copy-block.rp-copy{width:100%;margin:0;align-items:center;gap:inherit;text-align:center}
 .result-pane .copy-code-group{margin:0;align-self:center}
-/* The link and two buttons on one line; without enough width the buttons wrap to the next line (centred) */
-.rp-row{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;width:min(100%,680px)}
-.rp-link{flex:1 1 260px;min-width:0;font-size:14px;padding:11px 14px;border-radius:14px}
-.rp-row > button{flex:none}
+/* Copy link (the main button) and New share, equally wide; the checksum below as quiet text */
+.rp-row{display:flex;justify-content:center;gap:10px;width:min(100%,680px)}
+.rp-row > button{flex:none;min-width:9.4em}
+.primary.rp-link{display:inline-grid;place-items:center}
+.rp-link > span{grid-area:1/1;display:inline-flex;align-items:center;gap:7px;white-space:nowrap}
+.rp-link svg{flex:none}
+.rl-copy .i-ok{display:none}
+.rl-ok,.rp-link.copied .rl-copy{visibility:hidden}.rp-link.copied .rl-ok{visibility:visible}
+.primary.rp-link.copied{background:var(--ok-soft);color:color-mix(in srgb,var(--ok) 82%,var(--text))}
+.rp-new{border:0;border-radius:980px;background:var(--switch-track);color:var(--text);padding:12px 20px;font:inherit;font-size:16px;line-height:1.25;font-weight:600;letter-spacing:-.01em;white-space:nowrap;cursor:pointer;transition:transform .1s ease}
+.rp-new:active{transform:scale(.98)}
+/* Only when the browser blocks copying: the whole link, one click selects it */
+.rp-url{width:min(100%,560px);font-size:13px;line-height:1.45;color:var(--muted)}
+.rp-url p{margin:0 0 6px}
+.rp-url div{padding:10px 14px;border-radius:12px;background:var(--fill);color:var(--text);overflow-wrap:anywhere;-webkit-user-select:all;user-select:all}
 .rp-hint{margin:-4px 0 0;font-size:12px;color:var(--faint)}
 .rp-hint.done{color:var(--ok)}.rp-hint.fail{color:var(--danger)}
-.rp-sha{display:inline-flex;align-items:center;gap:6px;white-space:nowrap;border:0;border-radius:980px;background:var(--switch-track);color:var(--text);padding:12px 16px;font:inherit;font-size:16px;line-height:1.25;font-weight:600;cursor:pointer;transition:color .15s ease,background-color .15s ease}
+.rp-sha{position:relative;display:inline-flex;align-items:center;gap:6px;border:0;border-radius:8px;background:none;color:var(--muted);padding:4px 6px;font:inherit;font-size:13px;line-height:20px;white-space:nowrap;cursor:pointer;transition:color .15s ease}
+.rp-sha::after{content:"";position:absolute;inset:-8px -10px}   /* easier to tap */
+.rp-sha svg{width:13px;height:13px}
+.rp-new:focus-visible,.rp-sha:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+@media (hover:hover){.rp-new:hover{background:color-mix(in srgb,var(--text) 6%,var(--switch-track))}.rp-sha:hover{color:var(--text)}}
 .rp-sha.copied{color:var(--ok)}
-@media (max-width:520px){.rp-title{font-size:17px}.rp-row > button{flex:1 1 0;justify-content:center;padding-left:8px;padding-right:8px}}
+@media (max-width:520px){.rp-title{font-size:17px}.rp-row > button{flex:1 1 0;min-width:0;padding-left:8px;padding-right:8px}}
 /* On appearing: the tick draws itself and the four digits pop in one after another */
 .result-pane.pop .rp-check circle{stroke-dasharray:63;animation:rp-draw .45s ease-out .1s both}
 .result-pane.pop .rp-check path{stroke-dasharray:14;animation:rp-draw-tick .3s ease-out .4s both}
@@ -370,7 +385,7 @@ button,.button{font:inherit}
 .code{font-size:30px;letter-spacing:9px;font-weight:800;color:var(--accent)}
 /* A block of click-to-copy boxes with one hint line, centred as a whole */
 .copy-block{width:min(100%,560px);margin:18px auto 0;display:flex;flex-direction:column;gap:8px;text-align:left}
-/* Click-to-copy boxes: the code and link (upload result and local history) share one style */
+/* Click-to-copy boxes: the codes in the local history */
 .copy-box{font:inherit;color:var(--text);background:var(--fill);border:1px solid transparent;border-radius:12px;cursor:pointer;transition:border-color .2s ease,background-color .2s ease,color .2s ease,transform .12s ease}
 .copy-box:hover{border-color:var(--accent);color:var(--accent)}
 .copy-box:active{transform:scale(.985)}
@@ -383,8 +398,6 @@ button,.button{font:inherit}
 .copy-code-group:hover .cbox{border-color:var(--accent)}
 .copy-code-group:active .cbox{transform:scale(.97)}
 .copy-code-group.copied .cbox{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 8%,var(--field))}
-/* Link: one line in a fixed-width box, overflow ending in an ellipsis (clicking copies the full link; hover shows all of it) */
-.copy-link{display:block;padding:10px 14px;font-size:15px;line-height:1.5;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:left}
 .copy-hint{font-size:12px;color:var(--faint);min-height:18px;transition:color .2s ease}
 .copy-hint.done{color:var(--ok)}
 .copy-hint.fail{color:var(--danger)}
@@ -575,7 +588,6 @@ hr.sep{border:0;border-top:1px solid var(--card-border);margin:22px 0}
   .code{font-size:26px;letter-spacing:7px}
   .history-url{flex-wrap:wrap}
   .history-url .input{width:100%}
-  .copy-link{font-size:13.5px}
   :root{--code-box-w:52px; --code-box-h:66px; --code-font:44px; --code-gap:8px}
 }
 /* Very narrow screens (≤360px, e.g. iPhone SE): slightly smaller code boxes, so all four boxes and the button stay within the card */
