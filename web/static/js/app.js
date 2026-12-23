@@ -97,8 +97,9 @@ histAll.onclick=()=>{historyBox.classList.add('all');histAll.classList.add('hidd
 const thumbHtml=u=>`<img class="hi-thumb" src="${esc(u)}" alt="">`;
 // The wide layout has two more columns: when / by whom, and until when / how many downloads (filled in by markHistoryStatus)
 const twoLines=(a,b)=>`<span>${a}</span><span>${b}</span>`;
-async function renderHistory(){const box=$('#history');const items=await getHistory();historyGone=new Map();historyCount=items.length;updateHistoryButtons();
-  histAll.classList.toggle('hidden',items.length<=HIST_FIRST||box.classList.contains('all'));setKey(histAll,'history.showAll',{n:items.length});if(!items.length){box.innerHTML=`<p class="muted">${S('history.empty')}</p>`;return}box.innerHTML=items.map(x=>{
+const histEmpty=()=>`<p class="muted">${S('history.empty')}</p>`;
+async function renderHistory(){const box=$('#history');const items=await getHistory();endSweep();historyGone=new Map();historyCount=items.length;updateHistoryButtons();
+  histAll.classList.toggle('hidden',items.length<=HIST_FIRST||box.classList.contains('all'));setKey(histAll,'history.showAll',{n:items.length});if(!items.length){box.innerHTML=histEmpty();return}box.innerHTML=items.map(x=>{
   // One row per entry: type icon, name (opens the share page) with the time below, then the code and a copy-link button. Received entries say so.
   // Entries retrieved with older versions didn't store the code; don't show it until markHistoryStatus fills it in from the server
   const text=x.type==='text',raw=x.name||x.filename||'',name=raw?esc(raw):S('history.untitled');
@@ -108,6 +109,25 @@ async function renderHistory(){const box=$('#history');const items=await getHist
   const tip=`${raw}\n${text?'':fmtSize(x.size)+', '}${I18N.date(x.added_at)}`;
   return `<div class="history-item" data-token="${esc(x.token||'')}">${fileIcon(kind)}${x.thumb&&kind==='image'?thumbHtml(x.thumb):''}<div class="hi-row"><div class="hi-main"><a class="history-link history-name" title="${esc(tip)}" href="${esc(historyHref(x))}">${name}</a><span class="hi-sub"><span class="history-status"></span><span class="copy-hint" role="status"></span><span class="history-meta">${when}</span><span class="hi-kind">${kindSize}</span></span></div><div class="hi-cell">${twoLines(S('history.when',{t:{ago:x.added_at}}),S(x.role==='sender'?'history.byYou':'history.received'))}</div><div class="hi-cell hi-life"></div><div class="history-code${x.code?'':' hidden'}"><button type="button" class="copy-box history-code-box" data-len="${String(x.code||'').length}" data-copy="${esc(x.code||'')}" data-i18n-title="result.clickToCopy" title="${esc(t('result.clickToCopy'))}">${codeDigits(x.code)}</button></div><button type="button" class="hi-link" data-copy="${esc(url)}" data-i18n-title="history.copyLink" data-i18n-aria="history.copyLink" title="${esc(t('history.copyLink'))}" aria-label="${esc(t('history.copyLink'))}">${LINK_ICON}<span class="hi-lbl">${S('history.copyLink')}</span><span class="hi-lbl hi-ok">${S('common.copied')}</span></button></div></div>`;
 }).join('');box.querySelectorAll('[data-copy]').forEach(b=>b.onclick=()=>copyWithFeedback(b));markHistoryStatus(items)}
+// Clearing entries: their rows slide out to the left one after another while the rest of the list closes up (the leaving rows are moved to a layer of their own,
+// so the others take their new places at once and only glide there). Nothing is redrawn, so the remaining rows keep what the server told about them.
+const historyRow=token=>document.querySelector(`#history > .history-item[data-token="${CSS.escape(token)}"]`);
+let sweep=null;
+function endSweep(){if(!sweep)return;const {layer,anims}=sweep;sweep=null;anims.forEach(a=>a.cancel());layer.remove();historyBox.classList.remove('sweeping')}
+function removeHistoryRows(gone){endSweep();const box=historyBox,rows=[...box.querySelectorAll(':scope > .history-item')],leaving=rows.filter(gone),staying=rows.filter(r=>!leaving.includes(r));if(!leaving.length)return;
+  const move=!matchMedia('(prefers-reduced-motion:reduce)').matches,at=box.getBoundingClientRect(),old=new Map(rows.filter(r=>r.offsetHeight).map(r=>[r,r.getBoundingClientRect()])),hadAll=histAll.offsetHeight;
+  const seen=r=>r&&r.bottom>0&&r.top<innerHeight,out=leaving.filter(r=>move&&seen(old.get(r)));
+  const card=box.parentElement;if(move){card.style.height=card.offsetHeight+'px';box.classList.add('sweeping')}   // until the animation runs, the page keeps its height, so the browser doesn't scroll
+  leaving.forEach(r=>r.remove());historyCount=staying.length;historyGone=new Map([...historyGone].filter(([token])=>historyRow(token)));updateHistoryButtons();
+  if(!staying.length)box.innerHTML=histEmpty();histAll.classList.toggle('hidden',historyCount<=HIST_FIRST||box.classList.contains('all'));setKey(histAll,'history.showAll',{n:historyCount});
+  if(!move)return;
+  const step=Math.min(45,240/out.length),wait=150+step*Math.max(0,out.length-1)*.8,glide={duration:440,delay:wait,easing:'cubic-bezier(.32,.72,0,1)',fill:'backwards'},anims=[],layer=document.createElement('div');
+  const height=box.offsetHeight,from=Math.max(height,Math.min(at.height+hadAll-histAll.offsetHeight,innerHeight-at.top+40));   // a list longer than the window only closes from the window's edge
+  const now=[...box.children].map(r=>[r,r.getBoundingClientRect(),old.get(r)]);
+  now.forEach(([r,n,o])=>{if(!n.height||!(seen(n)||seen(o)))return;if(!o)anims.push(r.animate({opacity:[0,1]},{...glide,delay:wait+80}));else if(o.top!==n.top)anims.push(r.animate({transform:[`translateY(${o.top-n.top}px)`,'none']},glide))});
+  layer.className='hist-leaving';layer.inert=true;out.forEach((r,i)=>{const o=old.get(r);r.style.cssText=`top:${o.top-at.top}px;height:${o.height}px`;layer.append(r);anims.push(r.animate({opacity:[1,0],transform:['none','translateX(-56px)']},{duration:260,delay:i*step,easing:'cubic-bezier(.4,0,.6,1)',fill:'both'}))});
+  box.append(layer);anims.push(box.animate({height:[from+'px',height+'px']},glide));card.style.height='';
+  const mine=sweep={layer,anims};Promise.all(anims.map(a=>a.finished)).then(()=>{if(sweep===mine)endSweep()},()=>{})}
 // Local history only lives in this browser and isn't affected when the server deletes files; ask the server and mark deleted/expired entries (if the query fails, leave them as they are).
 // Older (retrieved) entries didn't store the code: show the one the server returns and write it back to local history, so it's there next time
 function fillHistoryCodes(items,codes){
@@ -123,7 +143,7 @@ function fillHistoryLife(items,status,info){
     if(i.once){c.innerHTML=twoLines(`<span class="hi-once">${S('history.once')}</span>`,S(x.type==='text'?'history.goneText':'history.goneFile'));return}
     c.innerHTML=twoLines(i.until?S('history.until',{d:{day:i.until}}):S('history.forever'),x.type==='text'?'':S(i.downloads>1?'history.dl':'history.dl'+i.downloads,{n:i.downloads}))});
 }
-async function markHistoryStatus(items){const tokens=items.map(x=>x.token).filter(Boolean).slice(0,200);if(!tokens.length)return;try{const r=await fetch('/api/share-status',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({tokens})});if(!r.ok)return;const {status,codes={},info={}}=await r.json();fillHistoryCodes(items,codes);fillHistoryLife(items,status,info);items.forEach(x=>{const s=status[x.token];if(s==='deleted'||s==='expired')historyGone.set(x.token,x.key||x.token)});updateHistoryButtons();document.querySelectorAll('#history .history-item[data-token]').forEach(el=>{const s=status[el.dataset.token];if(s!=='deleted'&&s!=='expired')return;el.classList.add('gone');el.dataset.i18nTitle='history.goneTip';el.title=t('history.goneTip');el.querySelector('.history-status').innerHTML=`<span class="tag ${s==='deleted'?'gone':'warn'}">${S(s==='deleted'?'history.deleted':'history.expired')}</span>`});updateHistoryFade()}catch(e){}}
+async function markHistoryStatus(items){const tokens=items.map(x=>x.token).filter(Boolean).slice(0,200);if(!tokens.length)return;try{const r=await fetch('/api/share-status',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({tokens})});if(!r.ok)return;const {status,codes={},info={}}=await r.json();fillHistoryCodes(items,codes);fillHistoryLife(items,status,info);items.forEach(x=>{const s=status[x.token];if((s==='deleted'||s==='expired')&&historyRow(x.token))historyGone.set(x.token,x.key||x.token)});updateHistoryButtons();document.querySelectorAll('#history .history-item[data-token]').forEach(el=>{const s=status[el.dataset.token];if(s!=='deleted'&&s!=='expired')return;el.classList.add('gone');el.dataset.i18nTitle='history.goneTip';el.title=t('history.goneTip');el.querySelector('.history-status').innerHTML=`<span class="tag ${s==='deleted'?'gone':'warn'}">${S(s==='deleted'?'history.deleted':'history.expired')}</span>`});updateHistoryFade()}catch(e){}}
 let lastResult=null;
 // The share result appears where the upload box was (same cell, see app.css .compose-stage): the upload box fades out, the result fades in; "New share" switches back to the upload box
 const LOCK_ICON='<svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>';
@@ -425,7 +445,7 @@ function openMenu(on){if(!on)disarm();menu.classList.toggle('hidden',!on);menuBt
 menuBtn.onclick=()=>openMenu(menu.classList.contains('hidden'));
 document.addEventListener('pointerdown',e=>{if(!menu.classList.contains('hidden')&&!e.target.closest('#clearMenu,#clearMenuBtn'))openMenu(false)});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!menu.classList.contains('hidden')){openMenu(false);menuBtn.focus()}});
-const clearAll=async()=>{await clearKeys(null);openMenu(false);renderHistory()},clearGone=async()=>{const keys=[...historyGone.values()];if(keys.length){await clearKeys(keys);openMenu(false);renderHistory()}};
+const clearAll=async()=>{await clearKeys(null);openMenu(false);removeHistoryRows(()=>true)},clearGone=async()=>{const keys=[...historyGone.values()];if(keys.length){const gone=new Set(historyGone.keys());await clearKeys(keys);openMenu(false);removeHistoryRows(r=>gone.has(r.dataset.token))}};
 $('#clearHistory').onclick=async e=>{const b=e.currentTarget;if(!historyCount)return;if(!b.dataset.armed){arm(b,'history.confirmAllTip',historyCount);return}disarm();await clearAll()};
 $('#clearGone').onclick=async e=>{const b=e.currentTarget;if(!historyGone.size)return;if(!b.dataset.armed){arm(b,'history.confirmGoneTip',historyGone.size);return}disarm();await clearGone()};
 document.addEventListener('click',e=>{if(armedBtn&&!armedBtn.contains(e.target))disarm()},true);

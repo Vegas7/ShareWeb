@@ -430,6 +430,10 @@ button,.button{font:inherit}
 .hi-thumb{display:block;flex:none;width:44px;height:44px;border-radius:11px;object-fit:cover}
 .ficon:has(+ .hi-thumb){display:none}
 .hi-row{flex:1;min-width:0;display:flex;align-items:center;gap:2px;min-height:74px}
+/* While entries are being cleared (removeHistoryRows in app.js): the rows on their way out lie in a layer over the list, and the closing list cuts them off below */
+#history.sweeping{position:relative;overflow-anchor:none;overflow-x:visible;overflow-y:clip}
+.hist-leaving{position:absolute;inset:0;pointer-events:none}
+.hist-leaving > .history-item{position:absolute;left:0;right:0;will-change:transform,opacity}
 /* A long list is cut after ten entries until "Show all" is clicked */
 #history:not(.all) > .history-item:nth-child(n+11){display:none}
 .hist-all{display:block;width:100%;min-height:52px;border:0;border-top:1px solid var(--card-border);background:none;color:var(--accent);font:inherit;font-size:16px;cursor:pointer}
@@ -879,6 +883,7 @@ html.lb-open{overflow:hidden}
   .home .hist-menu button{width:auto;min-height:36px;padding:0 12px;border-radius:99px;color:var(--accent);font-size:15px;text-align:center}
   .home .hist-menu button:hover{background:var(--accent-soft)}
   .home .hist-menu button:disabled{display:none}
+  .home .hist-menu #clearHistory:disabled{display:block;visibility:hidden}   /* keeps the heading's height */
   .home .hist-menu button.armed{background:var(--danger);color:#fff}
   .home .hi-row{grid-template-columns:minmax(0,1.7fr) minmax(0,.95fr) minmax(0,1.2fr) 174px 126px}
   .home .history-item .history-meta{display:none!important}
