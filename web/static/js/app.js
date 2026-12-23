@@ -31,10 +31,10 @@ I18N.add({
 // End-to-end encryption
 I18N.add({
   en:{'index.e2eNote8':'End-to-end encrypted. Only people with the link or code can open your files, not even us.',
-    'index.e2eNoteLink':'End-to-end encrypted. Only people with the link or code can open your files.','index.e2eHow':'How it works','upload.encrypting':'Encrypting in your browser {p}%','upload.e2eFailed':'Could not encrypt this file in your browser: {msg}',
+    'index.e2eNoteLink':'End-to-end encrypted. Only people with the link or code can open your files.','index.e2eNoteMin':'End-to-end encrypted.','index.e2eHow':'How it works','upload.encrypting':'Encrypting in your browser {p}%','upload.e2eFailed':'Could not encrypt this file in your browser: {msg}',
     'result.e2e':'End-to-end encrypted','result.e2eShort':'Encrypted','result.noCode':'No code this time (it was just taken). Share the link instead.'},
   zh:{'index.e2eNote8':'端到端加密。只有持有链接或提取码的人能打开你的文件，我们也不能。',
-    'index.e2eNoteLink':'端到端加密。只有持有链接或提取码的人能打开你的文件。','index.e2eHow':'了解原理',
+    'index.e2eNoteLink':'端到端加密。只有持有链接或提取码的人能打开你的文件。','index.e2eNoteMin':'端到端加密。','index.e2eHow':'了解原理',
     'upload.encrypting':'正在浏览器里加密 {p}%','upload.e2eFailed':'无法在浏览器里加密这个文件：{msg}',
     'result.e2e':'端到端加密','result.e2eShort':'已加密','result.noCode':'这次没能分配提取码（刚好被占用），请分享链接。'}
 });
@@ -56,22 +56,30 @@ const t=I18N.t,S=I18N.span,setKey=I18N.setKey;
 const $=s=>document.querySelector(s);const input=$('#fileInput'),drop=$('#dropzone'),paste=$('#pasteArea'),textBtn=$('#textShareBtn'),onceBtn=$('#onceBtn');
 // One-time switch: its state is captured when the upload starts (toggling during the upload doesn't affect this one)
 const onceOn=()=>!!onceBtn&&onceBtn.getAttribute('aria-pressed')==='true';let curOnce=false;
-// When switched on, the explanation slides in to the right of the switch; if the row has no room (phone / narrow column), a bubble pops up above the switch instead and disappears after 2.5 seconds
+// When switched on, an explanation stays beside the switch; on phones, where the row has no room, a bubble pops up above the switch instead and disappears after 2.5 seconds
 const onceBar=onceBtn&&onceBtn.parentElement,onceMsg=$('#onceMsg'),onceBubble=$('#onceBubble');let bubbleT=0;
 // With text in the box a text share is created, so the explanation becomes "self-destructs after first view"
 const onceKey=()=>paste.value.trim()?'once.noteText':'once.note';
 // The one button: "Choose files" (paperclip) while the box is empty, "Share text" (send icon) once there is text
 function syncTextBtn(){const has=!!paste.value.trim();if(textBtn.classList.contains('has-text')===has&&$('#textBtnLabel').dataset.i18n)return;textBtn.classList.toggle('has-text',has);setKey($('#textBtnLabel'),has?'index.textBtn':'index.pick')}
 syncTextBtn();addEventListener('pageshow',syncTextBtn);   // also when the browser restores typed text (Back)
-function syncOnceMsg(){syncTextBtn();const k=onceKey();if(onceMsg.dataset.i18n===k)return;setKey(onceMsg,k);setKey(onceBubble,k);if(onceOn())fitOnceMsg()}
-function fitOnceMsg(){if(!onceBar)return;onceBar.classList.remove('tight');onceBar.classList.toggle('tight',!onceMsg.offsetWidth||onceMsg.scrollWidth>onceMsg.clientWidth+1)}  // On phones this row isn't shown (zero width); use the bubble
+function syncOnceMsg(){syncTextBtn();const k=onceKey();if(onceBubble.dataset.i18n===k)return;setKey(onceMsg,k==='once.note'?'once.resultFileShort':'once.resultTextShort');setKey(onceBubble,k);if(onceOn())fitOnceMsg()}
+// From 640px the encryption note, the explanation and the buttons share one row. By available width: the explanation on one line with the note on one line too
+// (the note without its last words if that is what it takes); else the explanation on two lines and the note on up to two; else a short note. The row keeps its height
+const onceRow=matchMedia('(min-width:640px)');
+function fitOnceMsg(){if(!onceBar)return;const note=$('#e2eNote'),box=note.parentElement,bar=onceBar.classList;box.style.minHeight='';bar.remove('tight','two');drop.classList.remove('note-mid','note-min');if(!onceOn()||!drop.offsetWidth)return;
+  if(!onceRow.matches){bar.toggle('tight',!onceMsg.offsetWidth||onceMsg.scrollWidth>onceMsg.clientWidth+1);return}
+  const lines=()=>Math.round(note.offsetHeight/parseFloat(getComputedStyle(note).lineHeight));
+  bar.add('tight');const off=lines();box.style.minHeight=Math.max(38,note.getBoundingClientRect().height)+'px';bar.remove('tight');   // as it is with the switch off
+  const fits=(two,cls,max)=>{bar.toggle('two',two);drop.classList.remove('note-mid','note-min');if(cls)drop.classList.add(cls);return lines()<=max};
+  fits(false,'',1)||fits(false,'note-mid',1)||fits(true,'',2)||fits(true,'note-min',Math.max(2,off))||bar.add('tight')}
 function showOnceBubble(){const bar=onceBar.getBoundingClientRect(),b=onceBtn.getBoundingClientRect(),c=b.left+b.width/2-bar.left;
   onceBubble.classList.add('show');const w=onceBubble.offsetWidth,left=Math.max(8,Math.min(c-w/2,bar.width-8-w));
   onceBubble.style.setProperty('--bubble-left',left+'px');onceBubble.style.setProperty('--arrow-left',(c-left)+'px');
   clearTimeout(bubbleT);bubbleT=setTimeout(()=>onceBubble.classList.remove('show'),2500)}
 if(onceBtn){paste.addEventListener('input',syncOnceMsg);onceBtn.onclick=()=>{syncOnceMsg();const on=!onceOn();onceBtn.setAttribute('aria-pressed',on);onceBar.classList.toggle('once-on',on);
-  if(!on){onceBubble.classList.remove('show');return}fitOnceMsg();if(onceBar.classList.contains('tight'))showOnceBubble()};
-  const refit=()=>{if(onceOn())fitOnceMsg()};addEventListener('resize',refit);document.addEventListener('langchange',refit)}
+  fitOnceMsg();if(!on){onceBubble.classList.remove('show');return}if(onceBar.classList.contains('tight'))showOnceBubble()};
+  const refit=()=>{if(onceOn())fitOnceMsg()};new ResizeObserver(refit).observe(drop);document.addEventListener('langchange',refit);document.fonts?.ready.then(refit)}   // the observer also fires on coming back from the Download tab
 async function getHistory(){const db=await openDB();return new Promise((resolve,reject)=>{const r=db.transaction('items').objectStore('items').getAll();r.onsuccess=()=>resolve(r.result.sort((a,b)=>b.added_at.localeCompare(a.added_at)));r.onerror=()=>reject(r.error)})}
 let historyGone=new Map(),historyCount=0;
 function updateHistoryButtons(){const g=$('#clearGone');g.disabled=historyGone.size===0;if(g.dataset.armed)return;g.dataset.i18nTitle=historyGone.size?'':'history.noneGone';g.title=historyGone.size?'':t('history.noneGone');$('#clearHistory').disabled=historyCount===0;$('#clearMenuBtn').disabled=historyCount===0}
