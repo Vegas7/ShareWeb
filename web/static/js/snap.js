@@ -207,7 +207,9 @@
     snap = v => Math.round(v * dpr) / dpr;
     let d, all8 = null, bh = 0, by = 0;   // d: the elements alone; all8: with the band under them; by..bh: the band's rows
     try {
-      bctx.scale(dpr, dpr); bctx.translate(0, padT);
+      bctx.save(); bctx.scale(dpr, dpr); bctx.translate(0, padT);
+      // Paint only the part that becomes particles: on a page longer than the window, whatever landed in the extra room around it would never be erased
+      bctx.beginPath(); bctx.rect(0, 0, W, H); bctx.clip();
       // Colours still changing (the button that was just switched off) settle first, so the picture doesn't differ from the page
       const moving = els.flatMap(el => el.getAnimations ? el.getAnimations({ subtree: true }) : []).map(x => x.finished);
       await Promise.all([loadIcons(els), Promise.race([Promise.allSettled(moving), new Promise(r => setTimeout(r, 300))])]);
@@ -220,7 +222,7 @@
         if (paintBand(bctx, getComputedStyle(band).backgroundImage, r.left - L, r.top - T, r.width, r.height)) { all8 = sample(); by = Math.max(0, Math.floor(r.top - T)); bh = Math.min(H, Math.round(r.bottom - T)); }
       }
     } catch (e) { return plain(); }
-    bctx.setTransform(1, 0, 0, 1, 0, 0); bctx.globalAlpha = 1; bctx.globalCompositeOperation = 'source-over';
+    bctx.restore();
 
     // Particles (in CSS pixels; with too many of them, make them bigger so phones stay smooth). The plain colour of the band uses bigger cells
     // than the elements in it: K instead of B, each throwing off a speck a little smaller than itself
