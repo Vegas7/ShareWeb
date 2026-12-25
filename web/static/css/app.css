@@ -5,14 +5,14 @@
   --fill:#f5f5f7;
   --text:#1d1d1f; --muted:#636368; --faint:#6e6e73;   /* all at least 4.5:1 on white and on the grey page */
   /* Apple system blue #007AFF: used for links, buttons and selected states (slightly darker when pressed) */
-  --accent:#007aff; --accent-press:#0062cc; --accent-soft:rgba(0,122,255,.1); --on-soft:#0062cc; --code:#0068d6; --ghost:#8a8a90; --sheet:#fff;   /* on-soft: text on an accent-soft button; code: small share codes */
+  --accent:#007aff; --accent-soft:rgba(0,122,255,.1); --on-soft:#0062cc; --code:#0068d6; --ghost:#8a8a90; --sheet:#fff;   /* on-soft: text on an accent-soft button; code: small share codes */
   --dark:#007aff; --dark-press:#0062cc;
   --ok:#248a3d; --ok-soft:#e9f6ec;
   --warn:#b25000; --warn-soft:#fff3e5;
   --danger:#d70015; --danger-soft:#fdecec;
   --field:#ffffff; --field-border:#d2d2d7;
   /* Cards have no shadow (flat); only floating layers (tooltips) get a light shadow */
-  --shadow:none; --float-shadow:0 8px 28px rgba(0,0,0,.12);
+  --float-shadow:0 8px 28px rgba(0,0,0,.12);
   --radius:24px;
   /* The four code boxes: box width/height, font size, gap; the home page button is as wide as the four boxes together */
   --code-box-w:56px; --code-box-h:72px; --code-font:48px; --code-gap:10px;
@@ -30,13 +30,13 @@
     --card:#1c1c1e; --card-border:#3a3a3c;
     --fill:#2c2c2e;
     --text:#f5f5f7; --muted:#a8a8ad; --faint:#98989d;
-    --accent:#0a84ff; --accent-press:#0062cc; --accent-soft:rgba(0,122,255,.2); --on-soft:#6cb6ff; --code:#409cff; --ghost:#7c7c82; --sheet:#2e2e33;
+    --accent:#0a84ff; --accent-soft:rgba(0,122,255,.2); --on-soft:#6cb6ff; --code:#409cff; --ghost:#7c7c82; --sheet:#2e2e33;
     --dark:#007aff; --dark-press:#0062cc;
     --ok:#30d158; --ok-soft:rgba(48,209,88,.14);
     --warn:#ff9f0a; --warn-soft:rgba(255,159,10,.14);
     --danger:#ff453a; --danger-soft:rgba(255,69,58,.16);
     --field:#141416; --field-border:#3a3a3c;
-    --shadow:none; --float-shadow:0 8px 28px rgba(0,0,0,.6);
+    --float-shadow:0 8px 28px rgba(0,0,0,.6);
     --switch-track:rgba(118,118,128,.24); --switch-track-shadow:none;
     --switch-thumb:#636366; --switch-thumb-shadow:0 3px 8px rgba(0,0,0,.3); --switch-on:#fff;
     color-scheme:dark;
@@ -47,13 +47,13 @@
   --card:#1c1c1e; --card-border:#3a3a3c;
   --fill:#2c2c2e;
   --text:#f5f5f7; --muted:#a8a8ad; --faint:#98989d;
-  --accent:#0a84ff; --accent-press:#0062cc; --accent-soft:rgba(0,122,255,.2); --on-soft:#6cb6ff; --code:#409cff; --ghost:#7c7c82; --sheet:#2e2e33;
+  --accent:#0a84ff; --accent-soft:rgba(0,122,255,.2); --on-soft:#6cb6ff; --code:#409cff; --ghost:#7c7c82; --sheet:#2e2e33;
   --dark:#007aff; --dark-press:#0062cc;
   --ok:#30d158; --ok-soft:rgba(48,209,88,.14);
   --warn:#ff9f0a; --warn-soft:rgba(255,159,10,.14);
   --danger:#ff453a; --danger-soft:rgba(255,69,58,.16);
   --field:#141416; --field-border:#3a3a3c;
-  --shadow:none; --float-shadow:0 8px 28px rgba(0,0,0,.6);
+  --float-shadow:0 8px 28px rgba(0,0,0,.6);
   --switch-track:rgba(118,118,128,.24); --switch-track-shadow:none;
   --switch-thumb:#636366; --switch-thumb-shadow:0 3px 8px rgba(0,0,0,.3); --switch-on:#fff;
   color-scheme:dark;
@@ -98,7 +98,6 @@ p{margin-top:0}
   background:var(--dark);color:#fff}
 /* Top bar: if it doesn't fit, the right-hand button group wraps to the next line, right-aligned (only when it really doesn't fit, e.g. the admin page on phones) */
 .topbar{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:16px}
-.topbar .back{margin-bottom:0}
 /* Page top bar: no visible background (same colour as the page, like Apple's website) and it scrolls away with the page */
 header.topbar{height:44px;flex-wrap:nowrap;margin:0 0 14px}
 /* Home page: logo, the upload / download switch in the middle, icons on the right; on narrow screens the switch gets its own row */
@@ -350,7 +349,6 @@ button,.button{font:inherit}
 .e2e-note{display:flex;gap:8px;align-items:flex-start}
 .e2e-note svg{flex:none;width:15px;height:15px;margin-top:1px;color:var(--accent)}
 .e2e-note b{font-weight:600;color:var(--text)}
-.e2e-note a{color:var(--accent)}
 .sh-gallery{padding:14px;margin:0}
 @media (prefers-reduced-motion:reduce){.sh-chev{transition:none}}
 @media (max-width:520px){.sh-hero{padding:24px 18px 18px}.sh-gallery{padding:10px}}
@@ -583,9 +581,8 @@ kbd{background:var(--field);border:1px solid var(--field-border);border-bottom-w
 .sp-copy svg{width:15px;height:15px}
 .sp-copy.copied{background:var(--ok)}
 .sp-code textarea{display:block;width:100%;height:280px;margin:0;border:0;border-radius:0;outline:none;resize:vertical;background:transparent;color:var(--text);padding:12px 16px;font-size:12px;line-height:1.5;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;white-space:pre;overflow:auto}
-.sp ~ .back,.sp .back{margin:24px 0 0}
+.sp .back{margin:24px 0 0}
 @media (max-width:520px){.sp-code textarea{height:220px}}
-hr.sep{border:0;border-top:1px solid var(--card-border);margin:22px 0}
 @media(max-width:700px){
   .container{width:calc(100% - 32px);margin:0 auto 40px;padding-top:8px}
   header.topbar{margin:0 0 10px}
@@ -813,9 +810,7 @@ html.lb-open{overflow:hidden}
   .lb-actions .primary{flex:1;min-width:0;padding:12px 8px;font-size:14px;white-space:nowrap}
   .lb-bottom{padding-bottom:max(18px,env(safe-area-inset-bottom))}
 }
-/* End-to-end encryption: the small badge next to the title and the note on the share page */
-.e2e-badge{display:inline-flex;align-items:center;gap:5px;margin-left:10px;padding:3px 9px;border-radius:999px;font-size:12px;font-weight:600;line-height:1.4;vertical-align:middle;color:var(--accent);background:color-mix(in srgb,var(--accent) 12%,transparent);white-space:nowrap}
-.e2e-badge .btn-icon{width:13px;height:13px;margin:0}
+/* Share page: decrypting a file downloaded from GitHub by hand */
 #ghDecrypt{cursor:pointer;justify-content:center;gap:8px}
 #ghDecrypt.hidden{display:none}
 /* 8-character codes on narrow screens: boxes narrow with the available width and stay within the card */
@@ -982,8 +977,6 @@ body.share{background:var(--card)}
   .share .sh-doc .ficon{--fi:72px;margin:0}
   .share .sh-doc b{display:inline-block;min-height:20px;font-size:15px;line-height:20px;font-weight:600;color:var(--muted)}
   .share .sh-doc b::first-letter{text-transform:uppercase}
-  .share .sh-doc b span{display:inline-block}
-  .share .sh-doc b span::first-letter{text-transform:uppercase}
   .share .sh-art .sh-img{max-width:560px;max-height:360px;margin:0;border-radius:14px;box-shadow:0 10px 26px rgba(0,0,0,.34);cursor:zoom-in}
   .share .sh-art img.zoomed{position:fixed;z-index:60;inset:0;width:100%;height:100%;max-width:none;max-height:none;border-radius:0;object-fit:contain;background:rgba(0,0,0,.94);box-shadow:none;cursor:zoom-out}
   .share .sh-art .sh-img:focus-visible{outline:3px solid #fff;outline-offset:3px}

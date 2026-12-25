@@ -45,10 +45,6 @@ def valid(code: str) -> bool:
     return 4 <= len(code) <= 8 and all(c in ALPHABET for c in code)
 
 
-def valid_lookup(lookup: str) -> bool:
-    return isinstance(lookup, str) and len(lookup) == 32 and all(c in "0123456789abcdef" for c in lookup)
-
-
 def _get(key):
     with connect() as conn:
         row = conn.execute("SELECT value FROM app_settings WHERE key=?", (key,)).fetchone()

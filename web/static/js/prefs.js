@@ -141,7 +141,7 @@
   // With "reduce motion" set, switch instantly.
   let fadeTimer = 0;
   function fadeTheme(change) {
-    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return change();
+    if (reducedMotion()) return change();
     root.classList.add('theme-fade');
     change();
     clearTimeout(fadeTimer);
@@ -258,6 +258,13 @@ const FILE_ART = {
 };
 FILE_ART.pdf = FILE_ART.doc;
 const fileIcon = kind => `<span class="ficon k-${kind}" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${FILE_ART[kind]}</svg></span>`;
+
+// Icons used on more than one page
+const ONCE_ICON = '<svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></svg>';
+const LOCK_ICON = '<svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>';
+const CLOCK_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>';
+
+const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 // Copy to the clipboard; falls back to execCommand without the Clipboard API. Returns whether it worked.
 async function copy(text) {

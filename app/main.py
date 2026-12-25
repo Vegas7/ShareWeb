@@ -6,7 +6,6 @@ import mimetypes
 import secrets
 from contextlib import asynccontextmanager
 from datetime import datetime, time, timedelta, timezone
-from pathlib import Path
 from typing import Optional
 from urllib.parse import quote
 
@@ -24,9 +23,9 @@ from .deps import client_ip, ensure_not_blacklisted
 from .logging_config import setup_logging
 from .security import (utcnow, iso, require_admin_session, admin_locked_until, record_admin_failure,
                        clear_admin_failures)
-from .services import (get_github_piece_url, squash_github_history, lookup_taken, SPECIAL_CODE, RedeemBlocked, cleanup_expired, sweep_github_orphans, sweep_one_time_claims, ONCE_RETRY, once_github_window, finish_claim, cleanup_old_files, create_share_file, create_share_text,
-                       delete_files, evict_for_space, evictable_files, get_active_file_by_sha256, get_github_download_url,
-                       get_github_item_url, get_share_by_token, list_files, log_event, mirror_to_github, redeem_code, set_bundle, set_files_locked,
+from .services import (get_github_piece_url, squash_github_history, lookup_taken, RedeemBlocked, cleanup_expired, sweep_github_orphans, sweep_one_time_claims, ONCE_RETRY, once_github_window, finish_claim, cleanup_old_files, create_share_text,
+                       delete_files, evictable_files, get_active_file_by_sha256, get_github_download_url,
+                       get_github_item_url, get_share_by_token, list_files, log_event, redeem_code, set_bundle, set_files_locked,
                        share_status, touch_download, is_one_time)
 from .storage import save_upload_stream, save_text, cleanup_stale_uploads, UploadTooLarge, BadUpload, DiskFull, safe_delete
 from . import crypto

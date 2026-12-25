@@ -1,24 +1,24 @@
 I18N.add({
-  en:{'index.pageTitle':'ShareWeb · File Station','tab.upload':'Upload','tab.download':'Download','index.dropHintTouch':'Photos, videos or any other file','index.dropTitle':'Drop a file here','index.dropHint':'Or click to choose one, or press <kbd>Ctrl</kbd>+<kbd>V</kbd> to paste text, an image or a file','index.pick':'Choose file','index.or':'or','index.pastePh':'Paste text here to share it','index.textBtn':'Share text','index.redeemTitle':'Retrieve a share','index.redeemHint':'Enter code <b>0000</b> for instructions','index.redeemBtn':'Retrieve','index.historyTitle':'Local history','index.clear':'Clear all','index.clearGone':'Clear unavailable','index.clearMenu':'Clear history','index.footer':'Files are deleted automatically after {days} days. Max file size {size}.','index.footerNoLimit':'Files are deleted automatically after {days} days. No file size limit.','upload.tooLarge':'This file is larger than the {size} limit','upload.noSpace':'Not enough disk space on the server',
-    'history.empty':'No records yet','history.untitled':'Shared content','history.when':'{t}','history.whenOnce':'One-time, {t}','history.whenGot':'Received, {t}','history.copyLink':'Copy link','history.kind':'{kind}, {size}','history.byYou':'Shared by you','history.received':'Received','history.until':'Until {d}','history.forever':'No expiry date','history.dl0':'No downloads yet','history.dl1':'1 download','history.dl':'{n} downloads','history.goneFile':'Gone after 1 download','history.goneText':'Gone after 1 view','history.showAll':'Show all {n}','history.code':'Code','history.text':'Text','history.deleted':'Deleted','history.expired':'Expired','history.goneTip':'This share is no longer available on the server','history.noneGone':'No unavailable entries','history.confirm':'Confirm','history.confirmAllTip':'Click again to remove all {n} entries from this browser\'s history (files on the server are not affected). Click elsewhere to cancel.','history.confirmGoneTip':'Click again to remove {n} deleted or expired entries. Click elsewhere to cancel.',
-    'result.duplicate':'Already on the server','result.done':'Upload complete ✓','result.created':'Share created','result.tapToCopy':'Click the code to copy it','result.copySha':'SHA-256','result.shaCopied':'Copied ✓','result.new':'New share','result.code':'Share code','result.link':'Share link','result.clickToCopy':'Click to copy','result.copyFailed':'Copy failed, please copy manually','result.linkBlocked':'Your browser blocked copying. Select the link and copy it yourself:',
-    'upload.hashing':'Computing SHA-256…','upload.hashPct':'Computing checksum {p}%','upload.dupFound':'An identical file is already on the server','upload.hashFailed':'Could not compute SHA-256, uploading without resume support…','upload.resumePct':'Resuming upload {p}%','upload.retrying':'Connection lost, retrying in {s}s ({p}% uploaded)','upload.interrupted':'Upload interrupted at {p}%. Choose the same file again to continue from there','upload.checksum':'Checksum mismatch: the file changed during the upload. Please upload it again','upload.uploading':'Uploading…','upload.pct':'Uploading {p}%','upload.failed':'Upload failed: {msg}','net.error':'Network error','text.failed':'Failed to create the share',
+  en:{'index.pageTitle':'ShareWeb · File Station','tab.upload':'Upload','tab.download':'Download','index.textBtn':'Share text','index.redeemTitle':'Retrieve a share','index.redeemHint':'Enter code <b>0000</b> for instructions','index.redeemBtn':'Retrieve','index.historyTitle':'Local history','index.clear':'Clear all','index.clearGone':'Clear unavailable','index.clearMenu':'Clear history','index.footer':'Files are deleted automatically after {days} days. Max file size {size}.','index.footerNoLimit':'Files are deleted automatically after {days} days. No file size limit.','upload.tooLarge':'This file is larger than the {size} limit','upload.noSpace':'Not enough disk space on the server',
+    'history.empty':'No records yet','history.untitled':'Shared content','history.when':'{t}','history.whenOnce':'One-time, {t}','history.whenGot':'Received, {t}','history.copyLink':'Copy link','history.kind':'{kind}, {size}','history.byYou':'Shared by you','history.received':'Received','history.until':'Until {d}','history.forever':'No expiry date','history.dl0':'No downloads yet','history.dl1':'1 download','history.dl':'{n} downloads','history.goneFile':'Gone after 1 download','history.goneText':'Gone after 1 view','history.showAll':'Show all {n}','history.text':'Text','history.deleted':'Deleted','history.expired':'Expired','history.goneTip':'This share is no longer available on the server','history.noneGone':'No unavailable entries','history.confirm':'Confirm','history.confirmAllTip':'Click again to remove all {n} entries from this browser\'s history (files on the server are not affected). Click elsewhere to cancel.','history.confirmGoneTip':'Click again to remove {n} deleted or expired entries. Click elsewhere to cancel.',
+    'result.duplicate':'Already on the server','result.created':'Share created','result.tapToCopy':'Click the code to copy it','result.copySha':'SHA-256','result.shaCopied':'Copied ✓','result.new':'New share','result.clickToCopy':'Click to copy','result.copyFailed':'Copy failed, please copy manually','result.linkBlocked':'Your browser blocked copying. Select the link and copy it yourself:',
+    'upload.resumePct':'Resuming upload {p}%','upload.retrying':'Connection lost, retrying in {s}s ({p}% uploaded)','upload.interrupted':'Upload interrupted at {p}%. Choose the same file again to continue from there','upload.checksum':'Checksum mismatch: the file changed during the upload. Please upload it again','upload.pct':'Uploading {p}%','upload.failed':'Upload failed: {msg}','net.error':'Network error','text.failed':'Failed to create the share',
     'redeem.need4':'Enter the 4, 6 or 8 character code','redeem.checking':'Checking the code…','redeem.cooldown':'Too many failed attempts. Try again after {t}','redeem.blacklisted':'Your IP has been blacklisted','redeem.wrong':'Wrong code. Failed attempts: {n}'},
-  zh:{'index.pageTitle':'ShareWeb · 文件中转站','tab.upload':'上传','tab.download':'下载','index.dropHintTouch':'照片、视频或任意文件','index.dropTitle':'拖放文件到这里','index.dropHint':'也可以点击选择，或直接 <kbd>Ctrl</kbd>+<kbd>V</kbd> 粘贴文字、图片或文件','index.pick':'选择文件','index.or':'或','index.pastePh':'文字分享直接粘贴到这里','index.textBtn':'分享文字','index.redeemTitle':'提取共享内容','index.redeemHint':'提取码 <b>0000</b> 获取使用方法','index.redeemBtn':'提取','index.historyTitle':'本地历史','index.clear':'清空','index.clearGone':'清除已失效','index.clearMenu':'清理历史','index.footer':'文件默认保留 {days} 天后自动清理，单文件上限 {size}','index.footerNoLimit':'文件默认保留 {days} 天后自动清理，单文件大小不限','upload.tooLarge':'文件超过单文件上限 {size}','upload.noSpace':'服务器磁盘空间不足',
-    'history.empty':'暂无记录','history.untitled':'共享内容','history.when':'{t}','history.whenOnce':'一次性，{t}','history.whenGot':'已接收，{t}','history.copyLink':'复制链接','history.kind':'{kind}，{size}','history.byYou':'由你分享','history.received':'已接收','history.until':'{d}前有效','history.forever':'不会过期','history.dl0':'还没有人下载','history.dl1':'下载 1 次','history.dl':'下载 {n} 次','history.goneFile':'下载一次后销毁','history.goneText':'查看一次后销毁','history.showAll':'显示全部 {n} 条','history.code':'提取码','history.text':'文字','history.deleted':'已删除','history.expired':'已过期','history.goneTip':'该分享已不在服务器上','history.noneGone':'没有已失效的记录','history.confirm':'确认','history.confirmAllTip':'再点一次删除本浏览器中的全部 {n} 条记录（不影响服务器上的文件），点击其他地方取消。','history.confirmGoneTip':'再点一次删除 {n} 条已删除或已过期的记录，点击其他地方取消。',
-    'result.duplicate':'服务器已有相同文件','result.done':'上传完成 ✓','result.created':'分享已创建','result.tapToCopy':'点击提取码即可复制','result.copySha':'SHA-256','result.shaCopied':'已复制 ✓','result.new':'新建分享','result.code':'共享码','result.link':'分享链接','result.clickToCopy':'点击复制','result.copyFailed':'复制失败，请手动复制','result.linkBlocked':'浏览器阻止了复制，请选中链接后自行复制：',
-    'upload.hashing':'正在计算 SHA-256…','upload.hashPct':'计算校验码 {p}%','upload.dupFound':'发现服务器已有相同文件','upload.hashFailed':'无法计算 SHA-256，改为普通上传（不支持断点续传）…','upload.resumePct':'断点续传 {p}%','upload.retrying':'网络中断，{s} 秒后重试（已上传 {p}%）','upload.interrupted':'上传中断（已上传 {p}%），重新选择同一个文件即可从断点继续','upload.checksum':'校验失败：文件在上传过程中被修改，请重新上传','upload.uploading':'上传中…','upload.pct':'上传 {p}%','upload.failed':'上传失败：{msg}','net.error':'网络错误','text.failed':'生成失败',
+  zh:{'index.pageTitle':'ShareWeb · 文件中转站','tab.upload':'上传','tab.download':'下载','index.textBtn':'分享文字','index.redeemTitle':'提取共享内容','index.redeemHint':'提取码 <b>0000</b> 获取使用方法','index.redeemBtn':'提取','index.historyTitle':'本地历史','index.clear':'清空','index.clearGone':'清除已失效','index.clearMenu':'清理历史','index.footer':'文件默认保留 {days} 天后自动清理，单文件上限 {size}','index.footerNoLimit':'文件默认保留 {days} 天后自动清理，单文件大小不限','upload.tooLarge':'文件超过单文件上限 {size}','upload.noSpace':'服务器磁盘空间不足',
+    'history.empty':'暂无记录','history.untitled':'共享内容','history.when':'{t}','history.whenOnce':'一次性，{t}','history.whenGot':'已接收，{t}','history.copyLink':'复制链接','history.kind':'{kind}，{size}','history.byYou':'由你分享','history.received':'已接收','history.until':'{d}前有效','history.forever':'不会过期','history.dl0':'还没有人下载','history.dl1':'下载 1 次','history.dl':'下载 {n} 次','history.goneFile':'下载一次后销毁','history.goneText':'查看一次后销毁','history.showAll':'显示全部 {n} 条','history.text':'文字','history.deleted':'已删除','history.expired':'已过期','history.goneTip':'该分享已不在服务器上','history.noneGone':'没有已失效的记录','history.confirm':'确认','history.confirmAllTip':'再点一次删除本浏览器中的全部 {n} 条记录（不影响服务器上的文件），点击其他地方取消。','history.confirmGoneTip':'再点一次删除 {n} 条已删除或已过期的记录，点击其他地方取消。',
+    'result.duplicate':'服务器已有相同文件','result.created':'分享已创建','result.tapToCopy':'点击提取码即可复制','result.copySha':'SHA-256','result.shaCopied':'已复制 ✓','result.new':'新建分享','result.clickToCopy':'点击复制','result.copyFailed':'复制失败，请手动复制','result.linkBlocked':'浏览器阻止了复制，请选中链接后自行复制：',
+    'upload.resumePct':'断点续传 {p}%','upload.retrying':'网络中断，{s} 秒后重试（已上传 {p}%）','upload.interrupted':'上传中断（已上传 {p}%），重新选择同一个文件即可从断点继续','upload.checksum':'校验失败：文件在上传过程中被修改，请重新上传','upload.pct':'上传 {p}%','upload.failed':'上传失败：{msg}','net.error':'网络错误','text.failed':'生成失败',
     'redeem.need4':'请输入 4、6 或 8 位提取码','redeem.checking':'正在核对提取码…','redeem.cooldown':'提取失败次数过多，请于 {t} 后重试','redeem.blacklisted':'当前IP已被加入黑名单','redeem.wrong':'提取码错误，已失败 {n} 次'}
 });
-// Multi-file upload: override the home page strings and add the strings for batch progress
+// Multi-file upload
 I18N.add({
-  en:{'index.dropTitle':'Drop files here','index.pick':'Choose files',
-    'index.dropHint':'Or click to choose one or more files (multiple files are packed into one zip), or press <kbd>Ctrl</kbd>+<kbd>V</kbd> to paste text, an image or a file',
+  en:{'index.pick':'Choose files',
+    
     'upload.batchPrep':'Packing {n} files into one zip · {p}%','upload.batchThumbs':'Making previews {i}/{n}',
     'upload.batchTooLarge':'The selected files total more than the {size} limit',
     'upload.batchTooMany':'At most {n} files at once'},
-  zh:{'index.dropTitle':'拖放文件到这里','index.pick':'选择文件',
-    'index.dropHint':'也可以点击选择一个或多个文件（多个文件会自动打包成一个 zip），或直接 <kbd>Ctrl</kbd>+<kbd>V</kbd> 粘贴文字、图片或文件',
+  zh:{'index.pick':'选择文件',
+    
     'upload.batchPrep':'正在把 {n} 个文件打包成 zip · {p}%','upload.batchThumbs':'正在生成预览图 {i}/{n}',
     'upload.batchTooLarge':'所选文件合计超过上限 {size}',
     'upload.batchTooMany':'一次最多选择 {n} 个文件'}
@@ -41,17 +41,16 @@ I18N.add({
 // One-time share (deleted after one download)
 I18N.add({
   en:{'once.chip':'One-time','once.note':'Self-destruct after first download','once.noteText':'Self-destruct after first view',
-    'once.resultFile':'One-time share: it is deleted right after the first download. Don\'t open the link yourself.',
-    'once.resultText':'One-time share: the text is deleted as soon as someone opens it. Don\'t open the link yourself.',
+    
+    
     'once.resultFileShort':'Self-destructs after the first download','once.resultTextShort':'Self-destructs after the first view',
     'history.once':'One-time'},
   zh:{'once.chip':'一次性','once.note':'首次下载后自毁','once.noteText':'首次查看后自毁',
-    'once.resultFile':'一次性分享：第一次下载后立即删除，请不要自己打开链接。',
-    'once.resultText':'一次性分享：文字被打开一次后立即删除，请不要自己打开链接。',
+    
+    
     'once.resultFileShort':'首次下载后自毁','once.resultTextShort':'首次查看后自毁',
     'history.once':'一次性'}
 });
-const ONCE_ICON='<svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></svg>';
 const t=I18N.t,S=I18N.span,setKey=I18N.setKey;
 const $=s=>document.querySelector(s);const input=$('#fileInput'),drop=$('#dropzone'),paste=$('#pasteArea'),textBtn=$('#textShareBtn'),onceBtn=$('#onceBtn');
 // One-time switch: its state is captured when the upload starts (toggling during the upload doesn't affect this one)
@@ -97,9 +96,11 @@ histAll.onclick=()=>{historyBox.classList.add('all');histAll.classList.add('hidd
 const thumbHtml=u=>`<img class="hi-thumb" src="${esc(u)}" alt="">`;
 // The wide layout has two more columns: when / by whom, and until when / how many downloads (filled in by markHistoryStatus)
 const twoLines=(a,b)=>`<span>${a}</span><span>${b}</span>`;
-const histEmpty=()=>`<p class="muted">${S('history.empty')}</p>`;
-async function renderHistory(){const box=$('#history');const items=await getHistory();endSweep();historyGone=new Map();historyCount=items.length;updateHistoryButtons();
-  histAll.classList.toggle('hidden',items.length<=HIST_FIRST||box.classList.contains('all'));setKey(histAll,'history.showAll',{n:items.length});if(!items.length){box.innerHTML=histEmpty();return}box.innerHTML=items.map(x=>{
+const historyRow=token=>document.querySelector(`#history > .history-item[data-token="${CSS.escape(token)}"]`);
+// What depends on the number of entries: the buttons, "Show all", and the line shown when there are none
+function setHistoryCount(n){historyCount=n;updateHistoryButtons();histAll.classList.toggle('hidden',n<=HIST_FIRST||historyBox.classList.contains('all'));setKey(histAll,'history.showAll',{n});
+  if(!n)historyBox.innerHTML=`<p class="muted">${S('history.empty')}</p>`}
+async function renderHistory(){const items=await getHistory();endSweep();historyGone=new Map();setHistoryCount(items.length);if(!items.length)return;historyBox.innerHTML=items.map(x=>{
   // One row per entry: type icon, name (opens the share page) with the time below, then the code and a copy-link button. Received entries say so.
   // Entries retrieved with older versions didn't store the code; don't show it until markHistoryStatus fills it in from the server
   const text=x.type==='text',raw=x.name||x.filename||'',name=raw?esc(raw):S('history.untitled');
@@ -108,46 +109,59 @@ async function renderHistory(){const box=$('#history');const items=await getHist
   const kind=text?'text':fileKind(raw),kindSize=S('history.kind',{kind:{key:'kind.'+kind},size:fmtSize(x.size||0)});
   const tip=`${raw}\n${text?'':fmtSize(x.size)+', '}${I18N.date(x.added_at)}`;
   return `<div class="history-item" data-token="${esc(x.token||'')}">${fileIcon(kind)}${x.thumb&&kind==='image'?thumbHtml(x.thumb):''}<div class="hi-row"><div class="hi-main"><a class="history-link history-name" title="${esc(tip)}" href="${esc(historyHref(x))}">${name}</a><span class="hi-sub"><span class="history-status"></span><span class="copy-hint" role="status"></span><span class="history-meta">${when}</span><span class="hi-kind">${kindSize}</span></span></div><div class="hi-cell">${twoLines(S('history.when',{t:{ago:x.added_at}}),S(x.role==='sender'?'history.byYou':'history.received'))}</div><div class="hi-cell hi-life"></div><div class="history-code${x.code?'':' hidden'}"><button type="button" class="copy-box history-code-box" data-len="${String(x.code||'').length}" data-copy="${esc(x.code||'')}" data-i18n-title="result.clickToCopy" title="${esc(t('result.clickToCopy'))}">${codeDigits(x.code)}</button></div><button type="button" class="hi-link" data-copy="${esc(url)}" data-i18n-title="history.copyLink" data-i18n-aria="history.copyLink" title="${esc(t('history.copyLink'))}" aria-label="${esc(t('history.copyLink'))}">${LINK_ICON}<span class="hi-lbl">${S('history.copyLink')}</span><span class="hi-lbl hi-ok">${S('common.copied')}</span></button></div></div>`;
-}).join('');box.querySelectorAll('[data-copy]').forEach(b=>b.onclick=()=>copyWithFeedback(b));markHistoryStatus(items)}
-// Clearing entries: their rows slide out to the left one after another while the rest of the list closes up (the leaving rows are moved to a layer of their own,
-// so the others take their new places at once and only glide there). Nothing is redrawn, so the remaining rows keep what the server told about them.
-const historyRow=token=>document.querySelector(`#history > .history-item[data-token="${CSS.escape(token)}"]`);
-let sweep=null;
-function endSweep(){if(!sweep)return;const {layer,anims}=sweep;sweep=null;anims.forEach(a=>a.cancel());layer.remove();historyBox.classList.remove('sweeping')}
-function removeHistoryRows(gone){endSweep();const box=historyBox,rows=[...box.querySelectorAll(':scope > .history-item')],leaving=rows.filter(gone),staying=rows.filter(r=>!leaving.includes(r));if(!leaving.length)return;
-  const move=!matchMedia('(prefers-reduced-motion:reduce)').matches,at=box.getBoundingClientRect(),old=new Map(rows.filter(r=>r.offsetHeight).map(r=>[r,r.getBoundingClientRect()])),hadAll=histAll.offsetHeight;
-  const seen=r=>r&&r.bottom>0&&r.top<innerHeight,out=leaving.filter(r=>move&&seen(old.get(r)));
-  const card=box.parentElement;if(move){card.style.height=card.offsetHeight+'px';box.classList.add('sweeping')}   // until the animation runs, the page keeps its height, so the browser doesn't scroll
-  leaving.forEach(r=>r.remove());historyCount=staying.length;historyGone=new Map([...historyGone].filter(([token])=>historyRow(token)));updateHistoryButtons();
-  if(!staying.length)box.innerHTML=histEmpty();histAll.classList.toggle('hidden',historyCount<=HIST_FIRST||box.classList.contains('all'));setKey(histAll,'history.showAll',{n:historyCount});
+}).join('');historyBox.querySelectorAll('[data-copy]').forEach(b=>b.onclick=()=>copyWithFeedback(b));markHistoryStatus(items)}
+// Clearing entries: their rows slide out to the left one after another while the rest of the list closes up. The leaving rows are moved to a layer of their own,
+// so the others take their new places at once and only glide there. Nothing is redrawn, so the remaining rows keep what the server told about them.
+let sweep=[];   // the animations while it runs
+function endSweep(){sweep.forEach(a=>a.cancel());sweep=[];historyBox.querySelector('.hist-leaving')?.remove();historyBox.classList.remove('sweeping')}
+function removeHistoryRows(leaving){
+  endSweep();
+  const box=historyBox,card=box.parentElement,move=!reducedMotion(),rect=e=>e.getBoundingClientRect(),visible=r=>r&&r.height>0&&r.bottom>0&&r.top<innerHeight;
+  const top=rect(box).top,height=box.offsetHeight+histAll.offsetHeight,rows=[...box.querySelectorAll('.history-item')],before=new Map(rows.map(r=>[r,rect(r)]));
+  if(move){card.style.height=card.offsetHeight+'px';box.classList.add('sweeping')}   // until the animation runs, the page keeps its height, so the browser doesn't scroll
+  leaving.forEach(r=>{r.remove();historyGone.delete(r.dataset.token)});setHistoryCount(rows.length-leaving.length);
   if(!move)return;
-  const step=Math.min(45,240/out.length),wait=150+step*Math.max(0,out.length-1)*.8,glide={duration:440,delay:wait,easing:'cubic-bezier(.32,.72,0,1)',fill:'backwards'},anims=[],layer=document.createElement('div');
-  const height=box.offsetHeight,from=Math.max(height,Math.min(at.height+hadAll-histAll.offsetHeight,innerHeight-at.top+40));   // a list longer than the window only closes from the window's edge
-  const now=[...box.children].map(r=>[r,r.getBoundingClientRect(),old.get(r)]);
-  now.forEach(([r,n,o])=>{if(!n.height||!(seen(n)||seen(o)))return;if(!o)anims.push(r.animate({opacity:[0,1]},{...glide,delay:wait+80}));else if(o.top!==n.top)anims.push(r.animate({transform:[`translateY(${o.top-n.top}px)`,'none']},glide))});
-  layer.className='hist-leaving';layer.inert=true;out.forEach((r,i)=>{const o=old.get(r);r.style.cssText=`top:${o.top-at.top}px;height:${o.height}px`;layer.append(r);anims.push(r.animate({opacity:[1,0],transform:['none','translateX(-56px)']},{duration:260,delay:i*step,easing:'cubic-bezier(.4,0,.6,1)',fill:'both'}))});
-  box.append(layer);anims.push(box.animate({height:[from+'px',height+'px']},glide));card.style.height='';
-  const mine=sweep={layer,anims};Promise.all(anims.map(a=>a.finished)).then(()=>{if(sweep===mine)endSweep()},()=>{})}
+  const out=leaving.filter(r=>visible(before.get(r))),step=Math.min(45,240/out.length),delay=150+step*Math.max(0,out.length-1)*.8;
+  const glide={duration:440,delay,easing:'cubic-bezier(.32,.72,0,1)',fill:'backwards'},to=box.offsetHeight;
+  const from=Math.max(to,Math.min(height-histAll.offsetHeight,innerHeight-top+40));   // a list longer than the window only closes from the window's edge
+  for(const [r,now,old] of [...box.children].map(r=>[r,rect(r),before.get(r)])){
+    if(!visible(now)&&!visible(old))continue;
+    if(old?.height)sweep.push(r.animate({transform:[`translateY(${old.top-now.top}px)`,'none']},glide));
+    else sweep.push(r.animate({opacity:[0,1]},{...glide,delay:delay+80,duration:360}));   // wasn't shown before
+  }
+  const layer=document.createElement('div');layer.className='hist-leaving';layer.inert=true;
+  out.forEach((r,i)=>{const old=before.get(r);Object.assign(r.style,{top:old.top-top+'px',height:old.height+'px'});layer.append(r);
+    sweep.push(r.animate({opacity:[1,0],transform:['none','translateX(-56px)']},{duration:260,delay:i*step,easing:'cubic-bezier(.4,0,.6,1)',fill:'both'}))});
+  box.append(layer);
+  const close=box.animate({height:[from+'px',to+'px']},glide);close.onfinish=endSweep;sweep.push(close);card.style.height='';   // the last one to end
+}
 // Local history only lives in this browser and isn't affected when the server deletes files; ask the server and mark deleted/expired entries (if the query fails, leave them as they are).
 // Older (retrieved) entries didn't store the code: show the one the server returns and write it back to local history, so it's there next time
 function fillHistoryCodes(items,codes){
   const fill=items.filter(x=>!x.code&&codes[x.token]);if(!fill.length)return;
-  fill.forEach(x=>{x.code=codes[x.token];const el=document.querySelector(`#history .history-item[data-token="${CSS.escape(x.token)}"] .history-code`);if(!el)return;const b=el.querySelector('[data-copy]');b.dataset.copy=x.code;b.innerHTML=codeDigits(x.code);el.classList.remove('hidden')});
+  fill.forEach(x=>{x.code=codes[x.token];const el=historyRow(x.token)?.querySelector('.history-code');if(!el)return;const b=el.querySelector('[data-copy]');b.dataset.copy=x.code;b.innerHTML=codeDigits(x.code);el.classList.remove('hidden')});
   openDB().then(db=>txDone(db,tx=>{const st=tx.objectStore('items');fill.forEach(x=>st.put(x))})).catch(()=>{});
 }
-// Wide layout: until when and how many downloads, or that it's gone. Previews of pictures that are gone are removed from this browser too
-function fillHistoryLife(items,status,info){
-  items.forEach(x=>{const el=x.token&&document.querySelector(`#history .history-item[data-token="${CSS.escape(x.token)}"]`);if(!el)return;const c=el.querySelector('.hi-life'),i=info[x.token],s=status[x.token];
-    if(s==='deleted'||s==='expired'){c.innerHTML=`<span><span class="tag ${s==='deleted'?'gone':'warn'}">${S('history.'+s)}</span></span>`;if(x.thumb){el.querySelector('.hi-thumb')?.remove();setHistoryThumb(x.key||x.token,null)}return}
-    if(!i)return;
-    if(i.once){c.innerHTML=twoLines(`<span class="hi-once">${S('history.once')}</span>`,S(x.type==='text'?'history.goneText':'history.goneFile'));return}
-    c.innerHTML=twoLines(i.until?S('history.until',{d:{day:i.until}}):S('history.forever'),x.type==='text'?'':S(i.downloads>1?'history.dl':'history.dl'+i.downloads,{n:i.downloads}))});
+// One entry's state from the server. Gone: greyed out, with a badge. Otherwise (wide layout) until when and how many downloads
+function markHistoryRow(x,state,i){
+  const row=x.token&&historyRow(x.token);if(!row)return;const life=row.querySelector('.hi-life');
+  if(state==='deleted'||state==='expired'){
+    const tag=`<span class="tag ${state==='deleted'?'gone':'warn'}">${S('history.'+state)}</span>`,key=x.key||x.token;
+    historyGone.set(x.token,key);row.classList.add('gone');row.dataset.i18nTitle='history.goneTip';row.title=t('history.goneTip');
+    row.querySelector('.history-status').innerHTML=tag;life.innerHTML=`<span>${tag}</span>`;
+    if(x.thumb){row.querySelector('.hi-thumb')?.remove();setHistoryThumb(key,null)}   // the preview of a picture that's gone is removed from this browser too
+  }else if(i?.once)life.innerHTML=twoLines(`<span class="hi-once">${S('history.once')}</span>`,S(x.type==='text'?'history.goneText':'history.goneFile'));
+  else if(i)life.innerHTML=twoLines(i.until?S('history.until',{d:{day:i.until}}):S('history.forever'),x.type==='text'?'':S(i.downloads>1?'history.dl':'history.dl'+i.downloads,{n:i.downloads}));
 }
-async function markHistoryStatus(items){const tokens=items.map(x=>x.token).filter(Boolean).slice(0,200);if(!tokens.length)return;try{const r=await fetch('/api/share-status',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({tokens})});if(!r.ok)return;const {status,codes={},info={}}=await r.json();fillHistoryCodes(items,codes);fillHistoryLife(items,status,info);items.forEach(x=>{const s=status[x.token];if((s==='deleted'||s==='expired')&&historyRow(x.token))historyGone.set(x.token,x.key||x.token)});updateHistoryButtons();document.querySelectorAll('#history .history-item[data-token]').forEach(el=>{const s=status[el.dataset.token];if(s!=='deleted'&&s!=='expired')return;el.classList.add('gone');el.dataset.i18nTitle='history.goneTip';el.title=t('history.goneTip');el.querySelector('.history-status').innerHTML=`<span class="tag ${s==='deleted'?'gone':'warn'}">${S(s==='deleted'?'history.deleted':'history.expired')}</span>`});updateHistoryFade()}catch(e){}}
+async function markHistoryStatus(items){
+  const tokens=items.map(x=>x.token).filter(Boolean).slice(0,200);if(!tokens.length)return;
+  try{
+    const r=await fetch('/api/share-status',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({tokens})});if(!r.ok)return;
+    const {status,codes={},info={}}=await r.json();fillHistoryCodes(items,codes);items.forEach(x=>markHistoryRow(x,status[x.token],info[x.token]));updateHistoryButtons();
+  }catch(e){}
+}
 let lastResult=null;
 // The share result appears where the upload box was (same cell, see app.css .compose-stage): the upload box fades out, the result fades in; "New share" switches back to the upload box
-const LOCK_ICON='<svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>';
-const CLOCK_ICON='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>';
 const stage=$('#composeStage'),CHECK_SVG='<svg class="rp-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M7.5 12.5l3 3 6-6"/></svg>';
 function showCompose(focus){if(!stage.classList.contains('show-result'))return;stage.classList.remove('show-result');stage.style.minHeight='';if(focus){paste.focus({preventScroll:true});paste.select()}}
 function renderResult(){if(!lastResult)return;const {data,duplicate}=lastResult;const r=$('#result');
@@ -186,7 +200,7 @@ async function copyWithFeedback(b){if(lastCopied&&lastCopied!==b)resetCopied(las
   if(lastCopied!==b)return ok;if(hint){setKey(hint,ok?'common.copied':'result.copyFailed');hint.classList.toggle('done',ok);hint.classList.toggle('fail',!ok)}b.classList.toggle('copied',ok);clearTimeout(b._t);b._t=setTimeout(()=>resetCopied(b),2000);return ok}
 // A picture just shared gets a small preview in the local history (never for one-time shares)
 async function keepThumb(token,file){if(fileKind(file.name,file.type)!=='image')return;const u=await makeThumb(file);if(!u)return;await setHistoryThumb(token,u);
-  const ic=document.querySelector(`#history .history-item[data-token="${CSS.escape(token)}"] > .ficon`);if(ic&&!ic.parentElement.querySelector('.hi-thumb'))ic.insertAdjacentHTML('afterend',thumbHtml(u))}
+  const ic=historyRow(token)?.querySelector(':scope > .ficon');if(ic&&!ic.parentElement.querySelector('.hi-thumb'))ic.insertAdjacentHTML('afterend',thumbHtml(u))}
 async function showResult(data,{duplicate=false}={}){lastResult={data,duplicate};renderResult();$('#progressWrap').classList.add('hidden');const r=$('#result');r.classList.remove('pop');void r.offsetWidth;r.classList.add('pop');clearTimeout(r._pop);r._pop=setTimeout(()=>r.classList.remove('pop'),1200);stage.classList.add('show-result');fitResult();await addHistory({token:data.token,name:data.filename,type:data.type||'file',size:data.size,role:'sender',code:data.code,url:data.url,once:!!data.one_time});await renderHistory()}
 function setProgress(p,key,args){$('#progressBar').style.width=p+'%';setKey($('#progressText'),key,{p:Math.floor(p),...args})}
 let uploadSeq=0;
@@ -409,9 +423,9 @@ function setMode(mode,{focus=false,scroll=true}={}){
   for(const el of [$('#modeSwitch'),stg,$('#mainCard')])el.dataset.mode=mode;
   modeTabs.forEach(b=>{const on=b.dataset.mode===mode;b.setAttribute('aria-selected',on);b.tabIndex=on?0:-1});
   $('#panelUpload').inert=mode!=='upload';$('#panelDownload').inert=mode!=='download';
-  try{localStorage.setItem('shareweb.mode',mode)}catch(e){}
+  lsSet('shareweb.mode',mode);
   // When switching to download (or opening the page on it), put the cursor in the first empty box (desktop only; popping up the keyboard on phones is more annoying than helpful)
-  if(focus&&mode==='download'&&matchMedia('(hover: hover) and (pointer: fine)').matches)focusBox(Math.max(0,codeInputs.findIndex(x=>!x.value)),{preventScroll:!scroll})
+  if(focus&&mode==='download'&&canHover)focusBox(Math.max(0,codeInputs.findIndex(x=>!x.value)),{preventScroll:!scroll})
 }
 // Clicking anywhere on the switch (either button or the edge) switches to the other side
 $('#modeSwitch').onclick=()=>{
@@ -422,7 +436,7 @@ $('#modeSwitch').onclick=()=>{
 modeTabs.forEach(b=>{
   b.onkeydown=e=>{if(e.key!=='ArrowLeft'&&e.key!=='ArrowRight')return;e.preventDefault();const next=modeTabs[e.key==='ArrowRight'?1:0];setMode(next.dataset.mode);next.focus()};
 });
-setMode((()=>{try{return localStorage.getItem('shareweb.mode')}catch(e){return null}})()==='download'?'download':'upload',{focus:true,scroll:false});   // no scrolling: a reload keeps its scroll position
+setMode(lsGet('shareweb.mode')==='download'?'download':'upload',{focus:true,scroll:false});   // no scrolling: a reload keeps its scroll position
 requestAnimationFrame(()=>requestAnimationFrame(()=>$('#mainCard').classList.remove('mode-init')));
 // Dragging a file in on the download side: switch back to upload so the file can be dropped there
 document.addEventListener('dragenter',e=>{if([...(e.dataTransfer?.types||[])].includes('Files'))setMode('upload')});
@@ -438,20 +452,23 @@ function startArmTimer(){clearTimeout(armTimer);armTimer=setTimeout(disarm,ARM_T
 function disarm(){clearTimeout(armTimer);if(!armedBtn)return;const b=armedBtn;armedBtn=null;delete b.dataset.armed;b.classList.remove('armed');b.style.minWidth='';setKey(b,b.dataset.label);b.removeAttribute('data-i18n-title');b.title='';playAnim(b,'anim-disarm');updateHistoryButtons()}
 function arm(b,tipKey,n){disarm();b.style.minWidth=b.getBoundingClientRect().width+'px';armedBtn=b;b.dataset.armed='1';b.classList.add('armed');setKey(b,'history.confirm');b.removeAttribute('data-i18n-title');b.title=t(tipKey,{n});playAnim(b,'anim-arm');if(!(canHover&&b.matches(':hover')))startArmTimer()}
 async function clearKeys(keys){const db=await openDB();await txDone(db,tx=>{const st=tx.objectStore('items');if(keys)keys.forEach(k=>st.delete(k));else st.clear()})}
-$('#clearHistory').dataset.label='index.clear';$('#clearGone').dataset.label='index.clearGone';
 // Both clear buttons sit in the "•••" menu; it closes after clearing, on Esc, and when clicking elsewhere
 const menuBtn=$('#clearMenuBtn'),menu=$('#clearMenu');
 function openMenu(on){if(!on)disarm();menu.classList.toggle('hidden',!on);menuBtn.setAttribute('aria-expanded',on)}
 menuBtn.onclick=()=>openMenu(menu.classList.contains('hidden'));
 document.addEventListener('pointerdown',e=>{if(!menu.classList.contains('hidden')&&!e.target.closest('#clearMenu,#clearMenuBtn'))openMenu(false)});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!menu.classList.contains('hidden')){openMenu(false);menuBtn.focus()}});
-const clearAll=async()=>{await clearKeys(null);openMenu(false);removeHistoryRows(()=>true)},clearGone=async()=>{const keys=[...historyGone.values()];if(keys.length){const gone=new Set(historyGone.keys());await clearKeys(keys);openMenu(false);removeHistoryRows(r=>gone.has(r.dataset.token))}};
-$('#clearHistory').onclick=async e=>{const b=e.currentTarget;if(!historyCount)return;if(!b.dataset.armed){arm(b,'history.confirmAllTip',historyCount);return}disarm();await clearAll()};
-$('#clearGone').onclick=async e=>{const b=e.currentTarget;if(!historyGone.size)return;if(!b.dataset.armed){arm(b,'history.confirmGoneTip',historyGone.size);return}disarm();await clearGone()};
+for(const [id,label,tip,entries] of [
+  ['clearHistory','index.clear','history.confirmAllTip',()=>({n:historyCount,keys:null,rows:()=>[...historyBox.querySelectorAll(':scope > .history-item')]})],
+  ['clearGone','index.clearGone','history.confirmGoneTip',()=>{const gone=[...historyGone];return {n:gone.length,keys:gone.map(g=>g[1]),rows:()=>gone.map(g=>historyRow(g[0])).filter(Boolean)}}],
+]){
+  const b=$('#'+id);b.dataset.label=label;
+  b.onclick=async()=>{const {n,keys,rows}=entries();if(!n)return;if(!b.dataset.armed){arm(b,tip,n);return}disarm();await clearKeys(keys);openMenu(false);removeHistoryRows(rows())};
+  b.addEventListener('blur',()=>setTimeout(()=>{if(armedBtn===b&&document.activeElement!==b)disarm()},0));
+  if(canHover){b.addEventListener('mouseenter',()=>{if(armedBtn===b)clearTimeout(armTimer)});b.addEventListener('mouseleave',()=>{if(armedBtn===b)startArmTimer()})}
+}
 document.addEventListener('click',e=>{if(armedBtn&&!armedBtn.contains(e.target))disarm()},true);
 document.addEventListener('keydown',e=>{if(e.key==='Escape')disarm()});
-['clearHistory','clearGone'].forEach(id=>{const b=$('#'+id);if(!canHover)return;b.addEventListener('mouseenter',()=>{if(armedBtn===b)clearTimeout(armTimer)});b.addEventListener('mouseleave',()=>{if(armedBtn===b)startArmTimer()})});
-['clearHistory','clearGone'].forEach(id=>$('#'+id).addEventListener('blur',()=>{if(armedBtn&&armedBtn.id===id)setTimeout(()=>{if(armedBtn&&document.activeElement!==armedBtn)disarm()},0)}));
 renderHistory();
 
 // The max file size is set in Admin; the footer and the pre-upload check both use the server's current value

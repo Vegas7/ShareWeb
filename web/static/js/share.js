@@ -62,7 +62,7 @@ I18N.add({
     'bundle.prev': 'Previous',
     'bundle.next': 'Next',
     'bundle.close': 'Close',
-    'bundle.noPreview': 'No preview',
+    
     'bundle.github': 'GitHub',
     'bundle.ghLoading': 'Fetching…',
     'bundle.ghOpen': 'Open the GitHub download',
@@ -131,7 +131,7 @@ I18N.add({
     'bundle.prev': '上一张',
     'bundle.next': '下一张',
     'bundle.close': '关闭',
-    'bundle.noPreview': '无法预览',
+    
     'bundle.github': 'GitHub 下载',
     'bundle.ghLoading': '正在获取…',
     'bundle.ghOpen': '打开 GitHub 下载',
@@ -159,7 +159,6 @@ I18N.add({
     'once.retryGh': '拿到 GitHub 链接就算下载过一次：之后 {m} 分钟内只有这个浏览器能再次获取，然后分享和 GitHub 上的副本都会删除。',
   },
 });
-const ONCE_ICON = '<svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></svg>';
 // End-to-end encrypted share
 I18N.add({
   en: {
@@ -231,8 +230,6 @@ I18N.add({
     'gh.e2eChoose': '解密下载好的文件',
   },
 });
-const LOCK_ICON = '<svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>';
-const CLOCK_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>';
 const onceNote = (key, args) => `<p class="once-note" id="onceNote">${ONCE_ICON}<span>${S(key, args)}</span></p>`;
 const t = I18N.t, S = I18N.span, H = I18N.htmlSpan, setKey = I18N.setKey;
 
@@ -240,6 +237,7 @@ const t = I18N.t, S = I18N.span, H = I18N.htmlSpan, setKey = I18N.setKey;
 const GITHUB_ICON = '<svg class="btn-icon" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg>';
 
 const token = decodeURIComponent(location.pathname.split('/').pop());
+const FILE_URL = '/download/' + encodeURIComponent(token), API_URL = '/api/share/' + encodeURIComponent(token);
 const box = document.querySelector('#shareState');
 
 // Buttons show a status such as "Copied" for 2 seconds, then revert; uses a string key rather than text, so switching language meanwhile still shows it correctly.
@@ -351,7 +349,7 @@ function splitString(str, size) {
 }
 setKey(box, 'common.loading');
 
-fetch('/api/share/' + encodeURIComponent(token))
+fetch(API_URL)
   .then(async r => { if (!r.ok) throw new Error('not_found'); return r.json(); })
   .then(async d => {
     if (d.e2e && !await openE2E(d)) return;
@@ -403,7 +401,7 @@ function bindGithub(d, filename, once) {
     // GitHub link can take longer (a one-time file is only copied to GitHub now). Cancelling stops here, before a one-time share is used up
     let handle = null;
     if (ghDirect && E2EDL.canFSA) {
-      try { handle = await E2EDL.pickFile(filename); } catch (e) { handle = undefined; }
+      handle = await pickSave(filename);
       if (handle === null) return;
     }
     const dropHandle = () => { E2EDL.discard(handle); handle = null; };   // the empty file "Save as" created
@@ -411,7 +409,7 @@ function bindGithub(d, filename, once) {
     // The first fetch of a large file has to upload it to GitHub first; after 3 seconds, say so.
     const slow = setTimeout(() => setKey(ghLabel, 'gh.preparing'), 3000);
     try {
-      const r = await fetch(`/api/share/${encodeURIComponent(token)}/github`);
+      const r = await fetch(API_URL + '/github');
       if (once && r.status === 404) { clearTimeout(slow); setKey(ghLabel, 'gh.btn'); dropHandle(); once.taken(); return; }
       const j = await r.json();
       if (!r.ok || !j.url) throw new Error(j.detail || t('gh.unavailable'));
@@ -421,7 +419,7 @@ function bindGithub(d, filename, once) {
         clearTimeout(slow); setKey(ghLabel, 'gh.btn'); ghBtn.disabled = false;
         setKey(msg, 'gh.e2eDirect');
         // The large file is split into pieces on GitHub: fetch them one by one (each piece's link is requested from the server right before)
-        const src = j.pieces ? { url: j.url, cross: true, pieces: { n: j.pieces, api: `/api/share/${encodeURIComponent(token)}/github/piece/` } } : { url: j.url, cross: true };
+        const src = j.pieces ? { url: j.url, cross: true, pieces: { n: j.pieces, api: API_URL + '/github/piece/' } } : { url: j.url, cross: true };
         e2eSave(d, src, once && once.ctl ? once.ctl(true) : null, { anchor: msg, handle });
         return;
       }
@@ -507,7 +505,7 @@ async function openBundle(d, m) {
     } catch (e) { /* Broken thumbnails: the gallery shows the original or a placeholder icon */ }
   }
   // One-time shares only show thumbnails; single files aren't fetched
-  if (!d.one_time) g.id = await E2EDL.galleryJob({ url: `/download/${encodeURIComponent(token)}?inline=1` }, g.info, items).catch(() => null);
+  if (!d.one_time) g.id = await E2EDL.galleryJob({ url: FILE_URL + '?inline=1' }, g.info, items).catch(() => null);
   E2EG = g;
 }
 // Address of file i: available right away with a service worker; otherwise decrypted into memory in the page (async, result cached)
@@ -517,23 +515,26 @@ async function e2eItem(i) {
   if (!E2EG.cache.has(i)) {
     const e = E2EG.items[i];
     if (e.size > E2EDL.MEM_CAP) throw new Error(t('e2e.tooBig'));
-    E2EG.cache.set(i, E2EDL.rangeBlob({ url: `/download/${encodeURIComponent(token)}?inline=1` }, E2EG.info, e.off, e.off + e.size - 1, e.type)
+    E2EG.cache.set(i, E2EDL.rangeBlob({ url: FILE_URL + '?inline=1' }, E2EG.info, e.off, e.off + e.size - 1, e.type)
       .then(b => { const u = URL.createObjectURL(b); E2EG.ready.set(i, u); return u; }).catch(err => { E2EG.cache.delete(i); throw err; }));
   }
   return E2EG.cache.get(i);
 }
 const e2eReady = i => E2EG.id ? swItem(i) : E2EG.ready.get(i) || '';
 
-function renderNoKey(kind) {
+// A page that is only a message: the share is gone, or its key is missing or wrong
+function renderState(icon, title, desc) {
   box.className = 'center';
   box.innerHTML = `
     <div style="padding:20px 0;">
-      <div class="state-ic">${LOCK_ICON}</div>
-      <h2 class="danger" style="margin-top:10px">${S('share.' + kind + 'Title')}</h2>
-      <p class="muted">${S('share.' + kind + 'Desc')}</p>
+      <div class="state-ic">${icon}</div>
+      <h2 class="danger" style="margin-top:10px">${S(title)}</h2>
+      <p class="muted">${S(desc)}</p>
       <a class="primary accent button" style="margin-top:12px;" href="/">${S('common.home')}</a>
     </div>`;
 }
+const renderNoKey = kind => renderState(LOCK_ICON, `share.${kind}Title`, `share.${kind}Desc`);
+const renderExpired = () => renderState(CLOCK_ICON, 'expired.title', 'expired.desc');
 // "End-to-end encrypted" note under the details: with short codes (4 / 6 characters), say honestly that they don't stop the server
 function e2eNote(d) {
   if (!d.e2e) return '';
@@ -542,9 +543,11 @@ function e2eNote(d) {
   return `<p class="sh-foot e2e-note">${LOCK_ICON}<span><b>${S('share.e2eBadge')}</b><br>${text} <a href="/special#privacy">${S('share.e2eHow')}</a></span></p>`;
 }
 async function confirmOnce() {
-  try { return (await fetch(`/api/share/${encodeURIComponent(token)}/confirm`, { method: 'POST' })).ok; } catch (e) { return false; }
+  try { return (await fetch(API_URL + '/confirm', { method: 'POST' })).ok; } catch (e) { return false; }
 }
 const e2eInfo = d => ({ ck: d.ck, size: d.size, sha: d.sha256, name: d.filename || 'download.bin', type: d.mime_type || '' });
+// "Save as" (desktop Chrome / Edge; call it right at the click). null: the user cancelled; undefined: the browser wouldn't open it
+const pickSave = async name => { try { return await E2EDL.pickFile(name); } catch (e) {} };
 const progressHtml = `<div id="dlProgress" class="hidden" style="margin-top:10px"><div class="progress"><span id="dlBar"></span></div><div class="meta" id="dlMsg" style="margin-top:6px"></div></div>`;
 function dlStatus(key, args, frac) {
   const wrap = document.querySelector('#dlProgress'); if (!wrap) return;
@@ -615,7 +618,7 @@ async function snapAway(msgKey, extra) {
     card.prepend(panel);
     if (extra) panel.append(extra);
     const h1 = card.offsetHeight;
-    if (matchMedia('(prefers-reduced-motion: reduce)').matches || Math.abs(h0 - h1) < 2) { panel.offsetHeight; panel.classList.add('show'); return; }
+    if (reducedMotion() || Math.abs(h0 - h1) < 2) { panel.offsetHeight; panel.classList.add('show'); return; }
     Object.assign(card.style, { height: h0 + 'px', overflow: 'hidden' });
     card.offsetHeight;
     panel.classList.add('show');
@@ -657,7 +660,7 @@ async function e2eSave(d, src, once, opt = {}) {
     if (E2EDL.canFSA) {
       let handle = opt.handle || null;   // opt.handle: "Save as" was already opened at the click (Download via GitHub)
       if (!handle) {
-        try { handle = await E2EDL.pickFile(info.name); } catch (e) { handle = undefined; }
+        handle = await pickSave(info.name);
         if (handle === null) return;   // The user cancelled
       }
       // The browser won't open "Save as": too long since the last click (e.g. spent a while choosing the file to decrypt, or fetched the file from GitHub first).
@@ -702,17 +705,6 @@ async function e2eSave(d, src, once, opt = {}) {
   } catch (e) { fail(e); }
 }
 
-function renderExpired() {
-  box.className = 'center';
-  box.innerHTML = `
-    <div style="padding:20px 0;">
-      <div class="state-ic">${CLOCK_ICON}</div>
-      <h2 class="danger" style="margin-top:10px">${S('expired.title')}</h2>
-      <p class="muted">${S('expired.desc')}</p>
-      <a class="primary accent button" style="margin-top:12px;" href="/">${S('common.home')}</a>
-    </div>`;
-}
-
 function renderText(d, exp) {
   // Short messages are set larger
   const text = d.text || '', short = text.length <= 160 && text.split('\n').length <= 6;
@@ -744,9 +736,8 @@ function renderText(d, exp) {
 }
 
 function renderImage(d, filename) {
-  const url = `/download/${encodeURIComponent(token)}`;
   // End-to-end encrypted images: decrypted into memory and shown via a blob address (also used for copying the image)
-  let imgUrl = `${url}?inline=1`;
+  let imgUrl = FILE_URL + '?inline=1';
   openPage(true, `
     <div class="card sh-hero">
       ${band('image')}
@@ -755,7 +746,7 @@ function renderImage(d, filename) {
       ${heroName(filename)}
       <p class="sh-sub">${S('share.sub', { size: fmtSize(d.size), kind: { key: 'kind.image' } })}</p>
       <div class="sh-acts">
-        ${downloadBtn(url, filename, 'share.download')}
+        ${downloadBtn(FILE_URL, filename, 'share.download')}
         ${d.e2e ? progressHtml : ''}
         ${githubBlock(d)}
         <button class="primary tinted wide" id="copyImgBtn">${COPY_ICON}${S('share.copyImage')}</button>
@@ -780,7 +771,7 @@ function renderImage(d, filename) {
   });
   if (d.e2e) {
     let blob = null;
-    const ready = E2EDL.toBlob({ url }, e2eInfo(d)).then(b => {
+    const ready = E2EDL.toBlob({ url: FILE_URL }, e2eInfo(d)).then(b => {
       blob = b; imgUrl = URL.createObjectURL(b); document.querySelector('#shareImg').src = imgUrl; return b;
     }).catch(e => { dlStatus('e2e.failed', { msg: errMsg(e) }); throw e; });
     // Same as any other file: desktop Chrome / Edge open "Save as" at the click and the page writes the file. The image is already decrypted
@@ -790,7 +781,7 @@ function renderImage(d, filename) {
       placeProgress(e.currentTarget);
       let handle;
       if (E2EDL.canFSA) {
-        try { handle = await E2EDL.pickFile(filename); } catch (_) {}
+        handle = await pickSave(filename);
         if (handle === null) return;   // The user cancelled
       }
       try {
@@ -836,8 +827,6 @@ async function copyImage(url) {
 }
 
 function renderFile(d, filename, exp) {
-  const downloadUrl = `/download/${encodeURIComponent(token)}`;
-  const encUrl = downloadUrl + '?enc=1';
   const mime = (d.mime_type || '').toLowerCase();
   const ext = (filename.split('.').pop() || '').toLowerCase();
   const VIDEO_EXT = ['mp4', 'mov', 'm4v', 'webm', 'ogv'];
@@ -868,7 +857,7 @@ function renderFile(d, filename, exp) {
       ${isAudio ? playerHtml : ''}
       <div class="sh-acts">
         ${once ? (d.claimed ? onceNote('once.claimed', { d: exp }) : onceNote(bundle ? 'once.bundle' : 'once.file')) : ''}
-        ${downloadBtn(downloadUrl, filename, bundle ? 'bundle.downloadAll' : 'share.download')}
+        ${downloadBtn(FILE_URL, filename, bundle ? 'bundle.downloadAll' : 'share.download')}
         ${d.e2e ? progressHtml : ''}
         ${githubBlock(d)}
       </div>
@@ -923,12 +912,12 @@ function renderFile(d, filename, exp) {
       mediaEl.style.display = 'none'; fb.classList.remove('hidden'); setKey(fb, key, null, html);
       if (art && matchMedia('(min-width:1000px)').matches) { art.classList.remove('sh-video'); document.querySelector('.sh-acts').before(fb); }
     };
-    if (!d.e2e) mediaEl.src = downloadUrl + '?inline=1';
+    if (!d.e2e) mediaEl.src = FILE_URL + '?inline=1';
     // End-to-end encrypted: decrypted by the service worker as playback proceeds; without one, files that aren't too big are decrypted whole and then played
     else (async () => {
-      const src = await E2EDL.mediaUrl({ url: downloadUrl + '?inline=1' }, e2eInfo(d)).catch(() => null);
+      const src = await E2EDL.mediaUrl({ url: FILE_URL + '?inline=1' }, e2eInfo(d)).catch(() => null);
       if (src) { mediaEl.src = src; return; }
-      if (d.size <= E2EDL.MEDIA_CAP) { mediaEl.src = URL.createObjectURL(await E2EDL.toBlob({ url: downloadUrl + '?inline=1' }, e2eInfo(d))); return; }
+      if (d.size <= E2EDL.MEDIA_CAP) { mediaEl.src = URL.createObjectURL(await E2EDL.toBlob({ url: FILE_URL + '?inline=1' }, e2eInfo(d))); return; }
       noPlayer('e2e.noPlayer');
     })().catch(() => mediaEl.dispatchEvent(new Event('error')));
     mediaEl.addEventListener('error', () => noPlayer('share.mediaFallback', true), true);
@@ -946,7 +935,7 @@ function renderFile(d, filename, exp) {
   };
   const claimOnce = async () => {
     try {
-      const r = await fetch(`/api/share/${encodeURIComponent(token)}/claim`, { method: 'POST' });
+      const r = await fetch(API_URL + '/claim', { method: 'POST' });
       if (r.status === 404) { taken(); return false; }
       if (r.ok) setNote('once.retry', { m: (await r.json()).retry_minutes });
     } catch (e) {}   // Network hiccup: download as usual; the download request claims it too
@@ -967,14 +956,14 @@ function renderFile(d, filename, exp) {
   if (d.e2e) document.querySelector('#dlBtn').addEventListener('click', e => {
     e.preventDefault();
     if (destroyed || !e.currentTarget.getAttribute('href')) return;
-    e2eSave(d, { url: downloadUrl }, onceCtl(false), { anchor: e.currentTarget });
+    e2eSave(d, { url: FILE_URL }, onceCtl(false), { anchor: e.currentTarget });
   });
   else if (once) document.querySelector('#dlBtn').addEventListener('click', async e => {
     e.preventDefault();
     const dl = e.currentTarget;
     if (!dl.getAttribute('href') || !(await claimOnce())) return;
     const a = document.createElement('a');
-    a.href = downloadUrl; a.download = filename; document.body.append(a); a.click(); a.remove();
+    a.href = FILE_URL; a.download = filename; document.body.append(a); a.click(); a.remove();
   });
   document.querySelector('#copyKeyBtn').onclick = e => { copy(d.enc_key || ''); flash(e.currentTarget, 'common.copied', 'enc.copyKey'); };
 
@@ -992,12 +981,12 @@ function renderFile(d, filename, exp) {
       if (d.e2e) {
         // End-to-end encrypted: decrypt here, then repackage in the "encrypted text" format with a new random key (the decryption tools stay the same)
         if (d.size > E2EDL.MEM_CAP) throw new Error(t('e2e.tooBig'));
-        const plain = new Uint8Array(await (await E2EDL.toBlob({ url: downloadUrl }, e2eInfo(d), n => { bar.style.width = (10 + 60 * n / E2E.layout(d.size).total) + '%'; })).arrayBuffer());
+        const plain = new Uint8Array(await (await E2EDL.toBlob({ url: FILE_URL }, e2eInfo(d), n => { bar.style.width = (10 + 60 * n / E2E.layout(d.size).total) + '%'; })).arrayBuffer());
         const c = await E2E.legacyContainer(plain, filename, d.sha256);
         document.querySelector('#keyBox').value = c.key; d.enc_key = c.key;
         buf = c.bytes.buffer;
       } else {
-        const resp = await fetch(encUrl);
+        const resp = await fetch(FILE_URL + '?enc=1');
         if (!resp.ok) throw new Error(t('enc.fetchFailed'));
         buf = await resp.arrayBuffer();
       }
@@ -1039,7 +1028,7 @@ function renderEncText(wrap, b64) {
 // Each file can be fetched on its own: /download/<token>/item/<i> (shown inline; ?dl=1 downloads),
 // images also have a /thumb thumbnail, and formats browsers can't show directly, such as HEIC/TIFF, have a /preview.
 const DL_ICON = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11"/><path d="m7 10 5 5 5-5"/><path d="M5 20h14"/></svg>';
-const itemUrl = i => `/download/${encodeURIComponent(token)}/item/${i}`;
+const itemUrl = i => `${FILE_URL}/item/${i}`;
 const thumbUrl = (e, i) => E2EG ? E2EG.thumbs.get(i) || (e.view === 'orig' && E2EG.id ? swItem(i) : '')
   : e.thumb ? itemUrl(i) + '/thumb' : e.view === 'orig' ? itemUrl(i) : '';
 const viewUrl = (e, i) => E2EG ? (e.view === 'preview' ? E2EG.previews.get(i) || '' : e2eReady(i) || thumbUrl(e, i))
@@ -1093,7 +1082,7 @@ function bindBundle(bundle, d) {
     document.addEventListener('click', async ev => {
       const a = ev.target.closest('.g-dl, .bl-dl, #lbDl'); if (!a || a.dataset.i == null) return;
       ev.preventDefault();
-      const i = Number(a.dataset.i), e = E2EG.items[i], src = { url: `/download/${encodeURIComponent(token)}?inline=1` };
+      const i = Number(a.dataset.i), e = E2EG.items[i], src = { url: FILE_URL + '?inline=1' };
       const failed = err => dlStatus('e2e.failed', { msg: errMsg(err) });
       const inMemory = async () => {
         if (e.size > E2EDL.MEM_CAP) throw new Error(t('e2e.takenOverBig'));
@@ -1102,7 +1091,7 @@ function bindBundle(bundle, d) {
       try {
         // Desktop Chrome / Edge: "Save as", with the page writing the file itself (download managers don't take over)
         if (E2EDL.canFSA) {
-          let h; try { h = await E2EDL.pickFile(e.name); } catch (_) { h = undefined; }
+          const h = await pickSave(e.name);
           if (h === null) return;
           if (h) {
             dlStatus('e2e.saving', null, 0);
@@ -1130,8 +1119,7 @@ function bindBundle(bundle, d) {
     img.addEventListener('error', () => {
       const e = bundle[Number(img.dataset.i)];
       const orig = E2EG ? (E2EG.id ? swItem(Number(img.dataset.i)) : '') : itemUrl(img.dataset.i);
-      if (!orig) { img.replaceWith(Object.assign(document.createElement('span'), { className: 'g-ph', textContent: '🖼️' })); return; }
-      if (e.view === 'orig' && !d.one_time && !img.src.endsWith(orig)) { img.src = orig; return; }
+      if (orig && e.view === 'orig' && !d.one_time && !img.src.endsWith(orig)) { img.src = orig; return; }
       img.replaceWith(Object.assign(document.createElement('span'), { className: 'g-ph', textContent: '🖼️' }));
     });
   });
@@ -1192,7 +1180,6 @@ function showSlide(k, dir = 0) {
   // Prefetch the previous and next images
   [k - 1, k + 1].forEach(j => { const x = lb.images[(j + n) % n]; if (x) new Image().src = viewUrl(x, x.i); });
 }
-const reducedMotion = () => window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
 const SLIDE_PX = 90;
 // When switching, leave a copy of the current image in place, sliding out the other way and fading
 function slideOut(dir) {
@@ -1279,14 +1266,14 @@ function buildLightbox() {
     const direct = x.size <= ghDirectMax;
     let handle;
     if (direct && E2EDL.canFSA) {
-      try { handle = await E2EDL.pickFile(x.name); } catch (e) {}
+      handle = await pickSave(x.name);
       if (handle === null) return;
     }
     const win = direct ? null : window.open('', '_blank');
     o.ghBtn.disabled = true; setKey(o.ghLabel, 'bundle.ghLoading'); setKey(o.msg, null);
     const slow = setTimeout(() => setKey(o.ghLabel, 'gh.preparing'), 3000);
     try {
-      const r = await fetch(`/api/share/${encodeURIComponent(token)}/item/${x.i}/github`);
+      const r = await fetch(`${API_URL}/item/${x.i}/github`);
       const j = await r.json().catch(() => ({}));
       if (!r.ok || !j.url) throw new Error(j.detail || t('gh.unavailable'));
       if (direct && j.direct) {
