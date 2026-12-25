@@ -766,7 +766,11 @@ html.admin-page{scrollbar-gutter:stable}
 .g-open:focus-visible{outline:3px solid var(--accent);outline-offset:-3px}
 .g-open:disabled{cursor:default}
 .g-open:disabled:hover img{transform:none}
-.g-ph{display:flex;width:100%;height:100%;align-items:center;justify-content:center;font-size:34px;opacity:.55}
+.g-ph{position:relative;display:grid;place-items:center;width:100%;height:100%;overflow:hidden}
+.g-ph svg{width:40px;height:40px;fill:none;stroke:var(--faint);stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+.g-ph.wait::after{content:"";position:absolute;inset:0;background:linear-gradient(105deg,transparent 35%,color-mix(in srgb,var(--card) 65%,transparent) 50%,transparent 65%);animation:g-light 1.9s linear infinite}
+@keyframes g-light{from{transform:translateX(-100%)}to{transform:translateX(100%)}}
+@media (prefers-reduced-motion:reduce){.g-ph.wait::after{display:none}}
 .g-name{position:absolute;left:0;right:0;bottom:0;padding:18px 40px 6px 8px;font-size:12px;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;background:linear-gradient(transparent,rgba(0,0,0,.6));pointer-events:none;opacity:0;transition:opacity .15s ease}
 .g-dl{position:absolute;right:6px;bottom:6px;width:30px;height:30px;border-radius:8px;display:flex;align-items:center;justify-content:center;color:#fff;background:rgba(0,0,0,.5);opacity:0;transition:opacity .15s ease}
 .g-dl:hover{background:var(--accent)}
@@ -810,6 +814,24 @@ html.lb-open{overflow:hidden}
   .lb-actions .primary{flex:1;min-width:0;padding:12px 8px;font-size:14px;white-space:nowrap}
   .lb-bottom{padding-bottom:max(18px,env(safe-area-inset-bottom))}
 }
+/* A picture and what stands in for it while it loads (pictureHtml in share.js): a blurred preview of the same size, or the document. --p: progress in percent */
+.sh-pic{position:relative;width:fit-content;max-width:100%;--p:0}
+.sh-tiny{position:absolute;inset:0;border-radius:14px;overflow:hidden;isolation:isolate;pointer-events:none;background:var(--tiny) center/100% 100%;opacity:0;transition:opacity .45s}
+.sh-tiny i{position:absolute;inset:0;background:inherit;filter:blur(13px)}
+.sh-pic.wait .sh-tiny{opacity:1}
+.sh-chip{position:absolute;right:12px;bottom:12px;width:40px;height:40px;border-radius:50%;background:rgba(0,0,0,.42);display:grid;place-items:center;animation:sw-fade .3s .3s ease-out both}
+.sh-chip svg{width:26px;height:26px;transform:rotate(-90deg);fill:none;stroke:rgba(255,255,255,.28);stroke-width:5}
+.sh-chip .on{stroke:#fff;stroke-linecap:round;stroke-dasharray:calc(var(--p)*1px) 200}
+.sh-pic.wait:has(> .sh-doc) .sh-img{display:none}
+.share .sh-pic.sh-pic .sh-doc{margin:0}
+.share .sh-pic:not(.wait) .sh-doc{position:absolute;inset:0;width:100%;height:100%;opacity:0;transition:opacity .3s}
+.share .sh-art .sh-pic.grow .sh-img{width:100%;height:100%;max-width:none;max-height:none;object-fit:cover}
+.sh-bar{width:46%;height:4px;margin-top:-4px;border-radius:9px;background:var(--switch-track);overflow:hidden}
+.sh-bar i{display:block;height:100%;border-radius:9px;background:var(--accent);width:calc(var(--p)*1%);transition:width .2s}
+.sh-bar.any i{width:40%;animation:sh-any 1.3s ease-in-out infinite alternate}
+@keyframes sh-any{to{transform:translateX(150%)}}
+.sh-pic.stuck :is(.sh-chip,.sh-bar){display:none}
+@media (prefers-reduced-motion:reduce){.sh-tiny,.share .sh-pic:not(.wait) .sh-doc{transition:none}}
 /* Share page: decrypting a file downloaded from GitHub by hand */
 #ghDecrypt{cursor:pointer;justify-content:center;gap:8px}
 #ghDecrypt.hidden{display:none}
@@ -932,6 +954,8 @@ body.share{background:var(--card)}
   .share.banded .sh-pile .p1{z-index:2;transform:translate(10px,5px) rotate(6deg)}
   .share.banded .sh-pile .p2{z-index:1;transform:translate(-10px,8px) rotate(-8deg)}
   .share.banded .sh-art .sh-img{max-height:min(46svh,420px);margin-bottom:20px;box-shadow:0 10px 26px rgba(0,0,0,.34)}
+  .share.banded .sh-pic{margin:0 auto 20px}
+  .share.banded .sh-pic .sh-img{margin:0}
   .share.banded .sh-name{font-size:30px;line-height:1.1;letter-spacing:-.035em}
   .share.banded .sh-name.long{font-size:23px;line-height:1.2;letter-spacing:-.025em}
   .share.banded .sh-sub{color:#fff;font-size:17px;margin:6px 0 20px}
@@ -980,7 +1004,7 @@ body.share{background:var(--card)}
   .share .sh-art .sh-img{max-width:560px;max-height:360px;margin:0;border-radius:14px;box-shadow:0 10px 26px rgba(0,0,0,.34);cursor:zoom-in}
   .share .sh-art img.zoomed{position:fixed;z-index:60;inset:0;width:100%;height:100%;max-width:none;max-height:none;border-radius:0;object-fit:contain;background:rgba(0,0,0,.94);box-shadow:none;cursor:zoom-out}
   .share .sh-art .sh-img:focus-visible{outline:3px solid #fff;outline-offset:3px}
-  .share .sh-art img.sh-img:not([src]){width:375px;height:250px;background:rgba(255,255,255,.12)}
+  .share .sh-pic{margin:0}
   .share .sh-video{width:560px}
   .share .piled .sh-doc{display:none}
   .share .piled .sh-pile{display:block;position:relative;width:310px;height:236px}

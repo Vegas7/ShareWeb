@@ -221,7 +221,7 @@ async function prepE2E(file,seq,o={}){
   if(!x||x.code.length!==c.code_length){x={ck:(x&&x.ck)||E2E.newKey(),code:E2E.randomCode(c.code_length)};saveSecret(skey,x)}
   const k=await E2E.keys(x.ck),L=E2E.layout(file.size),hp=new SHA256(),hc=new SHA256();let done=0;
   await E2E.eachRecord(k,file,L,async(p,rec)=>{if(seq!==uploadSeq)throw new Error('cancelled');hp.update(p);hc.update(rec);done+=p.length;setProgress(file.size?done/file.size*100:100,'upload.encrypting')});
-  const plainSha=hp.digest(),name=o.name||file.name||'download.bin',info={name,type:o.type||file.type||'',size:file.size,sha256:plainSha,...(o.extra||{})};
+  const plainSha=hp.digest(),name=o.name||file.name||'download.bin',info={name,type:o.type||file.type||'',size:file.size,sha256:plainSha,...await o.extra};
   // The thumbnail bundle is encrypted with another key derived from CK (no overlap with the file's own records)
   let thumbs=null;
   if(o.thumbs){thumbs=E2E.b64(await E2E.sealBytes(await E2E.keys(await E2E.subKey(x.ck,'thumbs')),o.thumbs));info.thumbs_size=o.thumbs.length}
@@ -231,9 +231,18 @@ async function prepE2E(file,seq,o={}){
 async function codeFields(x){const c=await siteCfg(),d=await E2E.deriveCode(x.code,c.code_salt);return {lookup:d.lookup,wrap:await E2E.wrapKey(x.ck,d.key),code_len:x.code.length}}
 // The share info from the server only has the ciphertext's size and hash; add what only this side knows: the code, file name, plaintext size and SHA-256, and the link with the key
 function e2eResult(data,x,name,size){data.code=data.code_ok?x.code:null;data.filename=name;data.size=size;data.sha256=x.plainSha;data.url+=E2E.fragment(x.ck,data.code);return data}
+// A picture's size and a 24-pixel version of it: the share page shows that, blurred, while the picture itself is loading. Both go into the encrypted file details,
+// so the server can't see them. Not for one-time shares (the details can be read without using the share up), nor for pictures this browser can't open
+async function picturePreview(file){
+  if(fileKind(file.name,file.type)!=='image')return null;
+  try{
+    const im=await createImageBitmap(file),{width:w,height:h}=im,k=Math.min(1,24/Math.max(w,h)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(w*k));c.height=Math.max(1,Math.round(h*k));
+    const x=c.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(im,0,0,c.width,c.height);im.close();return {pic:{w,h,src:c.toDataURL('image/webp',.6)}};
+  }catch(e){return null}
+}
 async function upload(file){if(!file)return;const seq=++uploadSeq;showCompose();$('#progressWrap').classList.remove('hidden');if(uploadLimit&&file.size>uploadLimit){setProgress(0,'upload.tooLarge',{size:fmtLimit(uploadLimit)});return}setProgress(0,'upload.encrypting');let x;
   // Stop encrypting this one when other files were chosen (throwing in the callback aborts it)
-  try{x=await prepE2E(file,seq)}catch(e){if(seq===uploadSeq)setProgress(0,'upload.e2eFailed',{msg:e.message||String(e)});return}
+  try{x=await prepE2E(file,seq,{extra:curOnce?null:picturePreview(file)})}catch(e){if(seq===uploadSeq)setProgress(0,'upload.e2eFailed',{msg:e.message||String(e)});return}
   if(seq===uploadSeq)uploadResumable(file,x,seq)}
 // Text shares: encrypted here too
 async function shareText(text,once){

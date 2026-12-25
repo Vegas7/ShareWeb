@@ -268,7 +268,7 @@ function openPage(broad, html) {
 const PAGE_SVG = '<svg class="sh-page" viewBox="0 0 300 390" aria-hidden="true"><path fill="currentColor" d="M26 0h188l86 86v278a26 26 0 0 1-26 26H26a26 26 0 0 1-26-26V26A26 26 0 0 1 26 0z"/><path fill="#8a8f9c" fill-opacity=".36" d="M214 0l86 86h-64a22 22 0 0 1-22-22z"/></svg>';
 const band = kind => `<div class="sh-band b-${kind}" aria-hidden="true"></div>`;
 // label: what's printed on the document, e.g. PDF (wide screens only; phones show just the icon)
-const docArt = (kind, label) => `<div class="sh-doc">${PAGE_SVG}${fileIcon(kind)}<b>${label}</b></div>`;
+const docArt = (kind, label, more = '') => `<div class="sh-doc">${PAGE_SVG}${fileIcon(kind)}<b>${label}</b>${more}</div>`;
 const extLabel = name => { const m = /\.([a-z0-9]{1,5})$/i.exec(name); return m ? esc(m[1].toUpperCase()) : ''; };
 const heroName = name => `<h1 class="sh-name${name.length > 26 ? ' long' : ''}">${esc(name)}</h1>`;
 // Colour the band from a loaded picture: shrink it to a few pixels, darken what's too bright for white text, and let CSS blur it
@@ -468,6 +468,8 @@ function bindGithub(d, filename, once) {
 }
 
 // ---------------------------------------------------------------- End-to-end encryption (see e2e.js / e2e-dl.js)
+// The preview the sender's browser put into the file details (picturePreview in app.js); anything but a small embedded picture is ignored
+const checkedPic = p => p && [p.w, p.h].every(n => Number.isInteger(n) && n > 0 && n < 1e5) && /^data:image\/(webp|png|jpeg);base64,[\w+/=]{1,20000}$/.test(p.src) ? p : null;
 // Open the file details (name, type, size, SHA-256) and the text with the key after # in the link; without a key, or with a wrong one, show an explanation
 async function openE2E(d) {
   // Changing the part after # in the address bar (e.g. completing a truncated link) doesn't reload the page, so reopen here
@@ -476,7 +478,7 @@ async function openE2E(d) {
   if (!frag.ck) { renderNoKey('noKey'); return false; }
   try {
     const k = await E2E.keys(frag.ck), m = await E2E.openMeta(k, d.e2e_meta);
-    Object.assign(d, { ck: frag.ck, code: frag.code, filename: m.name || null, mime_type: m.type || '', size: m.size, sha256: m.sha256 || '' });
+    Object.assign(d, { ck: frag.ck, code: frag.code, filename: m.name || null, mime_type: m.type || '', size: m.size, sha256: m.sha256 || '', pic: checkedPic(m.pic) });
     if (Array.isArray(m.bundle)) await openBundle(d, m);
     if (d.type === 'text') {
       const plain = await E2E.openBytes(k, E2E.unb64(d.text || ''), m.size);
@@ -735,13 +737,47 @@ function renderText(d, exp) {
   };
 }
 
+// ---- A picture that is still loading. With a preview: blurred, in the picture's final size, so nothing moves when it arrives. Without one (older shares, pictures the sender's
+// browser couldn't open): the document other file types have. Either stays if the picture can't be shown, so the browser's broken-picture icon never appears
+const RING = '<svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="20"/><circle class="on" cx="24" cy="24" r="20" pathLength="100"/></svg>';
+function pictureHtml(d, filename) {
+  const p = d.pic, alt = esc(filename);
+  if (!p) return `<div class="sh-pic wait" aria-busy="true"><img id="shareImg" class="sh-img" alt="${alt}">${docArt('image', extLabel(filename), `<span class="sh-bar${d.e2e ? '' : ' any'}"><i></i></span>`)}</div>`;
+  // An empty picture of the same size takes exactly the room the real one will
+  const blank = `data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='${p.w}' height='${p.h}'/%3E`;
+  return `<div class="sh-pic wait" aria-busy="true"><img id="shareImg" class="sh-img" src="${blank}" alt="${alt}"><div class="sh-tiny" style="--tiny:url(${p.src})" aria-hidden="true"><i></i>${Math.min(p.w, p.h) < 120 ? '' : `<span class="sh-chip">${RING}</span>`}</div></div>`;
+}
+const pictureProgress = part => document.querySelector('.sh-pic').style.setProperty('--p', Math.min(100, Math.round(part * 100)));
+// Resolves with the <img> once the picture is on the page, or null if this browser can't show it
+async function showPicture(src) {
+  const el = document.querySelector('.sh-pic'), img = document.querySelector('#shareImg'), over = el.querySelector('.sh-tiny, .sh-doc'), doc = over.matches('.sh-doc');
+  const im = doc ? img : new Image();   // Behind the document the picture loads in place (one request); a preview keeps its size until the picture is ready
+  const ok = await new Promise(res => { im.onload = () => res(true); im.onerror = () => res(false); im.src = src; });
+  el.setAttribute('aria-busy', 'false');
+  if (!ok) { el.classList.add('stuck'); return null; }
+  if (!doc) img.src = src;
+  await Promise.race([img.decode().catch(() => {}), new Promise(r => setTimeout(r, 1000))]);   // so the fade doesn't stutter on a large picture
+  const from = el.getBoundingClientRect();
+  el.classList.remove('wait');
+  if (doc && !reducedMotion()) {
+    // The document grows into the picture, and the page moves along with it
+    const to = el.getBoundingClientRect(), how = { duration: 500, easing: 'cubic-bezier(.32,.72,0,1)' }, size = r => ({ width: r.width + 'px', height: r.height + 'px' });
+    el.classList.add('grow');
+    img.animate([{ opacity: 0, transform: 'scale(.94)' }, { opacity: 1, transform: 'none' }], how);
+    el.animate([size(from), size(to)], how).onfinish = () => el.classList.remove('grow');
+  }
+  const gone = new Promise(r => setTimeout(r, 520)).then(() => over.remove());
+  if (doc) await gone;   // The band takes its colour afterwards: redrawing its blur while the page grows makes the movement stutter
+  return img;
+}
+
 function renderImage(d, filename) {
   // End-to-end encrypted images: decrypted into memory and shown via a blob address (also used for copying the image)
   let imgUrl = FILE_URL + '?inline=1';
   openPage(true, `
     <div class="card sh-hero">
       ${band('image')}
-      <div class="sh-art"><img id="shareImg" class="sh-img" ${d.e2e ? '' : `src="${imgUrl}"`} alt="${esc(filename)}"></div>
+      <div class="sh-art">${pictureHtml(d, filename)}</div>
       <div class="sh-body">
       ${heroName(filename)}
       <p class="sh-sub">${S('share.sub', { size: fmtSize(d.size), kind: { key: 'kind.image' } })}</p>
@@ -757,11 +793,13 @@ function renderImage(d, filename) {
     ${detailsHtml(d)}`);
   bindCodeAndSha(d);
   bindGithub(d, filename);
-  // Colour the band, and keep a small preview for the local history
-  whenLoaded(document.querySelector('#shareImg'), async img => { tintBand(img); const u = await makeThumb(img); if (u) setHistoryThumb(d.token, u); });
+  // Colour the band (right away with a preview), and keep a small preview for the local history
+  if (d.pic) whenLoaded(Object.assign(new Image(), { src: d.pic.src }), tintBand);
+  const show = async src => { const img = await showPicture(src); if (!img) return; if (!d.pic) tintBand(img); const u = await makeThumb(img); if (u) setHistoryThumb(d.token, u); };
+  if (!d.e2e) show(imgUrl);
   // Wide screens show the picture beside its name; a click (or Enter) shows it as large as the window, another click or Esc closes it
   const pic = document.querySelector('#shareImg'), wide = matchMedia('(min-width:1000px)');
-  const zoom = on => { pic.classList.toggle('zoomed', on); document.documentElement.classList.toggle('lb-open', on); };
+  const zoom = on => { if (on && pic.closest('.wait')) return; pic.classList.toggle('zoomed', on); document.documentElement.classList.toggle('lb-open', on); };
   const role = () => { if (wide.matches) { pic.tabIndex = 0; pic.setAttribute('role', 'button'); } else { pic.removeAttribute('tabindex'); pic.removeAttribute('role'); zoom(false); } };
   role(); wide.addEventListener('change', role);
   pic.onclick = () => { if (wide.matches) zoom(!pic.classList.contains('zoomed')); };
@@ -771,9 +809,10 @@ function renderImage(d, filename) {
   });
   if (d.e2e) {
     let blob = null;
-    const ready = E2EDL.toBlob({ url: FILE_URL }, e2eInfo(d)).then(b => {
-      blob = b; imgUrl = URL.createObjectURL(b); document.querySelector('#shareImg').src = imgUrl; return b;
-    }).catch(e => { dlStatus('e2e.failed', { msg: errMsg(e) }); throw e; });
+    const total = E2E.layout(d.size).total;
+    const ready = E2EDL.toBlob({ url: FILE_URL }, e2eInfo(d), n => pictureProgress(n / total)).then(b => {
+      blob = b; imgUrl = URL.createObjectURL(b); show(imgUrl); return b;
+    }).catch(e => { document.querySelector('.sh-pic').classList.add('stuck'); dlStatus('e2e.failed', { msg: errMsg(e) }); throw e; });
     // Same as any other file: desktop Chrome / Edge open "Save as" at the click and the page writes the file. The image is already decrypted
     // in memory for the preview, so it's saved from there instead of being fetched again
     document.querySelector('#dlBtn').addEventListener('click', async e => {
@@ -1035,6 +1074,8 @@ const viewUrl = (e, i) => E2EG ? (e.view === 'preview' ? E2EG.previews.get(i) ||
   : e.view === 'preview' ? itemUrl(i) + '/preview' : itemUrl(i);
 const dlUrl = i => E2EG ? (E2EG.id ? swItem(i) + '?dl=1' : '#') : itemUrl(i) + '?dl=1';
 
+const NO_PREVIEW = `<span class="g-ph"><svg viewBox="0 0 24 24" aria-hidden="true">${FILE_ART.image}</svg></span>`;
+
 // once: one-time shares only show thumbnails; no opening large images and no per-file download buttons
 function bundleHtml(bundle, once = false) {
   const images = [], files = [];
@@ -1046,7 +1087,7 @@ function bundleHtml(bundle, once = false) {
       return `<div class="g-tile" data-k="${k}">
         <button type="button" class="g-open" data-k="${k}" aria-label="${esc(e.name)}"${once ? ' disabled' : ''}>${src
           ? `<img src="${esc(src)}" alt="${esc(e.name)}" loading="lazy" decoding="async" data-i="${i}">`
-          : `<span class="g-ph">🖼️</span>`}</button>
+          : NO_PREVIEW}</button>
         <span class="g-name">${esc(e.name)}</span>
         ${once ? '' : `<a class="g-dl" data-i="${i}" href="${dlUrl(i)}" download="${esc(e.name)}" data-i18n-title="bundle.downloadOne" title="${esc(t('bundle.downloadOne'))}">${DL_ICON}</a>`}
       </div>`;
@@ -1120,7 +1161,7 @@ function bindBundle(bundle, d) {
       const e = bundle[Number(img.dataset.i)];
       const orig = E2EG ? (E2EG.id ? swItem(Number(img.dataset.i)) : '') : itemUrl(img.dataset.i);
       if (orig && e.view === 'orig' && !d.one_time && !img.src.endsWith(orig)) { img.src = orig; return; }
-      img.replaceWith(Object.assign(document.createElement('span'), { className: 'g-ph', textContent: '🖼️' }));
+      img.outerHTML = NO_PREVIEW;
     });
   });
   if (d.one_time) return;
@@ -1128,7 +1169,9 @@ function bindBundle(bundle, d) {
   if (E2EG && !E2EG.id) gallery.querySelectorAll('.g-tile').forEach(tile => {
     const k = Number(tile.dataset.k), x = images[k];
     if (x.view !== 'orig' || E2EG.thumbs.has(x.i)) return;
-    e2eItem(x.i).then(u => { const ph = tile.querySelector('.g-ph'); if (ph) ph.replaceWith(Object.assign(document.createElement('img'), { src: u, alt: x.name })); }).catch(() => {});
+    const ph = tile.querySelector('.g-ph'); if (!ph) return;
+    ph.classList.add('wait');
+    e2eItem(x.i).then(u => { const im = new Image(); im.alt = x.name; im.onload = () => ph.replaceWith(im); im.onerror = () => ph.classList.remove('wait'); im.src = u; }).catch(() => ph.classList.remove('wait'));
   });
   gallery.querySelectorAll('.g-open').forEach(b => { b.onclick = () => openLightbox(images, Number(b.dataset.k)); });
 }

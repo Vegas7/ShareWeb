@@ -36,6 +36,8 @@ Turn on "One-time" in the upload box before sharing.
 
 Files upload in chunks and retry automatically when the network drops. After an interruption, choosing the same file again continues where it stopped if the SHA-256 and size match (unfinished uploads are kept for 24 hours); once complete, the server checks the SHA-256 again.
 
+For a single picture, the sender's browser also puts its dimensions and a 24-pixel preview (under 2 KB) into the encrypted file details. The share page shows it blurred while the picture is loading; the server can't see it. One-time shares don't include it.
+
 ### Several files at once
 
 Drag in or choose up to 50 files at a time.
