@@ -3,6 +3,7 @@ I18N.add({
     'share.pageTitle': 'Shared content · ShareWeb',
     'share.textName': 'Text content',
     'share.textTitle': 'Shared text',
+    'share.other': 'Open on another device', 'share.otherScan': 'Scan with your phone’s camera, or enter this code on the home page.', 'share.otherScanOnly': 'Scan with your phone’s camera.', 'share.qr': 'QR code of this share',
     'share.details': 'Details',
     'share.until': 'Available until',
     'share.downloads': 'Downloads',
@@ -71,6 +72,7 @@ I18N.add({
     'share.pageTitle': '共享内容 · ShareWeb',
     'share.textName': '文本内容',
     'share.textTitle': '共享的文字',
+    'share.other': '在其他设备上打开', 'share.otherScan': '用手机相机扫描，或在首页输入这个提取码。', 'share.otherScanOnly': '用手机相机扫描。', 'share.qr': '这个分享的二维码',
     'share.details': '详细信息',
     'share.until': '有效期至',
     'share.downloads': '下载次数',
@@ -296,14 +298,30 @@ function pilePictures() {
 }
 const row = (key, value) => `<div class="sh-row"><span>${S(key)}</span><span class="sh-val">${value}</span></div>`;
 const copyRow = (id, key, value) => `<button type="button" class="sh-row sh-copy" id="${id}"><span>${S(key)}</span><span class="sh-val"><span class="sh-now">${value}</span><span class="sh-done" role="status"></span>${COPY_ICON}</span></button>`;
+const codeHtml = code => `<span class="sh-code">${(code.length === 8 ? [code.slice(0, 4), code.slice(4)] : [code]).map(c => `<span>${esc(c)}</span>`).join('')}</span>`;
+// Wide screens: a QR code of this page's address (with the key, so it is drawn here in the browser) and the code. Not for shares that no longer open elsewhere:
+// a one-time text, which is used up by opening it, and a one-time file this browser has claimed
+function otherDeviceHtml(d) {
+  const qr = d.claimed || (d.one_time && d.type === 'text') ? '' : QR.svg(location.origin + location.pathname + location.hash);
+  if (!qr) return '';
+  const code = String(d.code || '');
+  return `<section class="sh-other">
+      <h2 class="sh-label">${S('share.other')}</h2>
+      <div class="sh-qr" role="img" data-i18n-aria="share.qr" aria-label="${esc(t('share.qr'))}">${qr}</div>
+      <div class="sh-by">
+        <p>${S(code ? 'share.otherScan' : 'share.otherScanOnly')}</p>
+        ${code ? `<button type="button" class="sh-copy" id="copyCodeBtn2"><span class="sh-now">${codeHtml(code)}</span><span class="sh-done" role="status"></span>${COPY_ICON}</button>` : ''}
+      </div>
+    </section>`;
+}
 // The details list: code, expiry, downloads, SHA-256 (shortened; clicking copies all of it, hovering shows it), and the encryption note below
 function detailsHtml(d) {
   const code = String(d.code || ''), sha = String(d.sha256 || '');
-  const digits = (code.length === 8 ? [code.slice(0, 4), code.slice(4)] : [code]).map(c => `<span>${esc(c)}</span>`).join('');
-  return `<section class="sh-group sh-details">
+  return `${otherDeviceHtml(d)}
+    <section class="sh-group sh-details">
       <h2 class="sh-label">${S('share.details')}</h2>
       <div class="card sh-list">
-        ${code ? copyRow('copyCodeBtn', 'share.code', `<span class="sh-code">${digits}</span>`) : ''}
+        ${code ? copyRow('copyCodeBtn', 'share.code', codeHtml(code)) : ''}
         ${row('share.until', S('share.when', { d: { when: d.expires_at || '' } }))}
         ${d.type === 'text' ? '' : row('share.downloads', esc(d.download_count ?? 0))}
         ${sha ? copyRow('copyShaBtn', 'share.sha', `<span title="${esc(sha)}">${esc(sha.slice(0, 8))}…${esc(sha.slice(-6))}</span>`) : ''}
@@ -324,9 +342,10 @@ function bindCopy(el, value) {
     el._flash = setTimeout(reset, 2000);
   };
 }
-// Click-to-copy for the code and SHA-256 (every page has both)
+// Click-to-copy for the code (in both places) and SHA-256
 function bindCodeAndSha(d) {
   bindCopy(document.querySelector('#copyCodeBtn'), d.code);
+  bindCopy(document.querySelector('#copyCodeBtn2'), d.code);
   bindCopy(document.querySelector('#copyShaBtn'), d.sha256);
 }
 const downloadBtn = (url, filename, key) => `<a class="primary wide button" id="dlBtn" href="${url}" download="${esc(filename)}">${DL_ICON}${S(key)}</a>`;
@@ -609,7 +628,7 @@ const TOUCH_SAVE = E2EDL.isMobile || (/Macintosh/.test(navigator.userAgent) && n
 let snapLoad = null;
 function loadSnap() {
   return snapLoad || (snapLoad = new Promise((res, rej) => {
-    const sc = document.createElement('script'); sc.src = '/static/js/snap.js?v=20261225-1';
+    const sc = document.createElement('script'); sc.src = '/static/js/snap.js?v=20261228-1';
     sc.onload = res; sc.onerror = rej; document.head.append(sc);
   }));
 }

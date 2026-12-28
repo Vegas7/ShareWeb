@@ -30,7 +30,7 @@
     --card:#1c1c1e; --card-border:#3a3a3c;
     --fill:#2c2c2e;
     --text:#f5f5f7; --muted:#a8a8ad; --faint:#98989d;
-    --accent:#0a84ff; --accent-soft:rgba(0,122,255,.2); --on-soft:#6cb6ff; --code:#409cff; --ghost:#7c7c82; --sheet:#2e2e33;
+    --accent:#0a84ff; --accent-soft:rgba(0,122,255,.2); --on-soft:#6cb6ff; --code:#409cff; --ghost:#7c7c82; --sheet:#2e2e33; --qr-edge:.07; --qr-back:#fff;
     --dark:#007aff; --dark-press:#0062cc;
     --ok:#30d158; --ok-soft:rgba(48,209,88,.14);
     --warn:#ff9f0a; --warn-soft:rgba(255,159,10,.14);
@@ -47,7 +47,7 @@
   --card:#1c1c1e; --card-border:#3a3a3c;
   --fill:#2c2c2e;
   --text:#f5f5f7; --muted:#a8a8ad; --faint:#98989d;
-  --accent:#0a84ff; --accent-soft:rgba(0,122,255,.2); --on-soft:#6cb6ff; --code:#409cff; --ghost:#7c7c82; --sheet:#2e2e33;
+  --accent:#0a84ff; --accent-soft:rgba(0,122,255,.2); --on-soft:#6cb6ff; --code:#409cff; --ghost:#7c7c82; --sheet:#2e2e33; --qr-edge:.07; --qr-back:#fff;
   --dark:#007aff; --dark-press:#0062cc;
   --ok:#30d158; --ok-soft:rgba(48,209,88,.14);
   --warn:#ff9f0a; --warn-soft:rgba(255,159,10,.14);
@@ -76,10 +76,11 @@ body{
 }
 /* Page width: the common modern 1200px content width, with fixed side margins (24px desktop, 16px phones) */
 .container{width:min(1200px,calc(100% - 48px));margin:0 auto 60px;padding-top:16px}
+html{--vh:1vh;--vw:1vw}   /* a hundredth of the window's height and width, also on a zoomed page */
 /* Ultra-wide screens without system scaling (e.g. a 4K monitor at 100%): zoom the whole page proportionally so content share and font size look normal again.
    4K screens already at 150%/200% scaling (browser width about 2560/1920, pixel ratio ≥1.5) aren't affected. */
-@media (min-width:2560px) and (max-resolution:1.25dppx){html{zoom:1.25}}
-@media (min-width:3200px) and (max-resolution:1.25dppx){html{zoom:1.5}}
+@media (min-width:2560px) and (max-resolution:1.25dppx){html{zoom:1.25;--vh:calc(1vh/1.25);--vw:calc(1vw/1.25)}}
+@media (min-width:3200px) and (max-resolution:1.25dppx){html{zoom:1.5;--vh:calc(1vh/1.5);--vw:calc(1vw/1.5)}}
 header{margin-bottom:20px}
 h1{font-size:28px;font-weight:600;letter-spacing:-.025em;margin:0 0 2px}
 h2{font-size:19px;font-weight:600;letter-spacing:-.02em;margin:0 0 12px}
@@ -341,6 +342,7 @@ button,.button{font:inherit}
 .sh-copy:focus-visible,.sh-disc:focus-visible{outline:2px solid var(--accent);outline-offset:-3px;border-radius:18px}
 .sh-panel{padding:2px 20px 20px}
 .sh-panel > .meta{margin:0}
+.sh-other{display:none}   /* wide screens only: a phone doesn't need its own QR code */
 .sh-foot{font-size:13px;line-height:1.4;color:var(--muted);margin:8px 0 0;padding:0 20px}
 .e2e-note{display:flex;gap:8px;align-items:flex-start}
 .e2e-note svg{flex:none;width:15px;height:15px;margin-top:1px;color:var(--accent)}
@@ -933,7 +935,7 @@ html.lb-open{overflow:hidden}
 /* ==== Share page: a full-width band in the colour of the file type (or of the picture), the file standing in it as a document, details below on the open page ==== */
 body.share{overflow-x:clip}
 body.share{background:var(--card)}
-.sh-band{position:absolute;z-index:-1;inset:-74px calc(50% - 50vw) 0;overflow:hidden;background:radial-gradient(120% 160% at 15% 0%,var(--b1),transparent 75%),linear-gradient(100deg,var(--b1),var(--b2))}
+.sh-band{position:absolute;z-index:-1;inset:-74px calc(50% - 50*var(--vw)) 0;overflow:hidden;background:radial-gradient(120% 160% at 15% 0%,var(--b1),transparent 75%),linear-gradient(100deg,var(--b1),var(--b2))}
 .sh-band.photo::before{content:"";position:absolute;inset:-70px;background:var(--photo) center/100% 100%;filter:blur(34px) saturate(1.25);animation:sw-fade .5s ease-out}
 .sh-band.free{bottom:auto}
 /* While the band turns to dust, the bar stays on top and its white turns dark as the sweep passes: the name first, the buttons later */
@@ -998,39 +1000,44 @@ body.share{background:var(--card)}
   .share .result-box .enc-box .sh-panel,.share .result-box .sh-foot{padding-left:0;padding-right:0}
 }
 @media (min-width:1000px){
-  /* ---- Share page: a full-width band in the colour of the file type (or of the picture), the details as one strip below ---- */
+  /* ---- Share page: a full-width band in the colour of the file type (or of the picture), and below it three columns: another device, details, encryption.
+     Everything grows with the window's height, so the page fills it: --art: the document's height, --pic: the widest a picture gets ---- */
+  .share .container{margin-bottom:40px}
   .banded .share-col.share-col,.share .share-col:has(.sh-text,.once-gone){max-width:none}
   .banded .topbar,.banded .topbar .pref-btn,.banded .topbar .brand-link:hover .brand-name{color:#fff}
   .banded .topbar .pref-btn{opacity:.86}
   .banded .topbar .pref-btn:hover{opacity:1}
   .banded .topbar .pref-btn:focus-visible,.banded .topbar .brand-link:focus-visible{outline-color:#fff}
-  .share .result-box{display:grid;grid-template-columns:minmax(0,1fr) auto}
+  .share .result-box{--art:clamp(250px,33*var(--vh),440px);--pic:clamp(560px,min(55*var(--vh),47*var(--vw)),700px);--gap:clamp(36px,4*var(--vw),60px);
+    display:grid;grid-template:auto auto auto auto 1fr/minmax(0,1.3fr) minmax(0,1fr) minmax(0,1fr);column-gap:var(--gap)}
   .share .result-box > *{grid-column:1/-1}
-  .share .sh-hero{position:relative;display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:48px;align-items:center;padding:0;border-radius:0;background:none;text-align:left}
+  /* The band takes about 60% of the window, but leaves the columns their room (300px). With a list of files below it, it stays as high as what's in it */
+  .share .result-box > :is(.sh-hero,.sh-text):not(:has(~ .sh-group:not(.sh-details,.enc-box))){min-height:min(61*var(--vh) - 74px,100*var(--vh) - 374px)}
+  .share .sh-hero{position:relative;display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:clamp(48px,5*var(--vh),72px);align-items:center;padding:0;border-radius:0;background:none;text-align:left}
   .sh-band{display:block;grid-area:1/1/2/-1}
   .sh-band.free{grid-area:auto}
   .sh-art,.sh-body{padding:14px 0 44px}
-  .share .sh-doc{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;width:192px;height:250px;padding-top:18px;filter:drop-shadow(0 10px 14px rgba(0,0,0,.2))}
+  .share .sh-doc{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;width:calc(var(--art)*.768);height:var(--art);padding-top:18px;filter:drop-shadow(0 10px 14px rgba(0,0,0,.2))}
   .share .sh-doc > *{position:relative}
   .share .sh-page{display:block;position:absolute;inset:0;width:100%;height:100%;color:var(--sheet)}
-  .share .sh-doc .ficon{--fi:72px;margin:0}
-  .share .sh-doc b{display:inline-block;min-height:20px;font-size:15px;line-height:20px;font-weight:600;color:var(--muted)}
+  .share .sh-doc .ficon{--fi:calc(var(--art)*.288);margin:0}
+  .share .sh-doc b{display:inline-block;min-height:20px;font-size:clamp(15px,1.6*var(--vh),20px);line-height:1.35;font-weight:600;color:var(--muted)}
   .share .sh-doc b::first-letter{text-transform:uppercase}
-  .share .sh-art .sh-img{max-width:560px;max-height:360px;margin:0;border-radius:14px;box-shadow:0 10px 26px rgba(0,0,0,.34);cursor:zoom-in}
+  .share .sh-art .sh-img{max-width:var(--pic);max-height:clamp(360px,44*var(--vh),580px);margin:0;border-radius:14px;box-shadow:0 10px 26px rgba(0,0,0,.34);cursor:zoom-in}
   .share .sh-art img.zoomed{position:fixed;z-index:60;inset:0;width:100%;height:100%;max-width:none;max-height:none;border-radius:0;object-fit:contain;background:rgba(0,0,0,.94);box-shadow:none;cursor:zoom-out}
   .share .sh-art .sh-img:focus-visible{outline:3px solid #fff;outline-offset:3px}
   .share .sh-pic{margin:0}
-  .share .sh-video{width:560px}
+  .share .sh-video{width:var(--pic)}
   .share .piled .sh-doc{display:none}
-  .share .piled .sh-pile{display:block;position:relative;width:310px;height:236px}
-  .share .sh-pile img{position:absolute;left:28px;top:22px;width:254px;height:176px;object-fit:cover;border-radius:12px;box-shadow:0 12px 30px rgba(0,0,0,.35)}
+  .share .piled .sh-pile{display:block;position:relative;width:calc(var(--art)*1.24);height:calc(var(--art)*.944)}
+  .share .sh-pile img{position:absolute;left:calc(var(--art)*.112);top:calc(var(--art)*.088);width:calc(var(--art)*1.016);height:calc(var(--art)*.704);object-fit:cover;border-radius:12px;box-shadow:0 12px 30px rgba(0,0,0,.35)}
   .share .sh-pile .p0{z-index:3}
   .share .sh-pile .p1{z-index:2;transform:translate(12px,6px) rotate(6deg)}
   .share .sh-pile .p2{z-index:1;transform:translate(-12px,10px) rotate(-8deg)}
   .share .sh-hero .sh-body{display:block;min-width:0;color:#fff}
-  .share .sh-name{font-size:46px;line-height:1.08;letter-spacing:-.035em}
-  .share .sh-name.long{font-size:32px;line-height:1.15;letter-spacing:-.025em}
-  .share .sh-sub{font-size:19px;color:inherit;margin:8px 0 24px}
+  .share .sh-name{font-size:clamp(46px,4.6*var(--vh),60px);line-height:1.08;letter-spacing:-.035em}
+  .share .sh-name.long{font-size:clamp(32px,3.7*var(--vh),46px);line-height:1.15;letter-spacing:-.025em}
+  .share .sh-sub{font-size:clamp(19px,1.8*var(--vh),23px);color:inherit;margin:8px 0 24px}
   .share .sh-audio{margin:0 0 22px;max-width:560px}
   .share .sh-body > .note{margin:0 0 18px}
   .share .sh-hero .meta,.share .sh-hero .meta a{color:#fff}
@@ -1053,33 +1060,53 @@ body.share{background:var(--card)}
   .sh-text .once-note{max-width:640px;margin:0 0 20px}
   .sh-text .text-content{font-size:18px;line-height:1.65}
   .sh-text.short .text-content{font-size:28px}
-  .sh-text ~ .sh-details{margin-top:10px}
-  /* The details strip */
-  .share .sh-details{order:1;margin:0}
-  .share .sh-details .sh-label{position:absolute;opacity:0;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
-  .share .sh-details .sh-list{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);padding:22px 0;border-radius:0;background:none;overflow:visible;border-bottom:1px solid var(--card-border)}
-  .share .sh-details .sh-row{flex-direction:column;justify-content:center;gap:4px;padding:6px 10px;border-radius:14px;text-align:center;font-size:13px;color:var(--muted)}
-  .share .sh-details .sh-row + .sh-row::before{top:8px;bottom:8px;left:0;right:auto;width:1px;height:auto}
-  .share .sh-details .sh-val{margin:0;height:30px;font-size:19px;font-weight:600;letter-spacing:-.015em;color:var(--text);white-space:nowrap}
-  .share .sh-details .sh-code{font-size:23px;font-weight:400}
-  .share .result-box > .sh-group:not(.sh-details,.enc-box){order:2;margin-top:26px}
-  .share .result-box > .sh-group:not(.sh-details,.enc-box) .sh-label{padding:0;margin-bottom:12px;font-size:20px;line-height:26px;font-weight:700;letter-spacing:-.02em;color:var(--text)}
+  /* The columns. Their text grows with the window too: --t */
+  .share .result-box{--t:clamp(15px,1.42*var(--vh),18px);--qr:clamp(168px,min(17.5*var(--vh),16*var(--vw)),232px)}
+  .share .result-box > :is(.sh-other,.sh-details,.e2e-note){margin:clamp(36px,5*var(--vh),68px) 0 0;font-size:var(--t)}
+  .share .result-box > :not(.sh-hero,.sh-text,.enc-box) > .sh-label,.share .e2e-note b{display:block;padding:0;margin:0 0 .65em;font-size:clamp(22px,2.2*var(--vh),28px);line-height:1.25;font-weight:700;letter-spacing:-.025em;color:var(--text)}
+  .share .sh-other{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:24px;align-content:start;grid-area:4/1/6/2}
+  .sh-other .sh-label{grid-column:1/-1}
+  /* Black on white in dark mode too, because phones can't read it otherwise: there it gets a white square of its own */
+  .sh-qr{width:var(--qr);height:var(--qr);padding:calc(var(--qr)*var(--qr-edge,0));border-radius:12px;background:var(--qr-back,none);color:#000}
+  .sh-qr svg{display:block;width:100%;height:100%}
+  .sh-by p{margin:0 0 .7em;line-height:1.45;color:var(--muted)}
+  .sh-by .sh-copy{min-height:44px;margin-left:-10px;padding:2px 10px;border:0;border-radius:14px;background:none;font:inherit;text-align:left}
+  /* An 8-character code takes two lines when there's no room for one; the icon follows its last character */
+  .sh-by .sh-code{display:inline;font-size:clamp(28px,min(2.9*var(--vh),2.4*var(--vw)),38px)}
+  .sh-by .sh-code span{display:inline-block;margin-right:.3em}
+  .share .result-box > .sh-details{grid-area:4/2/6/3}
+  .share .sh-details .sh-list{border-radius:0;background:none}
+  .share .sh-details .sh-row{min-height:0;padding:clamp(12px,1.35*var(--vh),18px) 0;font-size:var(--t)}
+  .share .sh-details .sh-row + .sh-row::before{left:0}
+  .share .sh-other ~ .sh-details #copyCodeBtn{display:none}   /* it's beside the QR code */
+  .share .sh-details .sh-row:first-child,.share .sh-other ~ .sh-details #copyCodeBtn + .sh-row{padding-top:2px}
+  .share .sh-other ~ .sh-details #copyCodeBtn + .sh-row::before{display:none}
+  /* Rows: 1 the band, 2 and 3 the pictures and the files of a share with several, 4 and 5 the columns, 6 the opened encrypted text */
+  .share .result-box > .sh-group:not(.sh-details,.enc-box){grid-row:2;margin-top:clamp(26px,3.4*var(--vh),44px)}
+  .share .result-box > .sh-group ~ .sh-group:not(.sh-details,.enc-box){grid-row:3}
+  .share .result-box > .sh-group:not(.sh-details,.enc-box) .sh-label{margin-bottom:.4em}
   .share .sh-gallery{padding:0;border-radius:0;background:none}
   .share .sh-gallery .gallery{grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:14px}
-  .share .result-box > .e2e-note{order:3;grid-column:1;padding:0;margin:20px 0 0}
-  /* "Copy as encrypted text": a link beside the note; opened, a card of its own */
-  .share .enc-box{order:3;grid-column:2;margin:12px 0 0 32px}
-  .share .enc-box .sh-list{background:none}
-  .share .enc-box .sh-disc{width:auto;min-height:36px;margin-left:auto;gap:4px;padding:0 10px;border-radius:99px;color:var(--accent);font-size:15px}
+  .share .result-box > .e2e-note{display:block;grid-area:4/3;padding:0;line-height:1.5}
+  .share .e2e-note > svg,.share .e2e-note br{display:none}
+  .share .e2e-note a{display:block;width:fit-content;margin-top:.8em}
+  /* "Copy as encrypted text": a link below the note; opened, a card of its own under the columns */
+  .share .enc-box{grid-area:5/3;margin:.4em 0 0;font-size:var(--t)}
+  .share .result-box:not(:has(> .e2e-note)) .enc-box{margin-top:clamp(36px,5*var(--vh),68px)}
+  /* no QR code: the other two columns move up */
+  .share .result-box:not(:has(> .sh-other)) > .sh-details{grid-column:1}
+  .share .result-box:not(:has(> .sh-other)) > :is(.e2e-note,.enc-box){grid-column:2}
+  .share .enc-box .sh-list{background:none;border-radius:0;overflow:visible}
+  .share .enc-box .sh-disc{width:auto;min-height:32px;margin-left:-10px;gap:4px;padding:0 10px;border-radius:99px;color:var(--accent);font-size:inherit}
   .share .enc-box .sh-chev{margin:0;color:inherit}
   .share .enc-box > .sh-foot{display:none}
-  .share .enc-box:has([aria-expanded="true"]){order:4;grid-column:1/-1;margin:20px 0 0}
-  .share .enc-box:has([aria-expanded="true"]) .sh-list{background:var(--card)}
+  .share .result-box > .enc-box:has([aria-expanded="true"]){grid-area:6/1/7/-1;margin:32px 0 0}
+  .share .enc-box:has([aria-expanded="true"]) .sh-list{border-radius:20px;overflow:hidden;background:var(--card)}
   .share.banded .enc-box:has([aria-expanded="true"]) .sh-list{background:var(--fill)}
   .share .bundle-list{border-radius:0;background:none}
   .share .bundle-list li{padding-left:0;padding-right:0}
   .share .bundle-list li + li::before{left:0}
-  .share .enc-box:has([aria-expanded="true"]) .sh-disc{width:100%;min-height:52px;padding:0 20px;justify-content:space-between}
+  .share .enc-box:has([aria-expanded="true"]) .sh-disc{width:100%;min-height:52px;margin:0;padding:0 20px;font-size:16px;justify-content:space-between}
   .share .enc-box:has([aria-expanded="true"]) > .sh-foot{display:block}
   .share .enc-box .sh-panel .wide{width:auto}
 }

@@ -286,11 +286,11 @@
     const [sr, sg, sb, sa] = LE ? [0, 8, 16, 24] : [24, 16, 8, 0], DUST = (138 << sr) | (120 << sg) | (100 << sb);
     let px0 = 0, py0 = 0, px1 = 0, py1 = 0;   // the area drawn in the last frame: only that and this frame's is cleared and handed to the canvas
     await new Promise(res => {
-      // Animation clock: moves at most 50 ms per frame, so if frames stop for a while (a system dialog in front, switching apps)
-      // the animation carries on where it was instead of jumping to the end
+      // Animation clock: if frames stop for a while (a system dialog in front, switching apps) the animation carries on where it was instead of jumping
+      // to the end. Shorter gaps are a device that can't keep up (a very large window without a graphics card): they count in full, so it doesn't take longer there
       let t = 0, last = null, lo = 0, loA = 0, hi = 0, cleared = false, slow = 0;
       const frame = now => {
-        if (last !== null) t += Math.min(now - last, 50);
+        if (last !== null) t += now - last < 300 ? now - last : 50;
         last = now;
         const t0 = performance.now(), thin = slow > 5;   // a device that can't keep up: from now on only every other speck of the band
         for (let y = py0; y < py1; y++) px32.fill(0, y * fw + px0, y * fw + px1);   // clear what the last frame drew
