@@ -8,7 +8,7 @@
   --accent:#007aff; --accent-soft:rgba(0,122,255,.1); --on-soft:#0062cc; --code:#0068d6; --ghost:#8a8a90; --sheet:#fff;   /* on-soft: text on an accent-soft button; code: small share codes */
   --dark:#007aff; --dark-press:#0062cc;
   --ok:#248a3d; --ok-soft:#e9f6ec;
-  --warn:#b25000; --warn-soft:#fff3e5;
+  --warn:#b25000; --warn-soft:#fff3e5; --warn-solid:#fff3e5;   /* solid: the soft colour for places where nothing may show through */
   --danger:#d70015; --danger-soft:#fdecec;
   --field:#ffffff; --field-border:#d2d2d7;
   /* Cards have no shadow (flat); only floating layers (tooltips) get a light shadow */
@@ -33,7 +33,7 @@
     --accent:#0a84ff; --accent-soft:rgba(0,122,255,.2); --on-soft:#6cb6ff; --code:#409cff; --ghost:#7c7c82; --sheet:#2e2e33; --qr-edge:.07; --qr-back:#fff;
     --dark:#007aff; --dark-press:#0062cc;
     --ok:#30d158; --ok-soft:rgba(48,209,88,.14);
-    --warn:#ff9f0a; --warn-soft:rgba(255,159,10,.14);
+    --warn:#ff9f0a; --warn-soft:rgba(255,159,10,.14); --warn-solid:#3c2e1b;
     --danger:#ff453a; --danger-soft:rgba(255,69,58,.16);
     --field:#141416; --field-border:#3a3a3c;
     --float-shadow:0 8px 28px rgba(0,0,0,.6);
@@ -50,7 +50,7 @@
   --accent:#0a84ff; --accent-soft:rgba(0,122,255,.2); --on-soft:#6cb6ff; --code:#409cff; --ghost:#7c7c82; --sheet:#2e2e33; --qr-edge:.07; --qr-back:#fff;
   --dark:#007aff; --dark-press:#0062cc;
   --ok:#30d158; --ok-soft:rgba(48,209,88,.14);
-  --warn:#ff9f0a; --warn-soft:rgba(255,159,10,.14);
+  --warn:#ff9f0a; --warn-soft:rgba(255,159,10,.14); --warn-solid:#3c2e1b;
   --danger:#ff453a; --danger-soft:rgba(255,69,58,.16);
   --field:#141416; --field-border:#3a3a3c;
   --float-shadow:0 8px 28px rgba(0,0,0,.6);
@@ -242,6 +242,7 @@ button,.button{font:inherit}
 .rp-foot{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:0 14px;max-width:100%;font-size:13px;line-height:20px;color:var(--muted)}
 .rp-foot > span{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
 .rp-foot svg{flex:none;width:13px;height:13px}
+.hi-once{color:var(--warn)}
 .rp-foot .rp-once{color:var(--warn);font-weight:600}
 @media (max-width:360px){.rp-foot{column-gap:9px}.rp-foot > span,.rp-foot .rp-sha{gap:4px}}
 .rp-check{flex:none;width:24px;height:24px;color:var(--ok)}
@@ -929,7 +930,6 @@ html.lb-open{overflow:hidden}
   .home .hi-cell{display:block;min-width:0}
   .home .hi-cell > span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:16px;line-height:22px}
   .home .hi-cell > span + span{font-size:14px;line-height:20px;color:var(--muted)}
-  .home .hi-once{color:var(--warn)}
   .home .history-item:not(:has(.hi-link.copied)) .copy-hint.done ~ .hi-kind,.home .copy-hint.fail ~ .hi-kind{display:none}
 }
 /* ==== Share page: a full-width band in the colour of the file type (or of the picture), the file standing in it as a document, details below on the open page ==== */
@@ -982,8 +982,8 @@ body.share{background:var(--card)}
   .share.banded .sh-acts .primary{background:#fff;color:#1d1d1f}
   .share.banded .sh-acts .primary.tinted{background:rgba(0,0,0,.24);color:#fff}
   .share.banded .sh-hero .primary:focus-visible{outline-color:#fff}
-  .share.banded .sh-hero .once-note,.share.banded .sh-hero .note{background:rgba(0,0,0,.24);color:#fff}
-  .share.banded .sh-hero .once-note{margin-bottom:14px}
+  .share.banded .sh-hero .note{background:rgba(0,0,0,.24);color:#fff}
+  .share.banded .sh-hero .once-note{background:var(--warn-solid);margin-bottom:14px}
   .share.banded .sh-hero .note :is(b,a){color:#fff}
   .share.banded .sh-hero .input{background:var(--field)}
   .share .result-box .sh-list,.share .result-box .sh-gallery,.share .result-box .bundle-list{background:none;border-radius:0}
@@ -1051,8 +1051,9 @@ body.share{background:var(--card)}
   .share .sh-acts > .primary.tinted{background:rgba(0,0,0,.22);color:#fff}
   .share .sh-acts > .primary.tinted:hover{background:rgba(0,0,0,.34)}
   .share .sh-hero .primary:focus-visible{outline-color:#fff}
-  .share .sh-hero .once-note,.share .sh-hero .note{max-width:640px;background:rgba(0,0,0,.24);color:#fff}
-  .share .sh-hero .note b,.share .sh-hero .note a,.share .sh-hero .once-note a{color:#fff}
+  .share .sh-hero .note{max-width:640px;background:rgba(0,0,0,.24);color:#fff}
+  .share .sh-hero .once-note{max-width:640px;background:var(--warn-solid)}
+  .share .sh-hero .note b,.share .sh-hero .note a{color:#fff}
   .share .sh-hero .input{background:var(--field)}
   .sh-text{margin-top:8px;padding:0 40px 40px}
   .sh-thead{padding:28px 0 18px}

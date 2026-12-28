@@ -268,7 +268,7 @@ function render(cfg) {
   };
   const codeLen = cfg.code_length || 8;
   const PV_ICONS = { enc: ICONS.lock, key: ICONS.key, code: ICONS.code, once: ICONS.once, not: ICONS.info };
-  const pv = (k, d) => `<article class="sp-card${k === 'not' ? ' sp-wide' : ''}"><div class="sp-ic">${PV_ICONS[k]}</div><h3>${S(`sp.pv.${k}.t`)}</h3><p>${d}</p></article>`;
+  const pv = (k, d) => `<article class="sp-card${k === 'not' ? ' sp-wide' : k === 'once' ? ' sp-once' : ''}"><div class="sp-ic">${PV_ICONS[k]}</div><h3>${S(`sp.pv.${k}.t`)}</h3><p>${d}</p></article>`;
   box.className = 'sp';
   box.innerHTML = `
     <header class="sp-head">
