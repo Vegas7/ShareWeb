@@ -50,7 +50,7 @@ deploy/
   update-geoip.sh     Monthly IP location database update
 docs/                 Documentation and the README images
 .env.example          Configuration example
-LICENSE               MIT License
+LICENSE               GNU Affero General Public License v3.0
 THIRD-PARTY-NOTICES.md  Licenses of the bundled fonts, icons and library
 ```
 

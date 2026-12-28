@@ -1,6 +1,6 @@
 # Third-party notices
 
-ShareWeb itself is under the [MIT License](LICENSE). These parts in the repo come from other projects and keep their own licenses:
+ShareWeb itself is under the [GNU Affero General Public License v3.0](LICENSE). These parts in the repo come from other projects and keep their own licenses:
 
 | Part | Where | License |
 | --- | --- | --- |

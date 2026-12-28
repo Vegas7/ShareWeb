@@ -123,4 +123,6 @@ sudo -u shareweb /opt/shareweb/venv/bin/python -c "import sqlite3; c = sqlite3.c
 
 ## License
 
-[MIT](LICENSE). Fonts, icons and the Argon2id library keep their own licenses: [third-party notices](THIRD-PARTY-NOTICES.md)
+Copyright © 2026 Vegas7. ShareWeb is licensed under the [GNU Affero General Public License v3.0](LICENSE). You can use, change and share it. If you pass on a modified version, or let others use one over a network, you have to offer them its source code under the same license.
+
+Fonts, icons and the Argon2id library keep their own licenses: [third-party notices](THIRD-PARTY-NOTICES.md)

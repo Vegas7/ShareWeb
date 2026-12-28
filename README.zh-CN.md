@@ -123,4 +123,6 @@ sudo -u shareweb /opt/shareweb/venv/bin/python -c "import sqlite3; c = sqlite3.c
 
 ## 许可证
 
-[MIT](LICENSE)。字体、图标和 Argon2id 库各自保留原来的许可证，见[第三方声明](THIRD-PARTY-NOTICES.md)
+Copyright © 2026 Vegas7。ShareWeb 使用 [GNU Affero 通用公共许可证 v3.0（AGPL-3.0）](LICENSE)。你可以使用、修改和分享它；如果把修改过的版本发给别人，或者让别人通过网络使用它，就要以同样的许可证向他们提供源代码。
+
+字体、图标和 Argon2id 库各自保留原来的许可证，见[第三方声明](THIRD-PARTY-NOTICES.md)

@@ -50,7 +50,7 @@ deploy/
   update-geoip.sh     每月更新 IP 地理位置库
 docs/                 文档和 README 的图片
 .env.example          配置示例
-LICENSE               MIT 许可证
+LICENSE               GNU Affero 通用公共许可证 v3.0
 THIRD-PARTY-NOTICES.md  自带字体、图标和库的许可证
 ```
 
