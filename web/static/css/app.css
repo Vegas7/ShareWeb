@@ -814,6 +814,27 @@ html.lb-open{overflow:hidden}
   .lb-actions .primary{flex:1;min-width:0;padding:12px 8px;font-size:14px;white-space:nowrap}
   .lb-bottom{padding-bottom:max(18px,env(safe-area-inset-bottom))}
 }
+/* The button that started a download (btnSay in share.js): fills up (--p: 0 to 1), then a green tick */
+#dlMsg{margin-top:8px}
+#dlProgress.quiet{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+[data-say] > :not(.dl-say){display:none}
+.dl-say{display:inline-flex;align-items:center;justify-content:center;gap:9px;flex:none;white-space:nowrap;font-variant-numeric:tabular-nums}
+.primary[data-say]{position:relative;overflow:hidden;background:#fff!important;color:#1d1d1f!important}
+.primary[data-say]:is(:disabled,.disabled){opacity:1}
+.primary > .dl-say > span{position:relative}
+.primary > .dl-say > i{position:absolute;inset:0;background:#cfd3de;transform:scaleX(var(--p));transform-origin:0 0;transition:transform .2s linear}
+.primary[data-say=wait] > .dl-say > i{transform:none;background:linear-gradient(100deg,transparent 30%,#d8dbe4 50%,transparent 70%);animation:g-light 1.5s linear infinite}
+.dl-tick{width:24px;height:24px;margin:-4px 0;flex:none;animation:dl-pop .5s cubic-bezier(.3,1.7,.5,1) both}
+.dl-tick path{stroke-dasharray:18;animation:dl-draw .3s .18s ease-out both}
+.primary[data-say=done]{animation:dl-ring .9s .1s ease-out}
+@keyframes dl-pop{from{transform:scale(.2)}}
+@keyframes dl-draw{from{stroke-dashoffset:18}to{stroke-dashoffset:0}}
+@keyframes dl-ring{from{box-shadow:0 0 0 0 rgba(255,255,255,.75)}to{box-shadow:0 0 0 16px rgba(255,255,255,0)}}
+/* the icon buttons in a gallery: a turning ring, then the tick */
+.g-dl[data-say]{opacity:1}
+.g-dl > .dl-say > i,.bl-dl > .dl-say > i{width:18px;height:18px;border-radius:50%;border:2.5px solid color-mix(in srgb,currentColor 30%,transparent);border-top-color:currentColor;animation:dl-turn .8s linear infinite}
+@keyframes dl-turn{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.dl-tick,.dl-tick path,.primary[data-say=done],.primary[data-say=wait] > .dl-say > i{animation:none}.g-dl > .dl-say > i,.bl-dl > .dl-say > i{animation-duration:2.4s}}
 /* A picture and what stands in for it while it loads (pictureHtml in share.js): a blurred preview of the same size, or the document. --p: progress in percent */
 .sh-pic{position:relative;width:fit-content;max-width:100%;--p:0}
 .sh-tiny{position:absolute;inset:0;border-radius:14px;overflow:hidden;isolation:isolate;pointer-events:none;background:var(--tiny) center/100% 100%;opacity:0;transition:opacity .45s}
@@ -966,8 +987,6 @@ body.share{background:var(--card)}
   .share.banded .sh-hero .once-note,.share.banded .sh-hero .note{background:rgba(0,0,0,.24);color:#fff}
   .share.banded .sh-hero .once-note{margin-bottom:14px}
   .share.banded .sh-hero .note :is(b,a){color:#fff}
-  .share.banded .sh-hero .progress{background:rgba(255,255,255,.28)}
-  .share.banded .sh-hero .progress span{background:#fff}
   .share.banded .sh-hero .input{background:var(--field)}
   .share .result-box .sh-list,.share .result-box .sh-gallery,.share .result-box .bundle-list{background:none;border-radius:0}
   .share .result-box .sh-group{margin-top:28px}
@@ -1031,8 +1050,6 @@ body.share{background:var(--card)}
   .share .sh-hero .primary:focus-visible{outline-color:#fff}
   .share .sh-hero .once-note,.share .sh-hero .note{max-width:640px;background:rgba(0,0,0,.24);color:#fff}
   .share .sh-hero .note b,.share .sh-hero .note a,.share .sh-hero .once-note a{color:#fff}
-  .share .sh-hero .progress{background:rgba(255,255,255,.28)}
-  .share .sh-hero .progress span{background:#fff}
   .share .sh-hero .input{background:var(--field)}
   .sh-text{margin-top:8px;padding:0 40px 40px}
   .sh-thead{padding:28px 0 18px}

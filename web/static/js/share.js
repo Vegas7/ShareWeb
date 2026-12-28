@@ -46,8 +46,7 @@ I18N.add({
     'gh.renamed': 'GitHub removes non-ASCII characters from the names of large files, so this file will be saved as “{name}”. Rename it to “{orig}” after downloading.',
     'gh.unavailable': 'The GitHub download is currently unavailable. Please try again later.',
     'gh.done': 'Link ready ✓',
-    'gh.saving': 'Downloading from GitHub…',
-    'gh.saved': 'Downloaded ✓',
+    'gh.saved': 'Downloaded',
     'gh.openInstead': 'Couldn’t save the file here. Use this link instead:',
     'gh.failed': 'Could not get a GitHub link: {msg}',
     'bundle.images': 'Images ({n})',
@@ -115,8 +114,7 @@ I18N.add({
     'gh.renamed': 'GitHub 会去除大文件名中的非 ASCII 字符（如中文），文件将保存为“{name}”，下载后请重命名为“{orig}”。',
     'gh.unavailable': 'GitHub 下载暂不可用，请稍后重试。',
     'gh.done': '已获取 ✓',
-    'gh.saving': '正在从 GitHub 下载…',
-    'gh.saved': '已下载 ✓',
+    'gh.saved': '已下载',
     'gh.openInstead': '无法在这里保存文件，请改用这个链接：',
     'gh.failed': '无法获取 GitHub 链接：{msg}',
     'bundle.images': '图片（{n}）',
@@ -171,10 +169,11 @@ I18N.add({
     'share.noKeyDesc': 'This share is end-to-end encrypted, and its key is the part of the link after “#”. Ask the sender for the complete link, or enter the share code on the home page.',
     'share.badKeyTitle': 'This link’s key doesn’t fit',
     'share.badKeyDesc': 'The key in this link (the part after “#”) can’t decrypt this share. The link may have been cut off or changed. Ask the sender for the complete link, or enter the share code on the home page.',
-    'e2e.decrypting': 'Decrypting in this browser {p}%',
-    'e2e.downloading': 'Decrypting into your downloads…',
-    'e2e.saved': 'Downloaded and verified ✓',
-    'e2e.saving': 'Decrypting and saving…',
+    'e2e.saved': 'Downloaded and verified',
+    'dl.wait': 'Downloading…',
+    'dl.part': 'Downloading {p}%',
+    'dl.waitShort': '…',
+    'dl.partShort': '{p}%',
     'e2e.takenOver': 'The download stopped. If a download manager such as IDM took it over, it can’t open this file, because the file is decrypted only in this browser.',
     'e2e.saveHere': 'Save it here instead',
     'e2e.clickToSave': 'Ready to decrypt. Choose where to save the file:',
@@ -191,7 +190,6 @@ I18N.add({
     'once.goneTitle': 'This share has self-destructed.',
     'once.destroyedCopied': 'The text is on your clipboard. It was deleted from the server after this first view, so paste it somewhere before you leave this page.',
     'once.textE2E': 'One-time share: this text has been deleted from the server. Copy it before you leave this page.',
-    'gh.e2eDirect': 'Downloading from GitHub and decrypting in this browser…',
     'gh.e2eRelease': 'GitHub serves this file still encrypted. Download it with “Open download”, then choose the downloaded file here to decrypt it.',
     'gh.e2eChoose': 'Decrypt the downloaded file',
   },
@@ -205,10 +203,11 @@ I18N.add({
     'share.noKeyDesc': '这个分享是端到端加密的，密钥是链接里“#”后面的部分。请向发送者要完整的链接，或在首页输入提取码。',
     'share.badKeyTitle': '链接里的密钥对不上',
     'share.badKeyDesc': '链接里“#”后面的密钥无法解密这个分享，链接可能被截断或改动了。请向发送者要完整的链接，或在首页输入提取码。',
-    'e2e.decrypting': '正在浏览器里解密 {p}%',
-    'e2e.downloading': '正在解密并下载…',
-    'e2e.saved': '已下载并校验 ✓',
-    'e2e.saving': '正在解密并保存…',
+    'e2e.saved': '已下载并校验',
+    'dl.wait': '正在下载…',
+    'dl.part': '正在下载 {p}%',
+    'dl.waitShort': '…',
+    'dl.partShort': '{p}%',
     'e2e.takenOver': '下载停止了。如果是 IDM 等下载管理器接管了下载，它打不开这个文件：文件只在这个浏览器里解密。',
     'e2e.saveHere': '改为在这里保存',
     'e2e.clickToSave': '可以解密了，请选择文件的保存位置：',
@@ -225,7 +224,6 @@ I18N.add({
     'once.goneTitle': '这个分享已自毁。',
     'once.destroyedCopied': '文字已复制到剪贴板，并在这次首次查看后从服务器删除。离开本页前请先把它粘贴到别处。',
     'once.textE2E': '一次性分享：这段文字已从服务器删除，离开本页前请先复制。',
-    'gh.e2eDirect': '正在从 GitHub 下载并在浏览器里解密…',
     'gh.e2eRelease': 'GitHub 上的文件仍是加密的。请先点“打开下载”下载它，再在这里选择下载好的文件进行解密。',
     'gh.e2eChoose': '解密下载好的文件',
   },
@@ -405,6 +403,7 @@ function bindGithub(d, filename, once) {
       if (handle === null) return;
     }
     const dropHandle = () => { E2EDL.discard(handle); handle = null; };   // the empty file "Save as" created
+    ghBtn.style.minWidth = atLeast(ghBtn.offsetWidth);   // 'Fetching…' is shorter: the button next to it stays where it is
     ghBtn.disabled = true; setKey(ghLabel, 'gh.loading'); setKey(msg, null);
     // The first fetch of a large file has to upload it to GitHub first; after 3 seconds, say so.
     const slow = setTimeout(() => setKey(ghLabel, 'gh.preparing'), 3000);
@@ -417,20 +416,19 @@ function bindGithub(d, filename, once) {
       if (d.e2e && j.direct) {
         // End-to-end encrypted and in the GitHub repo: the page can fetch the ciphertext itself and decrypt it
         clearTimeout(slow); setKey(ghLabel, 'gh.btn'); ghBtn.disabled = false;
-        setKey(msg, 'gh.e2eDirect');
         // The large file is split into pieces on GitHub: fetch them one by one (each piece's link is requested from the server right before)
         const src = j.pieces ? { url: j.url, cross: true, pieces: { n: j.pieces, api: API_URL + '/github/piece/' } } : { url: j.url, cross: true };
-        e2eSave(d, src, once && once.ctl ? once.ctl(true) : null, { anchor: msg, handle });
+        e2eSave(d, src, once && once.ctl ? once.ctl(true) : null, { btn: ghBtn, handle });
         return;
       }
       let saveFailed = false;
       if (j.direct) {
-        clearTimeout(slow); setKey(ghLabel, 'gh.saving');
+        clearTimeout(slow); setKey(ghLabel, 'gh.btn'); dlBusy(ghBtn);
         try {
           await saveGithub(j.url, filename, handle);
-          setKey(msg, 'gh.saved'); setKey(ghLabel, 'gh.btn'); ghBtn.disabled = false;
+          ghBtn.disabled = false; dlDone(ghBtn, 'gh.saved');
           return;
-        } catch (e) { saveFailed = true; setKey(msg, 'gh.openInstead'); }   // Show the link instead
+        } catch (e) { saveFailed = true; btnBack(ghBtn); setKey(msg, 'gh.openInstead'); }   // Show the link instead
       }
       if (!d.e2e) dropHandle();
       const wrap = document.querySelector('#ghLinkWrap');
@@ -452,7 +450,7 @@ function bindGithub(d, filename, once) {
         const pick = document.querySelector('#ghDecrypt'); pick.classList.remove('hidden');
         document.querySelector('#ghFile').onchange = ev => {
           const f = ev.target.files[0]; ev.target.value = '';
-          if (f) e2eSave(d, { file: f }, once && once.ctl ? once.ctl(true) : null, { anchor: document.querySelector('#ghDecrypt'), handle });
+          if (f) e2eSave(d, { file: f }, once && once.ctl ? once.ctl(true) : null, { btn: document.querySelector('#ghDecrypt'), handle });
           handle = null;
         };
       }
@@ -550,18 +548,60 @@ async function confirmOnce() {
 const e2eInfo = d => ({ ck: d.ck, size: d.size, sha: d.sha256, name: d.filename || 'download.bin', type: d.mime_type || '' });
 // "Save as" (desktop Chrome / Edge; call it right at the click). null: the user cancelled; undefined: the browser wouldn't open it
 const pickSave = async name => { try { return await E2EDL.pickFile(name); } catch (e) {} };
-const progressHtml = `<div id="dlProgress" class="hidden" style="margin-top:10px"><div class="progress"><span id="dlBar"></span></div><div class="meta" id="dlMsg" style="margin-top:6px"></div></div>`;
-function dlStatus(key, args, frac) {
-  const wrap = document.querySelector('#dlProgress'); if (!wrap) return;
-  wrap.classList.remove('hidden');
-  setKey(document.querySelector('#dlMsg'), key, args);
-  if (frac != null) document.querySelector('#dlBar').style.width = Math.round(frac * 100) + '%';
+// ---- The button that started a download says how it's going: it fills up, then shows a green tick for a few seconds. Only problems are written below it (dlStatus)
+const TICK = '<svg class="dl-tick" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="12" fill="#1f9d47"/><path d="M6.7 12.5l3.6 3.6 7.1-7.4" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const SHORTER = { 'dl.wait': 'dl.waitShort', 'dl.part': 'dl.partShort', 'e2e.saved': 'gh.saved' };
+// key: 'dl.part' (args.p: percent), 'dl.wait' (percent not known), a text for "done", or null for the button's own label. The icon buttons in a gallery show no text
+function btnSay(btn, key, args) {
+  const state = key && (key.startsWith('dl.') ? key.slice(3) : 'done'), text = () => btn.querySelector('.dl-say > span');
+  clearTimeout(btn._say);
+  if (state) btn.style.setProperty('--p', args ? args.p / 100 : 0);
+  if (state === 'part' && btn.dataset.say === 'part') { if (text()) setKey(text(), text().dataset.i18n, args); return; }
+  const from = btn.offsetWidth, row = btn.parentElement, high = row.offsetHeight;
+  btn._glide?.cancel();   // measured at its real width, not half way through the last change
+  if (!btn.dataset.say) btn._own = btn.offsetWidth;
+  btn.style.minWidth = ''; btn.querySelector('.dl-say')?.remove(); delete btn.dataset.say;
+  if (state) {
+    btn.dataset.say = state;
+    btn.insertAdjacentHTML('beforeend', `<span class="dl-say">${state === 'done' ? TICK : '<i></i>'}${btn.matches('.primary') ? '<span></span>' : ''}</span>`);
+  }
+  if (text()) {
+    // Never narrower than the button's own label, so the buttons beside it stay on their line. Measured with 100%, so the width doesn't change while the number grows.
+    // Where the text doesn't fit, or would push the next button to a new line, a shorter one
+    btn.style.minWidth = atLeast(btn._own); setKey(text(), key, { p: 100 });
+    const box = getComputedStyle(btn), room = btn.clientWidth - parseFloat(box.paddingLeft) - parseFloat(box.paddingRight);
+    if (SHORTER[key] && (row.offsetHeight > high || text().parentElement.offsetWidth > room + 1)) setKey(text(), SHORTER[key], { p: 100 });
+    btn.style.minWidth = atLeast(btn.offsetWidth);
+    if (args) setKey(text(), text().dataset.i18n, args);
+  }
+  const to = btn.offsetWidth, size = w => ({ width: w + 'px', minWidth: w + 'px' });
+  if (Math.abs(from - to) > 1 && !reducedMotion()) btn._glide = btn.animate([size(from), size(to)], { duration: 350, easing: 'cubic-bezier(.32,.72,0,1)' });
 }
-// Put the progress bar under the button that started this download (direct / via GitHub); buttons such as "Save here instead" follow it
-function placeProgress(anchor) {
-  const p = document.querySelector('#dlProgress'); if (!p || !anchor || anchor.nextElementSibling === p) return;
-  const b = document.querySelector('#saveHereBtn');
-  anchor.after(p); if (b) p.after(b);
+const atLeast = w => `min(${w}px,100%)`;   // the window may get narrower meanwhile (a phone being turned)
+const btnBack = btn => { if (btn.dataset.say) btnSay(btn, null); };
+// part: 0 to 1, or nothing when it isn't known
+function dlBusy(btn, part) {
+  if (btn.dataset.say !== 'part') { document.querySelector('#dlProgress')?.classList.add('hidden'); document.querySelector('#saveHereBtn')?.remove(); }
+  if (part == null) btnSay(btn, 'dl.wait'); else btnSay(btn, 'dl.part', { p: Math.floor(part * 100) });
+}
+// stay: the page turns to dust next (one-time shares), so the tick stays
+function dlDone(btn, key = 'e2e.saved', stay = false) {
+  btnSay(btn, key);
+  if (stay) return;
+  dlStatus(key); document.querySelector('#dlProgress')?.classList.add('quiet');   // for screen readers
+  btn._say = setTimeout(btnBack, 5000, btn);
+}
+const progressHtml = '<div id="dlProgress" class="hidden" role="status"><div class="meta" id="dlMsg"></div></div>';
+// btn: the button that started it gets its own label back, and the message goes below it (buttons such as "Save here instead" follow)
+function dlStatus(key, args, btn) {
+  const p = document.querySelector('#dlProgress'); if (!p) return;
+  if (btn) {
+    btnBack(btn);
+    const b = document.querySelector('#saveHereBtn');
+    if (btn.closest('.sh-acts') && btn.nextElementSibling !== p) { btn.after(p); if (b) p.after(b); }
+  }
+  p.classList.remove('hidden', 'quiet');
+  setKey(document.querySelector('#dlMsg'), key, args);
 }
 const TOUCH_SAVE = E2EDL.isMobile || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);   // iPads report a Mac
 // After a one-time share is destroyed: the file details and download buttons "turn to dust" (snap.js, loaded only when needed), and the card shrinks to a confirmation.
@@ -632,9 +672,9 @@ async function snapAway(msgKey, extra) {
   swap();
 }
 
-// A button under the progress bar: clicking calls retry() (called inside the click so the browser allows opening "Save as")
-function saveButton(msgKey, btnKey, retry) {
-  dlStatus(msgKey, null, 0);
+// A button under the message: clicking calls retry() (called inside the click so the browser allows opening "Save as")
+function saveButton(msgKey, btnKey, retry, from) {
+  dlStatus(msgKey, null, from);
   let b = document.querySelector('#saveHereBtn');
   if (!b) {
     b = document.createElement('button');
@@ -645,18 +685,17 @@ function saveButton(msgKey, btnKey, retry) {
   b.onclick = () => { b.remove(); retry(); };
 }
 // The download was stopped (most likely a download manager took over): say so, and offer a "Save here instead" button (no longer handing it to the browser's download)
-const takenOver = retry => saveButton('e2e.takenOver', 'e2e.saveHere', retry);
+const takenOver = (retry, from) => saveButton('e2e.takenOver', 'e2e.saveHere', retry, from);
 const errMsg = e => e && e.code === 'checksum' ? t('e2e.checksum') : e && e.code === 'gone' ? t('e2e.gone') : (e && e.message) || String(e);
 // Save an end-to-end encrypted file. Must be called directly in the click handler (Chrome's "Save as" dialog has to open at the moment of the user's click).
 // src: { url } ciphertext on the server / GitHub, or { file } a local ciphertext file the user chose
 // once: one-time share — { claimed: already claimed (got a link via GitHub), claim(): claim it, setNote(key, args) } ;
 //   as soon as the file is confirmed saved completely ("Save as" finished writing, or it was decrypted in memory and verified), tell the server to delete it
 async function e2eSave(d, src, once, opt = {}) {
-  if (opt.anchor) placeProgress(opt.anchor);
-  const info = e2eInfo(d), total = E2E.layout(d.size).total;
-  const onBytes = n => dlStatus('e2e.decrypting', { p: Math.floor(total ? n / total * 100 : 100) }, total ? n / total : 1);
+  const btn = opt.btn, info = e2eInfo(d), total = E2E.layout(d.size).total;
+  const onBytes = n => dlBusy(btn, total ? n / total : 1);
   const claim = async () => !once || once.claimed || await once.claim();
-  const fail = e => { dlStatus('e2e.failed', { msg: errMsg(e) }); };
+  const fail = e => dlStatus('e2e.failed', { msg: errMsg(e) }, btn);
   try {
     // Desktop Chrome / Edge: always use "Save as", with the page writing the file itself. This isn't a browser download, so download managers such as IDM don't take over
     if (E2EDL.canFSA) {
@@ -668,41 +707,44 @@ async function e2eSave(d, src, once, opt = {}) {
       // The browser won't open "Save as": too long since the last click (e.g. spent a while choosing the file to decrypt, or fetched the file from GitHub first).
       // Don't switch to a browser download (download managers such as IDM would take over and can't get the decrypted file); ask the user to click again
       if (handle === undefined && !opt.asked) {
-        saveButton('e2e.clickToSave', 'e2e.saveDecrypted', () => e2eSave(d, src, once, { ...opt, asked: true }));
+        saveButton('e2e.clickToSave', 'e2e.saveDecrypted', () => e2eSave(d, src, once, { ...opt, asked: true }), btn);
         return;
       }
       if (handle) {
         if (!await claim()) return;
+        dlBusy(btn, 0);
         await E2EDL.writeTo(handle, src, info, onBytes);
-        if (once) { await confirmOnce(); dlStatus('once.destroyed', null, 1); once.done && once.done('once.destroyed'); }
-        else dlStatus('e2e.saved', null, 1);
+        if (once) await confirmOnce();
+        dlDone(btn, 'e2e.saved', !!once);
+        if (once) once.done('once.destroyed');
         return;
       }
     }
     // opt.noSW: a download manager just took over the browser download, so don't hand it to the browser's download this time
     const useSW = !opt.noSW && (!once || d.size > E2EDL.MEM_CAP) && await E2EDL.sw();
     if (!useSW) {
-      if (d.size > E2EDL.MEM_CAP) { dlStatus(opt.noSW ? 'e2e.takenOverBig' : 'e2e.tooBig'); return; }
+      if (d.size > E2EDL.MEM_CAP) { dlStatus(opt.noSW ? 'e2e.takenOverBig' : 'e2e.tooBig', null, btn); return; }
       if (!await claim()) return;
+      dlBusy(btn, 0);
       const blob = await E2EDL.toBlob(src, info, onBytes);
       if (once) {
-        await confirmOnce(); dlStatus('once.destroyedMem', null, 1);
+        await confirmOnce(); dlDone(btn, 'e2e.saved', true);
         E2EDL.saveBlob(blob, info.name);
         // Phones and tablets show a "View / Download" prompt over the page: the dust waits until the page is in front again
-        if (once.done) once.done('once.destroyedMem', TOUCH_SAVE ? backOnPage() : null);
+        once.done('once.destroyedMem', TOUCH_SAVE ? backOnPage() : null);
         return;
       }
-      dlStatus('e2e.saved', null, 1);
+      dlDone(btn);
       E2EDL.saveBlob(blob, info.name);
       return;
     }
     // The service worker decrypts while downloading (large one-time shares go this way too: after the server sees the transfer complete, this browser can still download again within the retry window)
     if (!await claim()) return;
-    dlStatus('e2e.downloading', null, 0);
+    dlBusy(btn);
     const job = await E2EDL.viaSW(src, info);
     if (job === null) { fail(new Error(t('e2e.tooBig'))); return; }
-    job.done.then(r => r.ok ? dlStatus('e2e.saved', null, 1)
-      : r.error === 'cancelled' ? takenOver(() => e2eSave(d, src, once && { ...once, claimed: true }, { noSW: true, anchor: opt.anchor }))
+    job.done.then(r => r.ok ? dlDone(btn)
+      : r.error === 'cancelled' ? takenOver(() => e2eSave(d, src, once && { ...once, claimed: true }, { noSW: true, btn }), btn)
       : fail({ code: r.error === 'checksum' ? 'checksum' : '', message: r.error }));
   } catch (e) { fail(e); }
 }
@@ -783,7 +825,7 @@ function renderImage(d, filename) {
       <p class="sh-sub">${S('share.sub', { size: fmtSize(d.size), kind: { key: 'kind.image' } })}</p>
       <div class="sh-acts">
         ${downloadBtn(FILE_URL, filename, 'share.download')}
-        ${d.e2e ? progressHtml : ''}
+        ${progressHtml}
         ${githubBlock(d)}
         <button class="primary tinted wide" id="copyImgBtn">${COPY_ICON}${S('share.copyImage')}</button>
         <div id="imgMsg" class="meta sh-msg"></div>
@@ -817,20 +859,20 @@ function renderImage(d, filename) {
     // in memory for the preview, so it's saved from there instead of being fetched again
     document.querySelector('#dlBtn').addEventListener('click', async e => {
       e.preventDefault();
-      placeProgress(e.currentTarget);
+      const btn = e.currentTarget;
       let handle;
       if (E2EDL.canFSA) {
         handle = await pickSave(filename);
         if (handle === null) return;   // The user cancelled
       }
       try {
-        if (!blob) dlStatus('e2e.saving', null, 0);
+        if (!blob) dlBusy(btn);
         const b = blob || await ready;
         if (handle) await E2EDL.writeStream(handle, () => b.stream()); else E2EDL.saveBlob(b, filename);
-        dlStatus('e2e.saved', null, 1);
+        dlDone(btn);
       } catch (err) {
         E2EDL.discard(handle);   // the empty file "Save as" created
-        dlStatus('e2e.failed', { msg: errMsg(err) });
+        dlStatus('e2e.failed', { msg: errMsg(err) }, btn);
       }
     });
   }
@@ -897,7 +939,7 @@ function renderFile(d, filename, exp) {
       <div class="sh-acts">
         ${once ? (d.claimed ? onceNote('once.claimed', { d: exp }) : onceNote(bundle ? 'once.bundle' : 'once.file')) : ''}
         ${downloadBtn(FILE_URL, filename, bundle ? 'bundle.downloadAll' : 'share.download')}
-        ${d.e2e ? progressHtml : ''}
+        ${progressHtml}
         ${githubBlock(d)}
       </div>
       </div>
@@ -995,7 +1037,7 @@ function renderFile(d, filename, exp) {
   if (d.e2e) document.querySelector('#dlBtn').addEventListener('click', e => {
     e.preventDefault();
     if (destroyed || !e.currentTarget.getAttribute('href')) return;
-    e2eSave(d, { url: FILE_URL }, onceCtl(false), { anchor: e.currentTarget });
+    e2eSave(d, { url: FILE_URL }, onceCtl(false), { btn: e.currentTarget });
   });
   else if (once) document.querySelector('#dlBtn').addEventListener('click', async e => {
     e.preventDefault();
@@ -1124,7 +1166,9 @@ function bindBundle(bundle, d) {
       const a = ev.target.closest('.g-dl, .bl-dl, #lbDl'); if (!a || a.dataset.i == null) return;
       ev.preventDefault();
       const i = Number(a.dataset.i), e = E2EG.items[i], src = { url: FILE_URL + '?inline=1' };
-      const failed = err => dlStatus('e2e.failed', { msg: errMsg(err) });
+      const failed = err => { back(); dlStatus('e2e.failed', { msg: errMsg(err) }); };
+      // In the large viewer the button belongs to the picture shown now: by the time a download ends, that may be another one
+      const here = () => Number(a.dataset.i) === i, busy = () => here() && dlBusy(a), done = () => here() && dlDone(a), back = () => here() && btnBack(a);
       const inMemory = async () => {
         if (e.size > E2EDL.MEM_CAP) throw new Error(t('e2e.takenOverBig'));
         E2EDL.saveBlob(await E2EDL.rangeBlob(src, E2EG.info, e.off, e.off + e.size - 1, e.type), e.name);
@@ -1135,20 +1179,21 @@ function bindBundle(bundle, d) {
           const h = await pickSave(e.name);
           if (h === null) return;
           if (h) {
-            dlStatus('e2e.saving', null, 0);
+            busy();
             await E2EDL.writeStream(h, () => E2EDL.rangeStream(src, E2EG.info, e.off, e.off + e.size - 1));
-            dlStatus('e2e.saved', null, 1); return;
+            done(); return;
           }
         }
+        busy();
         if (E2EG.id) {
           E2EDL.swDownload(swItem(i) + '?dl=1').done.then(r => {
-            if (r.ok) return;
-            if (r.error === 'cancelled') takenOver(() => inMemory().catch(failed));
+            if (r.ok) { done(); return; }
+            if (r.error === 'cancelled') { back(); takenOver(() => { busy(); inMemory().then(done, failed); }); }
             else failed({ code: r.error === 'checksum' ? 'checksum' : '', message: r.error });
           });
           return;
         }
-        await inMemory();
+        await inMemory(); done();
       } catch (err) { failed(err); }
     });
   }
@@ -1208,6 +1253,7 @@ function showSlide(k, dir = 0) {
   lb.root.classList.toggle('single', n === 1);
   setKey(lb.msg, null);
   lb.ghBtn.disabled = false; setKey(lb.ghLabel, 'bundle.github');
+  btnSay(lb.dl, null); btnSay(lb.ghBtn, null);
   lb.img.classList.remove('broken', 'natural');
   lb.img.alt = e.name;
   // If the original is already cached (the neighbours are prefetched), show it directly; otherwise show the thumbnail first and swap in the original when it arrives
@@ -1266,7 +1312,7 @@ function buildLightbox() {
     <div class="lb-bottom">
       <div class="lb-actions">
         <button type="button" class="primary" id="lbCopy" data-i18n="bundle.copy">${esc(t('bundle.copy'))}</button>
-        <a class="primary accent button" id="lbDl" data-i18n="bundle.download">${esc(t('bundle.download'))}</a>
+        <a class="primary accent button" id="lbDl">${S('bundle.download')}</a>
         <button type="button" class="primary${ghItems ? '' : ' hidden'}" id="lbGh">${GITHUB_ICON}<span data-i18n="bundle.github">${esc(t('bundle.github'))}</span></button>
       </div>
       <div class="lb-msg meta"></div>
@@ -1322,7 +1368,7 @@ function buildLightbox() {
       if (direct && j.direct) {
         try {
           await saveGithub(j.url, x.name, handle);
-          if (o.k === k) { setKey(o.msg, 'gh.saved'); setKey(o.ghLabel, 'bundle.github'); }
+          if (o.k === k) { setKey(o.ghLabel, 'bundle.github'); dlDone(o.ghBtn, 'gh.saved'); }
           return;
         } catch (e) {}   // Show the link instead
       }
