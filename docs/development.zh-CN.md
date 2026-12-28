@@ -39,6 +39,7 @@ web/                  前端 (原生 HTML / CSS / JS, 无构建步骤)
   static/js/e2e-zip.js 多文件分享: 在浏览器里打包 zip 并生成缩略图
   static/js/e2e-dl.js 分享页的解密下载 / 预览 / 一次性分享的销毁确认
   static/js/sha256.js 增量 SHA-256
+  static/js/qr.js     下载页上的二维码，在浏览器里绘制
   static/js/snap.js   一次性分享销毁时的「化为尘土」动画
   static/js/sw.js     service worker (经 /sw.js 提供): 边下边解密、在线播放按 Range 解密
   static/js/vendor/   hash-wasm 4.13.0 的 Argon2id (MIT)
@@ -49,9 +50,13 @@ deploy/
   update-geoip.sh     每月更新 IP 地理位置库
 docs/                 文档和 README 的图片
 .env.example          配置示例
+LICENSE               MIT 许可证
+THIRD-PARTY-NOTICES.md  自带字体、图标和库的许可证
 ```
 
 ## 第三方资源
+
+完整的许可证文本见 [THIRD-PARTY-NOTICES.md](../THIRD-PARTY-NOTICES.md)。
 
 - IP 地理位置：[DB-IP Lite](https://db-ip.com)（CC BY 4.0），部署时下载，不随仓库分发
 - 提取码数字字体：[Tilt Neon](https://fonts.google.com/specimen/Tilt+Neon)（SIL Open Font License 1.1），只含提取码用到的字符

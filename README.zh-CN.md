@@ -4,17 +4,21 @@
   <a href="#安装">安装</a> &nbsp;&nbsp; <a href="#怎么用">怎么用</a> &nbsp;&nbsp; <a href="docs/how-it-works.zh-CN.md#api">API</a> &nbsp;&nbsp; <a href="#文档">文档</a> &nbsp;&nbsp; <a href="README.md">English</a>
 </p>
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/screenshot-dark.zh-CN.png"><img alt="ShareWeb 首页：刚创建的一次性分享，带提取码和链接，旁边是之前的分享记录" src="docs/images/screenshot-light.zh-CN.png" width="100%"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/screenshot-dark.zh-CN.png"><img alt="ShareWeb 首页：刚创建的一次性分享，带提取码和「复制链接」按钮，下面是之前的分享记录" src="docs/images/screenshot-light.zh-CN.png" width="100%"></picture>
 
 ## 怎么用
 
 <table>
   <tr>
-    <td width="33%" valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/step-1-dark.zh-CN.png"><img alt="把文件拖进上传框" src="docs/images/step-1-light.zh-CN.png" width="100%"></picture><br><b>1. 拖入文件</b><br>上传之前，浏览器就把它加密好。文字也可以。</td>
+    <td width="33%" valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/step-1-dark.zh-CN.png"><img alt="上传区域：把文件拖到这里，或点按钮选择" src="docs/images/step-1-light.zh-CN.png" width="100%"></picture><br><b>1. 拖入文件</b><br>上传之前，浏览器就把它加密好。文字也可以。</td>
     <td width="33%" valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/step-2-dark.png"><img alt="提取码 KNND 07YN" src="docs/images/step-2-light.png" width="100%"></picture><br><b>2. 告诉对方提取码</b><br>念给对方听、发在聊天里，或者直接发链接。</td>
-    <td width="33%" valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/step-3-dark.zh-CN.png"><img alt="文件和下载按钮" src="docs/images/step-3-light.zh-CN.png" width="100%"></picture><br><b>3. 对方下载</b><br>对方的浏览器负责解密，不用注册，也不用装软件。</td>
+    <td width="33%" valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/step-3-dark.zh-CN.png"><img alt="彩色横幅上的文件和下载按钮" src="docs/images/step-3-light.zh-CN.png" width="100%"></picture><br><b>3. 对方下载</b><br>对方的浏览器负责解密，不用注册，也不用装软件。</td>
   </tr>
 </table>
+
+对方看到的页面：
+
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/download-dark.zh-CN.png"><img alt="图片的下载页：图片和下载按钮在同色的横幅上，下面是二维码、详细信息和加密说明" src="docs/images/download-light.zh-CN.png" width="100%"></picture>
 
 ### 谁能看到文件
 
@@ -26,7 +30,7 @@
 
 <table>
   <tr>
-    <td width="440" valign="top"><b>一次性分享</b><br>文件第一次完整下载后就删除。</td>
+    <td width="440" valign="top"><b>一次性分享</b><br>文件第一次完整下载后就删除，页面随之化为尘土。</td>
     <td width="440" valign="top"><b>断点续传</b><br>重新选择同一个文件，从中断的地方继续。</td>
   </tr>
   <tr>
@@ -36,6 +40,10 @@
   <tr>
     <td width="440" valign="top"><b>在线查看</b><br>图片、视频和音频不用下载就能打开。</td>
     <td width="440" valign="top"><b>API 和管理后台</b><br>密钥、存储、访客和各种上限都在一处管理。</td>
+  </tr>
+  <tr>
+    <td width="440" valign="top"><b>换到手机上打开</b><br>在电脑上打开下载页，扫一下上面的二维码。</td>
+    <td width="440" valign="top"><b>浅色和深色，中文和英文</b><br>手机、平板和宽屏都适用。</td>
   </tr>
 </table>
 
@@ -112,3 +120,7 @@ sudo -u shareweb /opt/shareweb/venv/bin/python -c "import sqlite3; c = sqlite3.c
 - [工作原理](docs/how-it-works.zh-CN.md)：加密、提取码、一次性分享、上传、API 和管理后台的详细说明
 - [GitHub 镜像](docs/github-mirror.zh-CN.md)：创建私有仓库和令牌、文件怎么存、各种上限
 - [开发](docs/development.zh-CN.md)：本地运行、目录结构、第三方资源
+
+## 许可证
+
+[MIT](LICENSE)。字体、图标和 Argon2id 库各自保留原来的许可证，见[第三方声明](THIRD-PARTY-NOTICES.md)

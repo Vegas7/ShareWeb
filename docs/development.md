@@ -39,6 +39,7 @@ web/                  Frontend (plain HTML / CSS / JS, no build step)
   static/js/e2e-zip.js Multi-file shares: zip and thumbnails built in the browser
   static/js/e2e-dl.js Share page decryption: download / preview / one-time share destroy confirmation
   static/js/sha256.js Incremental SHA-256
+  static/js/qr.js     QR code on the download page, drawn in the browser
   static/js/snap.js   "Turn to dust" animation when a one-time share is destroyed
   static/js/sw.js     Service worker (served as /sw.js): decrypts while downloading, and per Range for playback
   static/js/vendor/   Argon2id from hash-wasm 4.13.0 (MIT)
@@ -49,9 +50,13 @@ deploy/
   update-geoip.sh     Monthly IP location database update
 docs/                 Documentation and the README images
 .env.example          Configuration example
+LICENSE               MIT License
+THIRD-PARTY-NOTICES.md  Licenses of the bundled fonts, icons and library
 ```
 
 ## Third-party resources
+
+The full license texts are in [THIRD-PARTY-NOTICES.md](../THIRD-PARTY-NOTICES.md).
 
 - IP location: [DB-IP Lite](https://db-ip.com) (CC BY 4.0), downloaded at deployment, not distributed with the repo
 - Code digit font: [Tilt Neon](https://fonts.google.com/specimen/Tilt+Neon) (SIL Open Font License 1.1), subset to the characters codes use

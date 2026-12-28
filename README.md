@@ -4,17 +4,21 @@
   <a href="#install">Install</a> &nbsp;&nbsp; <a href="#how-it-works">How it works</a> &nbsp;&nbsp; <a href="docs/how-it-works.md#api">API</a> &nbsp;&nbsp; <a href="#documentation">Docs</a> &nbsp;&nbsp; <a href="README.zh-CN.md">中文</a>
 </p>
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/screenshot-dark.png"><img alt="The ShareWeb home page: a new one-time share with its code and link, next to the list of earlier shares" src="docs/images/screenshot-light.png" width="100%"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/screenshot-dark.png"><img alt="The ShareWeb home page: a new one-time share with its code and a Copy link button, above the list of earlier shares" src="docs/images/screenshot-light.png" width="100%"></picture>
 
 ## How it works
 
 <table>
   <tr>
-    <td width="33%" valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/step-1-dark.png"><img alt="A file dropped on the upload box" src="docs/images/step-1-light.png" width="100%"></picture><br><b>1. Drop a file</b><br>Your browser encrypts it before anything is uploaded. Text works too.</td>
+    <td width="33%" valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/step-1-dark.png"><img alt="The upload area: drop files here, or choose them" src="docs/images/step-1-light.png" width="100%"></picture><br><b>1. Drop a file</b><br>Your browser encrypts it before anything is uploaded. Text works too.</td>
     <td width="33%" valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/step-2-dark.png"><img alt="A retrieve code, KNND 07YN" src="docs/images/step-2-light.png" width="100%"></picture><br><b>2. Pass on the code</b><br>Read it out, type it in a chat, or send the link instead.</td>
-    <td width="33%" valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/step-3-dark.png"><img alt="The file with a Download button" src="docs/images/step-3-light.png" width="100%"></picture><br><b>3. They download it</b><br>Their browser decrypts it. No account, no app.</td>
+    <td width="33%" valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/step-3-dark.png"><img alt="The file on a coloured band, with a Download button" src="docs/images/step-3-light.png" width="100%"></picture><br><b>3. They download it</b><br>Their browser decrypts it. No account, no app.</td>
   </tr>
 </table>
+
+What they see:
+
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/download-dark.png"><img alt="The download page of a picture: the picture and a Download button on a band in its colours, and below it a QR code, the details and the encryption note" src="docs/images/download-light.png" width="100%"></picture>
 
 ### Who can read your files
 
@@ -26,7 +30,7 @@ You, and anyone you give the link or code to. The server also logs IP addresses,
 
 <table>
   <tr>
-    <td width="440" valign="top"><b>One-time shares</b><br>The file is deleted after its first complete download.</td>
+    <td width="440" valign="top"><b>One-time shares</b><br>The file is deleted after its first complete download, and the page turns to dust.</td>
     <td width="440" valign="top"><b>Resumable uploads</b><br>Pick the same file again and it carries on from where it stopped.</td>
   </tr>
   <tr>
@@ -36,6 +40,10 @@ You, and anyone you give the link or code to. The server also logs IP addresses,
   <tr>
     <td width="440" valign="top"><b>Plays in the page</b><br>Pictures, video and audio open without downloading.</td>
     <td width="440" valign="top"><b>API and admin panel</b><br>API keys, storage, visitors and limits in one place.</td>
+  </tr>
+  <tr>
+    <td width="440" valign="top"><b>Continue on your phone</b><br>On a PC, the download page shows a QR code to scan.</td>
+    <td width="440" valign="top"><b>Light and dark, English and Chinese</b><br>On phones, tablets and wide screens.</td>
   </tr>
 </table>
 
@@ -112,3 +120,7 @@ sudo -u shareweb /opt/shareweb/venv/bin/python -c "import sqlite3; c = sqlite3.c
 - [How it works](docs/how-it-works.md): Encryption, codes, one-time shares, uploads, the API and the admin panel in detail
 - [GitHub mirror](docs/github-mirror.md): Create the private repo and token, how files are stored, limits
 - [Development](docs/development.md): Run it locally, project layout, third-party resources
+
+## License
+
+[MIT](LICENSE). Fonts, icons and the Argon2id library keep their own licenses: [third-party notices](THIRD-PARTY-NOTICES.md)
