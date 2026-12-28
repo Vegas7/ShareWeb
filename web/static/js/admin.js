@@ -1,6 +1,6 @@
 I18N.add({
   en: {
-    'admin.pageTitle': 'Admin · ShareWeb', 'admin.title': 'Admin', 'admin.subtitle': 'Administrators only', 'admin.logout': 'Log out',
+    'admin.pageTitle': 'Admin · ShareWeb', 'admin.title': 'Admin', 'admin.logout': 'Log out',
     'admin.loginTitle': 'Admin login', 'admin.pwPh': 'Admin password', 'admin.login': 'Log in', 'admin.loginFailed': 'Login failed',
     'admin.statShares': 'Active shares', 'admin.statFiles': 'Files', 'admin.statBytes': 'Storage used', 'admin.statBlacklist': 'Blacklist',
     'admin.statUploads': 'Uploads today', 'admin.statDownloads': 'Downloads today', 'admin.cleanupDesc': 'Only stored file shares are deleted, and this cannot be undone. Text shares and locked files are not affected.',
@@ -92,7 +92,7 @@ I18N.add({
     'admin.limitEvictNote': 'Anything beyond free disk space will be freed by deleting the oldest files during upload (up to about {cap} in total).',
   },
   zh: {
-    'admin.pageTitle': '管理后台 · ShareWeb', 'admin.title': '管理后台', 'admin.subtitle': '仅供管理员使用', 'admin.logout': '登出',
+    'admin.pageTitle': '管理后台 · ShareWeb', 'admin.title': '管理后台', 'admin.logout': '登出',
     'admin.loginTitle': '管理员登录', 'admin.pwPh': '管理员密码', 'admin.login': '登录', 'admin.loginFailed': '登录失败',
     'admin.statShares': '当前共享', 'admin.statFiles': '文件数量', 'admin.statBytes': '文件占用空间', 'admin.statBlacklist': '黑名单',
     'admin.statUploads': '今日上传', 'admin.statDownloads': '今日下载', 'admin.cleanupDesc': '仅清除已保存的文件共享，操作不可恢复；文本共享和已锁定的文件不受影响。',
