@@ -90,7 +90,7 @@ p{margin-top:0}
 .brand{display:flex;align-items:center;gap:9px;min-width:0}
 .brand h1,.brand .brand-name{margin:0;font-size:21px;font-weight:600;letter-spacing:-.015em;line-height:1;white-space:nowrap}
 .brand-link{color:inherit;text-decoration:none;min-height:44px;justify-self:start}   /* only the logo and name are the link, not the whole grid column */
-.brand-link:hover .brand-name{color:var(--accent)}
+@media (hover:hover){.brand-link{transition:opacity .15s}.brand-link:hover{opacity:.7}}   /* the same on every page: a colour of its own can't be read on the coloured band */
 .brand p{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 /* No background: the bar also lies on the share page's coloured band */
 .brand .logo{width:26px;height:26px;flex-shrink:0;padding:2px}
@@ -955,7 +955,7 @@ body.share{background:var(--card)}
 .b-image{--b1:#4f5f80;--b2:#262f45}
 /* Phones and small windows: everything centred, one below the other. */
 @media (max-width:999px){
-  .share.banded .topbar,.share.banded .topbar .pref-btn,.share.banded .topbar .brand-link:hover .brand-name{color:#fff}
+  .share.banded .topbar,.share.banded .topbar .pref-btn{color:#fff}
   .share.banded .topbar .pref-btn{opacity:.9}
   .share.banded .topbar .pref-btn:focus-visible,.share.banded .topbar .brand-link:focus-visible{outline-color:#fff}
   .share.banded .sh-band,.share.banded .sh-page{display:block}
@@ -1004,7 +1004,7 @@ body.share{background:var(--card)}
      Everything grows with the window's height, so the page fills it: --art: the document's height, --pic: the widest a picture gets ---- */
   .share .container{margin-bottom:40px}
   .banded .share-col.share-col,.share .share-col:has(.sh-text,.once-gone){max-width:none}
-  .banded .topbar,.banded .topbar .pref-btn,.banded .topbar .brand-link:hover .brand-name{color:#fff}
+  .banded .topbar,.banded .topbar .pref-btn{color:#fff}
   .banded .topbar .pref-btn{opacity:.86}
   .banded .topbar .pref-btn:hover{opacity:1}
   .banded .topbar .pref-btn:focus-visible,.banded .topbar .brand-link:focus-visible{outline-color:#fff}

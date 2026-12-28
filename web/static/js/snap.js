@@ -5,7 +5,7 @@
 (function (g) {
   'use strict';
   const reduced = () => g.matchMedia && g.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const MAX_PARTS = 36000, MAX_BAND = 48000, LATE = 2150;
+  const MAX_PARTS = 22000, MAX_BAND = 36000, LATE = 2150;
   // Sine table for the particles' wobble (a few pixels, so 1024 steps per turn is plenty): cheaper than Math.sin / Math.cos per particle per frame
   const SIN = new Float32Array(1024); for (let i = 0; i < 1024; i++) SIN[i] = Math.sin(i / 1024 * 2 * Math.PI);
   const TURN = 1024 / (2 * Math.PI), WX = 0.006 * TURN, WY = 0.004 * TURN;
@@ -227,7 +227,7 @@
     // Particles (in CSS pixels; with too many of them, make them bigger so phones stay smooth). The plain colour of the band uses bigger cells
     // than the elements in it: K instead of B, each throwing off a speck a little smaller than itself
     let filled = 0; for (let i = 3; i < d.length; i += 4) if (d[i] > 0) filled++;
-    const B = Math.max(2, Math.ceil(Math.sqrt(filled / MAX_PARTS))), K = B * Math.max(2, Math.ceil(Math.sqrt(W * (bh - by) / MAX_BAND) / B)), KS = Math.min(K - 1, 4);
+    const B = Math.max(3, Math.ceil(Math.sqrt(filled / MAX_PARTS))), K = B * Math.max(2, Math.ceil(Math.sqrt(W * (bh - by) / MAX_BAND) / B)), KS = Math.min(K - 1, 5);
     const max = Math.ceil(W / B) * Math.ceil(H / B), xs = new Uint16Array(max), ys = new Uint16Array(max), dl = new Float32Array(max), ce = new Uint8Array(max), co = new Uint8Array(max * 4);
     let n = 0;
     const add = (x, y, size, src, i) => {
