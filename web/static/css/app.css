@@ -524,12 +524,10 @@ kbd{background:var(--field);border:1px solid var(--field-border);border-bottom-w
 .once-gone.show{opacity:1;transform:none}
 .once-gone h1{margin:0;font-size:38px;line-height:1.08;letter-spacing:-.04em;font-weight:700;text-wrap:balance}
 .once-gone p{max-width:34em;margin:14px 0 0;font-size:17px;line-height:1.45;color:var(--muted);text-wrap:pretty}
-.once-gone > button{margin-top:24px!important}
 @media (min-width:640px){
   .once-gone{padding-top:18px}
   .once-gone h1{font-size:56px}
   .once-gone p{font-size:21px;line-height:1.4}
-  .once-gone > .wide{width:auto;min-height:46px;padding:0 24px}
 }
 .file-empty{padding:22px;text-align:center}
 .cleanup-row{margin-top:14px}

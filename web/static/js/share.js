@@ -12,7 +12,6 @@ I18N.add({
     'share.sha': 'SHA-256',
     'share.code': 'Code',
     'share.copyText': 'Copy', 'share.copyFailed': 'Copy failed',
-    'share.copiedText': 'Text copied ✓', 'share.copyAgain': 'Copy again',
     'share.copyImage': 'Copy image',
     'share.copiedImage': 'Image copied ✓',
     'share.noImageClipboard': 'This browser can\'t copy images. Use "Download", or long-press / right-click the image to copy it.',
@@ -81,7 +80,6 @@ I18N.add({
     'share.sha': 'SHA-256',
     'share.code': '提取码',
     'share.copyText': '复制', 'share.copyFailed': '复制失败',
-    'share.copiedText': '已复制文字 ✓', 'share.copyAgain': '再次复制',
     'share.copyImage': '复制图片',
     'share.copiedImage': '已复制图片 ✓',
     'share.noImageClipboard': '此浏览器不支持复制图片，请用“下载”，或长按/右键复制。',
@@ -190,7 +188,7 @@ I18N.add({
     'once.destroyedMem': 'The file was verified, then deleted from the server after this first download. Look for it in your browser’s downloads.',
     'once.destroyedText': 'The encrypted text is ready and this one-time share has been deleted from the server. Copy the text below before you leave this page.',
     'once.goneTitle': 'This share has self-destructed.',
-    'once.destroyedCopied': 'The text is on your clipboard. It was deleted from the server after this first view, so paste it somewhere before you leave this page.',
+    'once.destroyedCopied': 'The text is on your clipboard. It was deleted from the server after this first view, so paste it somewhere before you copy anything else.',
     'once.textE2E': 'One-time share: this text has been deleted from the server. Copy it before you leave this page.',
     'gh.e2eRelease': 'GitHub serves this file still encrypted. Download it with “Open download”, then choose the downloaded file here to decrypt it.',
     'gh.e2eChoose': 'Decrypt the downloaded file',
@@ -224,7 +222,7 @@ I18N.add({
     'once.destroyedMem': '文件已通过校验，并在这次首次下载后从服务器删除。请在浏览器的下载列表中查看。',
     'once.destroyedText': '加密文本已生成，这个一次性分享已从服务器删除。离开页面前请先复制下面的文本。',
     'once.goneTitle': '这个分享已自毁。',
-    'once.destroyedCopied': '文字已复制到剪贴板，并在这次首次查看后从服务器删除。离开本页前请先把它粘贴到别处。',
+    'once.destroyedCopied': '文字已复制到剪贴板，并在这次首次查看后从服务器删除。复制其他内容之前，请先把它粘贴到别处。',
     'once.textE2E': '一次性分享：这段文字已从服务器删除，离开本页前请先复制。',
     'gh.e2eRelease': 'GitHub 上的文件仍是加密的。请先点“打开下载”下载它，再在这里选择下载好的文件进行解密。',
     'gh.e2eChoose': '解密下载好的文件',
@@ -655,8 +653,7 @@ function backOnPage() {
   });
 }
 
-// extra: an element to put in the confirmation (e.g. "Copy again")
-async function snapAway(msgKey, extra) {
+async function snapAway(msgKey) {
   const card = document.querySelector('#shareState > .result-box'); if (!card) return;
   const keepText = msgKey === 'once.destroyedText';
   const gone = [...card.children].filter(el => !(keepText && el.matches('.enc-box')));
@@ -677,7 +674,6 @@ async function snapAway(msgKey, extra) {
     const h0 = card.offsetHeight;
     for (const el of gone) el.remove();
     card.prepend(panel);
-    if (extra) panel.append(extra);
     const h1 = card.offsetHeight;
     if (reducedMotion() || Math.abs(h0 - h1) < 2) { panel.offsetHeight; panel.classList.add('show'); return; }
     Object.assign(card.style, { height: h0 + 'px', overflow: 'hidden' });
@@ -786,15 +782,11 @@ function renderText(d, exp) {
     const btn = e.currentTarget, ok = await copy(text);
     flash(btn.querySelector('span'), ok ? 'common.copied' : 'share.copyFailed', 'share.copyText');
     // One-time text: once it's copied, it turns to dust (end-to-end encrypted text was already deleted when opened; other text is deleted now).
-    // Only after a successful copy, so the text never vanishes without being on the clipboard. "Copy again" stays while the page is open.
+    // Only after a successful copy, so the text never vanishes without being on the clipboard.
     if (!d.one_time || !ok || btn.dataset.gone) return;
     btn.dataset.gone = '1';
     if (!d.destroyed && !(d.destroyed = await confirmOnce())) { delete btn.dataset.gone; return; }
-    const again = document.createElement('button');
-    again.className = 'primary wide'; again.id = 'copyAgainBtn';
-    again.dataset.i18n = 'share.copyAgain'; again.textContent = t('share.copyAgain');
-    again.onclick = async () => { if (await copy(d.text || '')) flash(again, 'share.copiedText', 'share.copyAgain'); };
-    setTimeout(() => snapAway('once.destroyedCopied', again), 700);   // let "Text copied ✓" show first
+    setTimeout(() => snapAway('once.destroyedCopied'), 700);   // let "Copied ✓" show first
   };
 }
 
