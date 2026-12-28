@@ -777,8 +777,8 @@ function renderText(d, exp) {
         ${fileIcon('text')}<h1>${S('share.textTitle')}</h1><span class="sh-tsize">${fmtSize(new Blob([text]).size)}</span>
         <button class="primary accent" id="copyTextBtn">${COPY_ICON}<span data-i18n="share.copyText">${esc(t('share.copyText'))}</span></button>
       </div>
-      ${d.one_time ? (d.e2e ? onceNote('once.textE2E') : onceNote('once.text', { d: exp })) : ''}
       <div id="textContent" class="text-content">${esc(text)}</div>
+      ${d.one_time ? (d.e2e ? onceNote('once.textE2E') : onceNote('once.text', { d: exp })) : ''}
     </div>
     ${detailsHtml(d)}`);
   bindCodeAndSha(d);

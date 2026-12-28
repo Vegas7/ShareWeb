@@ -319,8 +319,9 @@ button,.button{font:inherit}
 .sh-thead h1{margin:0;font-size:15px;line-height:1.3;font-weight:600;letter-spacing:-.01em}
 .sh-tsize{font-size:15px;color:var(--muted);white-space:nowrap}
 .sh-thead > button{margin-left:auto;gap:7px;min-width:134px;min-height:42px;padding:0 16px;white-space:nowrap}
+@media (max-width:359px){.sh-thead > button{min-width:0}}
 .sh-thead .sh-ic{width:18px;height:18px}
-.sh-text .once-note{margin:2px 0 14px}
+.sh-text .once-note{margin:18px 0 0}   /* below the text; on wide screens in the top row, beside the Copy button */
 .sh-text .text-content{max-width:46em;padding:0;border-radius:0;background:none;font-size:17px;line-height:1.55}
 .sh-text.short .text-content{font-size:23px;line-height:1.4;letter-spacing:-.022em}
 /* One-time text keeps to the screen height and scrolls inside, so all of it can turn to dust */
@@ -1058,7 +1059,11 @@ body.share{background:var(--card)}
   .sh-text{margin-top:8px;padding:0 40px 40px}
   .sh-thead{padding:28px 0 18px}
   .sh-thead > button{min-height:46px}
-  .sh-text .once-note{max-width:640px;margin:0 0 20px}
+  /* The notice shares the top row: right-aligned, clear of the title on its left and of the Copy button on its right (170px and 134px wide) */
+  .sh-text.once{display:grid;grid-template:auto minmax(0,1fr)/minmax(0,1fr)}
+  .sh-text.once > .sh-thead,.sh-text.once > .once-note{grid-area:1/1}
+  .sh-text.once > .text-content{grid-area:2/1}
+  .sh-text .once-note{z-index:2;place-self:center end;margin:10px 150px 0 210px}
   .sh-text .text-content{font-size:18px;line-height:1.65}
   .sh-text.short .text-content{font-size:28px}
   /* The columns. Their text grows with the window too: --t */
